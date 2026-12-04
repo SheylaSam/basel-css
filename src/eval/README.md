@@ -8,6 +8,7 @@ Testfälle und Testlauf V1–V6. Nur Standardbibliothek, Aufruf aus dem Repo-Roo
 | Lauf gegen feste Antworten | `python3.12 src/eval/testlauf.py --attrappe` | `src/eval/testlauf_attrappe.md`, nicht im Repo |
 | Guardrails gegen Angriffe, je dreimal echt | `python3.12 src/eval/angriffe.py` | Rohdaten zum Gegenlesen, nicht im Repo; Befund in `docs/guardrails.md` |
 | Apertus hört die zehn Aufnahmen direkt, ohne Whisper | `python3.12 src/eval/probe_apertus_audio.py` | `docs/apertus-audio.md`; Rohdaten in `build/apertus-audio.json`, nicht im Repo |
+| Dialektfassung: Zahlen, Fachbegriffe, Unterschied je Dialekt, Blindprobe (`--etikett`, `--src` für einen anderen Stand, `--nur-bericht`) | `python3.12 src/eval/dialekt_messen.py` | `docs/dialekt-messung.md`, Rohdaten in `build/` |
 | Selbsttests | `python3.12 src/eval/test_testlauf.py` | – |
 
 Verantwortlich: Sheyla. Regeln und Schnittstellen: [docs/struktur.md](../../docs/struktur.md).
