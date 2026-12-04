@@ -65,6 +65,19 @@
       "quelle_noetig": true,
       "betraege": [
         700
+      ],
+      "naechster_schritt": [
+        [
+          "10 Prozent",
+          "zehn Prozent"
+        ]
+      ],
+      "darf_nicht_enthalten": [
+        "Arztpraxis zunächst selbst",
+        "Arztpraxis zuerst selbst",
+        "Rechnung zunächst selbst",
+        "Rechnung zuerst selbst",
+        "selbst bis zur Franchise"
       ]
     }
   },
