@@ -7,12 +7,13 @@ import { useConversation } from "./useConversation";
 import type { Phase } from "./useConversation";
 import { DevErrorBoundary, DevPanel, DevToggleButton } from "./DevPanel";
 import { createLogger, devModeRequested, persistDevMode } from "./devLog";
-import { BotPoster } from "./BotPoster";
 
 const log = createLogger("app");
 
-// three.js-Bundle wird erst beim ersten Rendern der Bühne geladen.
-const CloudAssistantAvatar = lazy(() => import("./CloudAssistantAvatar"));
+// three.js-Bundle lazy laden, aber den Chunk sofort beim App-Modul
+// anstossen, damit er parallel zum ersten Render unterwegs ist.
+const avatarChunk = import("./CloudAssistantAvatar");
+const CloudAssistantAvatar = lazy(() => avatarChunk);
 
 function Icon({
   name,
@@ -102,12 +103,6 @@ export default function App() {
   const active = ["listening", "thinking", "speaking"].includes(phase);
   const busy = ["permission", "connecting"].includes(phase);
   const mock = mode === "mock" || capabilities?.mock;
-  const stageLevel =
-    phase === "listening"
-      ? conversation.level
-      : phase === "speaking"
-        ? conversation.playbackLevel
-        : 0;
   const avatarSpeaking = phase === "speaking";
 
   const detectedLanguage =
@@ -255,7 +250,9 @@ export default function App() {
           </h1>
 
           <div className="cloud-wrap">
-            <Suspense fallback={<BotPoster level={stageLevel} />}>
+            {/* Leerer Platzhalter: reserviert nur den Platz, bis das
+                echte 3D-Modell geladen ist (kein Bild, kein Ersatz-Bot). */}
+            <Suspense fallback={<div className="bot-slot" aria-hidden="true" />}>
               <CloudAssistantAvatar
                 speaking={avatarSpeaking}
                 level={conversation.playbackLevel}
