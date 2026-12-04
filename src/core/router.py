@@ -15,8 +15,8 @@ from . import llm, quellen, regeln
 
 
 def tausender(text: str) -> str:
-    """«1.000» und «1 000» (Whisper) als 1000 lesen; «12.50» bleibt."""
-    return re.sub(r"(?<=\d)[.\u202f\u00a0 ](?=\d{3}(?!\d))", "", str(text))
+    """«1.000» und «1\u202f000» als 1000 lesen; «12.50» und «3 200» (zwei Zahlen) bleiben."""
+    return re.sub(r"(?<=\d)[.\u202f\u00a0](?=\d{3}(?!\d))", "", str(text))
 
 ABSICHTEN = (
     "erklaerung",      # Begriffe, Regeln, Ablauf
