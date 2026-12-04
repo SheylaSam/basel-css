@@ -104,6 +104,9 @@ Backend. Die öffentliche WAV-Datei enthält ausschliesslich den festen Demotext
 | Vite | lokaler Server und Build | MIT |
 | TypeScript | statische Prüfung | Apache-2.0 |
 | `@types/react`, `@types/react-dom`, `@types/node` | Entwicklungstypen | MIT |
+| three, `@types/three` | 3D-Darstellung des Bots | MIT |
+| `@react-three/fiber`, `@react-three/drei` | React-Anbindung und Helfer für three | MIT |
+| meshoptimizer, `@gltf-transform/cli` | Komprimierung der GLB-Modelle (Build-Werkzeug) | MIT |
 
 Exakte Versionen und transitive Pakete: `package-lock.json`. Sprachbibliotheken
 und Modelle: [Voice-README](../voice/README.md). `technical_report.md` wird gemäss
