@@ -480,6 +480,31 @@ kbd {
   color: #586e7b;
   margin-top: 3px;
 }
+.call-settings .speak-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.call-settings .speak-toggle > span {
+  font-size: 10px;
+  font-weight: 500;
+  color: #54717f;
+  margin: 0;
+}
+.speak-toggle input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #2b4c5d;
+}
+.speak-toggle small {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  color: #586e7b;
+  margin-top: 3px;
+}
 .fallback-icon {
   font-size: 18px;
   color: #71939c;

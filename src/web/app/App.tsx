@@ -79,8 +79,11 @@ const behaviorLabels = {
 
 export default function App() {
   const [mode, setMode] = useState<"mock" | "server">("mock");
+  const modeChosen = useRef(false);
+  // Reading aloud is an optional stretch goal; the text answer is what counts.
+  const [speak, setSpeak] = useState(false);
   const [language, setLanguage] = useState<Language>("auto");
-  const conversation = useConversation(mode, language);
+  const conversation = useConversation(mode, language, speak);
   const { phase, turns, capabilities } = conversation;
   const micButton = useRef<HTMLButtonElement>(null);
   const latest = turns.at(-1);
@@ -96,6 +99,19 @@ export default function App() {
         : latest?.language === "it"
           ? "Italienisch"
           : latest?.language;
+
+  useEffect(() => {
+    // Start in server mode when the voice server runs with the real core,
+    // so a reload during the demo never falls back to the UI mock.
+    const abort = new AbortController();
+    fetch("/voice/health", { signal: abort.signal })
+      .then((response) => (response.ok ? response.json() : undefined))
+      .then((health?: { mock?: unknown }) => {
+        if (health?.mock === false && !modeChosen.current) setMode("server");
+      })
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, []);
 
   function primaryAction() {
     if (phase === "listening") void conversation.stopListening();
@@ -305,10 +321,26 @@ export default function App() {
                   ))}
                 </select>
               </label>
+              <label className="speak-toggle">
+                <input
+                  type="checkbox"
+                  checked={speak}
+                  onChange={(event) => setSpeak(event.target.checked)}
+                />
+                <span>
+                  Antwort vorlesen
+                  <small>Optional · nur Hochdeutsch</small>
+                </span>
+              </label>
               <div className="fallback-label">
                 <span className="fallback-icon">↗</span>
                 <span>
-                  Sprechknopf-Modus<small>Aufnehmen → senden → zuhören</small>
+                  Sprechknopf-Modus
+                  <small>
+                    {speak
+                      ? "Aufnehmen → senden → zuhören"
+                      : "Aufnehmen → senden → lesen"}
+                  </small>
                 </span>
               </div>
             </div>
@@ -502,9 +534,10 @@ export default function App() {
             <select
               value={mode}
               disabled={active || busy}
-              onChange={(event) =>
-                setMode(event.target.value as "mock" | "server")
-              }
+              onChange={(event) => {
+                modeChosen.current = true;
+                setMode(event.target.value as "mock" | "server");
+              }}
             >
               <option value="mock">UI-Mock</option>
               <option value="server">Lokaler Sprachserver</option>
