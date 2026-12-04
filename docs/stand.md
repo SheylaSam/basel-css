@@ -1,6 +1,6 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 22:00
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 23:55
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
@@ -30,22 +30,48 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 
 ## Phase 2: Verteilung bis zur Abgabe (Stand Fr 4.12.2026, 22:00)
 
-`main` ist gesund. Seit dem letzten Stand dazugekommen: #50 (core schneller, Datum ist kein Betrag, auch im Rückfall; Testlauf 81/81, Angriffe 72/72 mit und ohne Zeitbudget, [messung-core.md](messung-core.md)) und #55 (Dialektfassung mit Merkmalen pro Dialekt). Ebenfalls gemergt: #56 (Dialektwahl in der Oberfläche) und #57 (Apertus hört die Aufnahmen, [apertus-audio.md](apertus-audio.md)). Offen: #59 (Dialektformen werden nicht mehr eingefügt, Fehler aus der Messung zu #55). Feature-Stopp Sa 11:00.
+`main` ist gesund. Seit dem letzten Stand dazugekommen: #50 (core schneller, Datum ist kein Betrag, auch im Rückfall; Testlauf 81/81, Angriffe 72/72 mit und ohne Zeitbudget, [messung-core.md](messung-core.md)) und #55 (Dialektfassung mit Merkmalen pro Dialekt). Ebenfalls gemergt: #56 (Dialektwahl in der Oberfläche) und #57 (Apertus hört die Aufnahmen, [apertus-audio.md](apertus-audio.md)). Gemergt auch #59 (Dialektformen werden nicht mehr eingefügt) und #63 (Apertus hört mit, Whisper hilft). Offen: #64 (Basler Beispielpaare im Prompt, mit 4 «Wichtig» zurück an Andrea). Feature-Stopp Sa 11:00.
 
 **Ziel bis 11:00:** Gesprochene Frage → richtige Antwort mit Quellen, auf Wunsch in der **gewählten** Mundart; Zahlen, Fachbegriffe und Quellen bleiben beim Umschreiben gleich (`core/dialekt.py`). Die Messung Whisper gegen Apertus-Audio kommt als ehrlicher Befund in den Report. Eine gesprochene Antwort in Mundart (Max Pro) kommt nur als Empfehlung an CSS in den Report, nicht in die Demo.
 
 | Wer | Aufgaben |
 | --- | --- |
-| Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen (und #59 beheben): Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Testlauf wiederholen, Core einfrieren. |
-| Josip (Web/Voice) | Dialektwahl (#56) mit dem Portal testen. Issue 39 (Erststart). Standardmodell der Spracherkennung festlegen. Ende-zu-Ende-Probe Portal + Sprachserver mit 3–4 Demo-Fragen, davon eine mit gewählter Mundart. Status «souverän» sichtbar machen (was lokal läuft, was über CSCS). Bot-Assets: Herkunft und Lizenz. «v1.105.1» in `Login.tsx`. |
-| Sheyla (Docs/Eval) | Heute Abend die Regelfrage schriftlich beim Challenge-Anbieter klären (Entscheid 3). Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
-| Alle drei | Entscheide 1 bis 3 unten heute Abend. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
+| Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen (und #64 überarbeiten): Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Testlauf wiederholen, Core einfrieren. |
+| Josip (Web/Voice) | Dialektwahl (#56) mit dem Portal testen. Issue 39 (Erststart). Standardmodell der Spracherkennung festlegen. Ende-zu-Ende-Probe Portal + Sprachserver mit 3–4 Demo-Fragen, davon eine mit gewählter Mundart. Status «souverän» sichtbar machen (was lokal läuft, was über CSCS). Bot-Assets: Herkunft und Lizenz. «v1.105.1» in `Login.tsx`. **Max Pro (Versuch, unten):** SwissDial-Stimmen für `bs` und `be` im Sprachserver anschliessen, `text_dialekt` vorlesen statt `text`. `core.verstehen` (#63) nach Whisper einbauen. Berner Beispielpaare prüfen (unten). |
+| Sheyla (Docs/Eval) | Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
+| Alle drei | Go/No-go zu Entscheid 2 am Sa 08:00. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
+
+**Samstag 08:00, Go/No-go Max Pro:** Andrea hört Basel, Josip Bern, je 3 Antworten über die ganze Kette. Klingt es echt, kommt die gesprochene Mundart in die Demo; sonst bleibt die Sprachausgabe Hochdeutsch und Max Pro kommt als Roadmap in den Pitch.
 
 **Samstag:** 08:00–11:00 nur Fehlerbehebung und Generalprobe auf `main`. 11:00–14:30 Report, Deck, Video, kein Code.
+
+### Dialekte und Max Pro
+
+**Auswahl:** Hochdeutsch als Referenz, dazu nur Dialekte, die jemand im Team spricht und prüft: Baseldeutsch (Andrea, Beispielpaare in #64), Berndeutsch (Josip, Entwurf unten), Zürichdeutsch (Sheyla, noch keine Beispielpaare). In `GEPRUEFT` (`src/core/dialekt.py`) stehen `bs`, `zh` und `ag`. Walliserdeutsch ist eingebaut, aber von niemandem geprüft und darum nicht in der Demo; im Pitch als «eingebaut, noch nicht von Muttersprachlern geprüft». Wer eine Mundart wählt, bekommt Mundart. Hochdeutsch kommt nur, wenn die Person es wählt oder die Mundart-Fassung die Prüfung nicht besteht.
+
+**Max Pro** heisst laut CSS: Apertus spricht im Dialekt des Kunden zurück. Probe vom 4.12. (Rohdaten nicht im Repo; Modellkarte: «does not generate audio»): Apertus erzeugt kein Audio (Chat mit `modalities: ["audio"]` liefert `audio: null`, `/v1/audio/speech` gibt es am CSCS-Endpunkt nicht). Weg: Apertus schreibt die geprüfte Antwort im Dialekt (`core/dialekt.py`), eine lokale Piper-Stimme aus `d41k4n/piper-swissdial` spricht sie (acht Dialekte, je eine Stimme, CC BY-NC 4.0, nachtrainiert auf `de_DE-thorsten-medium`, liest mit `espeak` Deutsch). Läuft lokal, kein externer Dienst. Hörprobe von Andrea, ein Eindruck und keine Messung: Ein von Hand geschriebener Basler Satz klingt echt; der Text von Apertus klang ohne Beispiele halb hochdeutsch, mit den Beispielen aus #64 nach Basel. Für CSS im Betrieb gilt die NC-Lizenz nicht, Weg dafür in [sprachausgabe-souveraen.md](sprachausgabe-souveraen.md).
+
+**Berner Beispielpaare (Entwurf, Josip prüft):** Höflichkeitsform «Dir». Fachbegriffe hochdeutsch, Zahlen als Ziffern, Satzzahl gleich; von Hand gegen die Prüfung in `umschreiben()` geprüft, noch nicht als Test im Repo.
+
+1. Bi re Rächnig vo 1'000 Franke und ere Franchise vo 300 Franke: Zersch zahlet Dir d Franchise.
+2. I bi ne KI-Assistänt und ha ke Zuegriff uf Öii persönleche Date.
+3. Ohni die Agabe chan i ke konkreti Zahl nenne.
+4. Zersch zahlet Dir 300 Franke säuber, das isch dä no offnig Teil vo Öier Franchise.
+5. Vom Räscht, auso 700 Franke, zahlet Dir 10 Prozänt Selbstbehalt, das sy 70 Franke.
+6. Zäme zahlet Dir 370 Franke, d Versicherig übernimmt 630 Franke.
+7. Derbi gahn i vom vereifachte Grundmodäu us: D Rächnig isch anerchannt.
+8. E persönlechi Empfählig darf i nid gä.
+9. Das chan i mit mine Quelle nid sicher beantworte. Bitte meldet Dir Öich bim Kundenservice.
+10. Wie höch isch Öii Franchise, und wie viu heit Dir das Jahr scho zahlt?
+11. D Franchise isch dä Betrag, wo Dir pro Jahr zersch säuber zahlet, bevor d Versicherig Chöschte übernimmt.
+
+Nach Josips Korrektur kommen sie als `BEISPIELE["be"]` in `dialekt.py` (`BEISPIELE` gibt es erst mit #64), und `be` kommt in `GEPRUEFT`.
 
 ### Apertus-Audio
 
 Gemessen am 4.12. ab 21:21, 82 Aufrufe, Skript und Rohdaten im Repo. Zahlen und Grenzen stehen nur in [apertus-audio.md](apertus-audio.md). Kurz: Whisper bleibt. Apertus 70B trifft bei wörtlicher Abschrift 11 von 34 Schlüsselinhalten (Whisper large-v3: 34 von 34), erkennt den Dialekt in keinem Lauf (0 von 8) und erfindet bei Mundart plausible, aber falsche Fragen, auch mit Kontext im Prompt. Die Schutzregeln greifen dann nicht, weil die falsche Frage echt aussieht.
+
+**Hinweise aus dem Discord (4.12.):** Für kürzere Wartezeiten gibt es bei Sabine einen direkten Inference-Key für CSCS (Josip fragt an). Schweizerdeutsch-Hilfe vor Ort: Flavia und Michele, Stock 0 (für die Prüfung der Mundart-Fassungen, Sheyla). CSS wünscht: Wer Walliserdeutsch spricht, bekommt Walliserdeutsch, nicht Berndeutsch oder Hochdeutsch. Gesprochene Antwort im selben Dialekt wäre «Max Pro»; ElevenLabs als Stimme ist nicht souverän und braucht im Pitch eine Empfehlung, wie CSS das souverän lösen kann.
 
 Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste.md` (lokal beim Reviewer, nicht im Repo).
 ## Offene Aufgaben (Sheyla)
@@ -71,9 +97,9 @@ Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste
 | Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | alle drei |
 | Projektname für den Titel des Reports | alle drei |
 | Zeitpunkt, an dem das Repo öffentlich wird | Sheyla |
-| **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Probe oben: Apertus erkennt den Dialekt nicht) | alle drei, Empfehlung: ja |
-| **2.** Apertus-Audio nur als Messung und höchstens als zuschaltbarer Modus für Französisch und Hochdeutsch, Whisper bleibt der Weg für Mundart | alle drei, Empfehlung: ja, falls Entscheid 3 Whisper erlaubt |
-| **3.** Sind Whisper (Spracherkennung) und Piper (Sprachausgabe) erlaubt? `challenge_description.md` erlaubt «open-weights tools for speech recognition, speech synthesis», eine spätere mündliche Klarstellung soll nur Apertus zulassen | Sheyla fragt den Challenge-Anbieter schriftlich |
+| **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Apertus erkennt den Dialekt in 0 von 8 Läufen, [apertus-audio.md](apertus-audio.md)) | entschieden (Andrea, 4.12.): ja |
+| **2.** Apertus soll die Aufnahme verstehen. Umgesetzt als Variante 1 in #63 (gemergt): Apertus hört mit, Whisper hilft und gilt, wenn Apertus inhaltlich abweicht. 10 Aufnahmen, Whisper `small`: Schlüsselinhalte 26/34 → 32/34, Verhalten wie erwartet 8/10 → 9/10, +2–4,6 s (`src/core/hoeren_messen.py`). Einbau im Sprachserver: Josip. | entschieden (Andrea, 4.12.) |
+| **3.** ~~Sind Whisper und Piper erlaubt?~~ Geklärt: Getting-Started-Guide (Discord, Lisa, 4.12.): «At runtime, the solution may use only Apertus and, for supporting tasks, other open-weights models (for example embeddings, OCR, speech-to-text or reranking).» Gemeint ist kein anderes **Sprachmodell** als Apertus (also nicht Gemma, Qwen oder GLM, obwohl der CSCS-Endpunkt sie anbietet). Whisper und Piper sind erlaubt. | entschieden |
 
 ## Messwerte, auf die sich andere Dokumente stützen
 
