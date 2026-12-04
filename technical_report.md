@@ -67,10 +67,10 @@ Browser (React)            Backend (Python, one process)                 Outside
 | Contracts | `src/contracts.py` | Types for `transcribe`, `answer`, `lade_quellen`; the five behaviours | built |
 | Knowledge | `src/knowledge` | Corpus in three languages, loader, corpus check | built |
 | Core | `src/core` | Hard rules, router, calculation, Apertus call | planned |
-| Voice | `src/voice` | Speech-to-text, optional text-to-speech | planned |
-| API | `src/api` | HTTP server, serves the UI, keeps history in memory | planned |
-| Web | `src/web` | React UI with push-to-talk and source display | planned |
-| Evaluation | `src/eval` | Test cases and test run against `answer` | TODO status |
+| Voice | `src/voice` | Speech-to-text, optional text-to-speech; `server.py` is the current HTTP server (serves the UI, keeps history in memory) | built |
+| API | `src/api` | Intended place for the HTTP server; empty today | planned |
+| Web | `src/web` | React UI with push-to-talk and source display | built |
+| Evaluation | `src/eval` | Test cases and test run; uses a stub for `answer` until `src/core` exists | built |
 
 The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur.md).
 
@@ -90,7 +90,7 @@ The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur
 | --- | --- |
 | Rules in code before the model | Privacy and refusal cases must not depend on model behaviour |
 | Arithmetic in code | Language models miscalculate; the amounts must be right |
-| Whole corpus in the prompt, no retrieval | 30 short passages fit; one less component that can fail. Embeddings only if the corpus grows |
+| Whole corpus in the prompt, no retrieval | 31 short passages fit; one less component that can fail. Embeddings only if the corpus grows |
 | Structured output, no tool calling | One predictable call; easier to test |
 | History in memory per session | Clarifying questions need context; nothing is persisted |
 | Push-to-talk, not open microphone | Clear turn boundaries, no voice-activity detection needed |
@@ -130,14 +130,25 @@ completion from the 70B model in about 1.2 s (single call, not a benchmark).
 | --- | --- | --- | --- | --- | --- |
 | Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Router, answer, dialect rewrite | runtime | Apache-2.0, plus Acceptable Use Policy v1.5 | Without sources it mixed up Franchise and Selbstbehalt in our test; hence source binding |
 | Apertus v1.5 8B | `swiss-ai/Apertus-v1.5-8B` | Fallback for latency | runtime (optional) | Apache-2.0, plus Acceptable Use Policy v1.5 | Not evaluated yet |
-| Whisper Swiss German | `gcoli/whisper-large-v3-swiss-german-mit` | Speech-to-text, dialect → Standard German | runtime | MIT | Quality per dialect not measured yet |
-| Whisper large-v3 | `openai/whisper-large-v3` | Speech-to-text fallback, French and Italian | runtime | Apache-2.0 | Weaker on dialect |
-| faster-whisper / whisper.cpp | TODO version | Inference engine for Whisper | runtime | MIT | – |
-| Piper voice `de_DE-thorsten` | TODO version | Text-to-speech, Standard German (stretch goal) | runtime (optional) | Voice CC0 (`medium` only; `low` and `high` build on non-commercial base voices); engine `OHF-Voice/piper1-gpl` GPL-3.0-or-later | German accent, not Swiss |
+| Whisper small | `Systran/faster-whisper-small` | Speech-to-text, German, French and Italian | runtime | MIT | Errors on technical terms and numbers in Swiss recordings; accuracy not measured yet |
+| Whisper Swiss German | `gcoli/whisper-large-v3-swiss-german-mit` | Speech-to-text, dialect → Standard German | planned | MIT | Not connected yet; quality per dialect not measured |
+| faster-whisper | 1.2.1 | Inference engine for Whisper | runtime | MIT | Runs on CPU (int8) |
+| Piper voice `de_DE-thorsten` | `de_DE-thorsten-medium`, engine `piper-tts` 1.9.0 | Text-to-speech, Standard German | runtime (optional) | Voice CC0 (`medium` only; `low` and `high` build on non-commercial base voices); engine `OHF-Voice/piper1-gpl` GPL-3.0-or-later | German accent, not Swiss |
 | `d41k4n/piper-swissdial` | v1.0.1 | Text-to-speech, dialect (experimental) | runtime (optional) | CC-BY-NC-4.0 | Non-commercial licence; expects dialect text; quality unverified |
 | Claude (Anthropic) | – | Coding assistant, pull-request review | development only | proprietary | Not part of the running system |
 
-TODO add the Python and JavaScript libraries with licences once `src/api`, `src/core` and `src/web` exist.
+Direct runtime dependencies of `src/voice` (Python) and `src/web` (JavaScript):
+
+| Library | Version | Role | Licence |
+| --- | --- | --- | --- |
+| aiohttp | 3.14.5 | HTTP and WebSocket server | Apache-2.0 AND MIT |
+| faster-whisper | 1.2.1 | Speech-to-text engine | MIT |
+| av (PyAV) | 16.1.0 | Audio decoding in memory | BSD-3-Clause; wheels bundle FFmpeg with x264 and x265 (GPL) |
+| piper-tts | 1.9.0 | Text-to-speech engine | GPL-3.0-or-later |
+| react, react-dom | 19.3.1 | User interface | MIT |
+
+Build time only: vite 8.4.1 and the `@types` packages (MIT), typescript 7.0.2 (Apache-2.0).
+TODO add the libraries of `src/core` and `src/api` once they exist.
 
 ## 4. Data
 
@@ -146,12 +157,13 @@ TODO add the Python and JavaScript libraries with licences once `src/api`, `src/
 | Federal law: KVG Art. 7 and 64; KVV Art. 93, 94, 95, 103, 104 (13 passages, verbatim) | Fedlex, consolidated versions, KVG as of 1 Jul 2026, KVV as of 22 Oct 2026 | Federal legislation, not protected by copyright | yes |
 | Official explanations (9 passages, own summaries) | Federal Office of Public Health (BAG), Priminfo | Public federal web content, summarised with link | yes |
 | Insurer explanations and contact routes (7 passages, own summaries) | css.ch public pages | Public web content of the challenge partner, summarised with link | yes |
+| Emergency number 144 (1 passage, own summary) | ch.ch, Swiss Federal Chancellery | Public federal web content, summarised with link | yes |
 | Sample bill «Lea» (1 passage) and 10 test cases | Challenge repository, `data/` | Synthetic, provided by CSS | yes |
 | Our own additional test questions | Written by the team | Synthetic | TODO |
 
-The corpus (`src/knowledge/quellen.{de,fr,it}.json`, version 0.6) has 30
+The corpus (`src/knowledge/quellen.{de,fr,it}.json`, version 0.7) has 31
 passages per language with identical IDs across languages. Each passage carries
-publisher, date, URL, licence class and whether the text is verbatim. All 30
+publisher, date, URL, licence class and whether the text is verbatim. All 31
 were read against the original. An automatic check on every pull request
 verifies the required fields and IDs. Coverage of the ten test cases is
 documented in [docs/korpus-abdeckung.md](docs/korpus-abdeckung.md).
@@ -167,6 +179,7 @@ members with consent / provided in `data/`).
 - **Conflicting sources:** deadlines for changing the Franchise differ between sources. The bot names the dates from one documented passage and refers to customer service for the binding date.
 - **Speech recognition:** TODO measured quality per dialect; expected to be weakest for dialects far from the training data and for insurance terms.
 - **Dialect output:** experimental. The dialect rewrite can change wording; numbers are checked, meaning is not. The dialect voice is under a non-commercial licence and would have to be replaced for production use.
+- **Speech output licence:** the Piper engine (`piper-tts`, GPL-3.0-or-later) is loaded into the Python process for speech output, while this repository is under Apache-2.0 (`LICENSE`). The normal start through `src/voice/run.py` always enables speech output; it stays off only when `voice.server` is started manually without `--tts-model`.
 - **No personal data:** the bot cannot look up a customer's Franchise status; it explains where to find it.
 - **Not tested:** TODO (load, long conversations, interruptions, background noise).
 - **Known failure modes:** TODO from the test run.
@@ -190,9 +203,10 @@ Creative Commons Attribution 4.0 (CC-BY-4.0). All HackApertus projects are open-
 1. Bundesgesetz über die Krankenversicherung (KVG), SR 832.10, Fedlex.
 2. Verordnung über die Krankenversicherung (KVV), SR 832.102, Fedlex.
 3. Federal Office of Public Health (BAG), pages on cost sharing; Priminfo.
-4. CSS, public pages on Franchise, Selbstbehalt and contact routes.
-5. Model cards on Hugging Face: `swiss-ai/Apertus-v1.5-70B`, `swiss-ai/Apertus-v1.5-8B`, `gcoli/whisper-large-v3-swiss-german-mit`, `openai/whisper-large-v3`, `d41k4n/piper-swissdial`, `rhasspy/piper-voices`.
-6. arc42 template for architecture documentation, arc42.org.
-7. Licence files on GitHub: `SYSTRAN/faster-whisper`, `ggml-org/whisper.cpp`, `OHF-Voice/piper1-gpl`; Apertus Acceptable Use Policy v1.5, `swiss-ai/apertus-legal`. Retrieved 4 Dec 2026.
+4. Swiss Federal Chancellery, ch.ch, page on emergency numbers.
+5. CSS, public pages on Franchise, Selbstbehalt and contact routes.
+6. Model cards on Hugging Face: `swiss-ai/Apertus-v1.5-70B`, `swiss-ai/Apertus-v1.5-8B`, `gcoli/whisper-large-v3-swiss-german-mit`, `Systran/faster-whisper-small`, `d41k4n/piper-swissdial`, `rhasspy/piper-voices`.
+7. arc42 template for architecture documentation, arc42.org.
+8. Package metadata on PyPI and npm; licence files on GitHub: `SYSTRAN/faster-whisper`, `PyAV-Org/PyAV`, `OHF-Voice/piper1-gpl`; Apertus Acceptable Use Policy v1.5, `swiss-ai/apertus-legal`. Retrieved 4 Dec 2026.
 
 The exact URL and retrieval date of every passage are in the corpus files.
