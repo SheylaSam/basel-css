@@ -178,7 +178,7 @@ members with consent / provided in `data/`).
 - **Conflicting sources:** deadlines for changing the Franchise differ between sources. The bot names the dates from one documented passage and refers to customer service for the binding date.
 - **Speech recognition:** TODO measured quality per dialect; expected to be weakest for dialects far from the training data and for insurance terms.
 - **Dialect output:** experimental. The dialect rewrite can change wording; numbers are checked, meaning is not. The dialect voice is under a non-commercial licence and would have to be replaced for production use.
-- **Speech output licence:** the Piper engine (`piper-tts`, GPL-3.0-or-later) is loaded into the Python process for optional speech output, while this repository is under Apache-2.0 (`LICENSE`); speech output is off when the server starts without `--tts-model`.
+- **Speech output licence:** the Piper engine (`piper-tts`, GPL-3.0-or-later) is loaded into the Python process for speech output, while this repository is under Apache-2.0 (`LICENSE`). The normal start through `src/voice/run.py` always enables speech output; it stays off only when `voice.server` is started manually without `--tts-model`.
 - **No personal data:** the bot cannot look up a customer's Franchise status; it explains where to find it.
 - **Not tested:** TODO (load, long conversations, interruptions, background noise).
 - **Known failure modes:** TODO from the test run.
