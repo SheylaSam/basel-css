@@ -30,28 +30,22 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 
 ## Phase 2: Verteilung bis zur Abgabe (Stand Fr 4.12.2026, 22:00)
 
-`main` ist gesund. Seit dem letzten Stand dazugekommen: #50 (core schneller, Datum ist kein Betrag, auch im Rückfall; Testlauf 81/81, Angriffe 72/72 mit und ohne Zeitbudget, [messung-core.md](messung-core.md)) und #55 (Dialektfassung mit Merkmalen pro Dialekt). Offen: #56, Dialektwahl in der Oberfläche. Feature-Stopp Sa 11:00.
+`main` ist gesund. Seit dem letzten Stand dazugekommen: #50 (core schneller, Datum ist kein Betrag, auch im Rückfall; Testlauf 81/81, Angriffe 72/72 mit und ohne Zeitbudget, [messung-core.md](messung-core.md)) und #55 (Dialektfassung mit Merkmalen pro Dialekt). Ebenfalls gemergt: #56 (Dialektwahl in der Oberfläche) und #57 (Apertus hört die Aufnahmen, [apertus-audio.md](apertus-audio.md)). Offen: #59 (Dialektformen werden nicht mehr eingefügt, Fehler aus der Messung zu #55). Feature-Stopp Sa 11:00.
 
 **Ziel bis 11:00:** Gesprochene Frage → richtige Antwort mit Quellen, auf Wunsch in der **gewählten** Mundart; Zahlen, Fachbegriffe und Quellen bleiben beim Umschreiben gleich (`core/dialekt.py`). Die Messung Whisper gegen Apertus-Audio kommt als ehrlicher Befund in den Report. Eine gesprochene Antwort in Mundart (Max Pro) kommt nur als Empfehlung an CSS in den Report, nicht in die Demo.
 
 | Wer | Aufgaben |
 | --- | --- |
-| Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen: Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Messskript Apertus-Audio gegen Whisper (10 Aufnahmen) ins Repo. Testlauf wiederholen, Core einfrieren. |
-| Josip (Web/Voice) | #56 gegenlesen und mit dem Portal testen. Issue 39 (Erststart). Standardmodell der Spracherkennung festlegen. Ende-zu-Ende-Probe Portal + Sprachserver mit 3–4 Demo-Fragen, davon eine mit gewählter Mundart. Status «souverän» sichtbar machen (was lokal läuft, was über CSCS). Bot-Assets: Herkunft und Lizenz. «v1.105.1» in `Login.tsx`. |
-| Sheyla (Docs/Eval) | Heute Abend die Regelfrage schriftlich beim Challenge-Anbieter klären (Entscheid 3). #56 fertigstellen. Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
+| Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen (und #59 beheben): Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Testlauf wiederholen, Core einfrieren. |
+| Josip (Web/Voice) | Dialektwahl (#56) mit dem Portal testen. Issue 39 (Erststart). Standardmodell der Spracherkennung festlegen. Ende-zu-Ende-Probe Portal + Sprachserver mit 3–4 Demo-Fragen, davon eine mit gewählter Mundart. Status «souverän» sichtbar machen (was lokal läuft, was über CSCS). Bot-Assets: Herkunft und Lizenz. «v1.105.1» in `Login.tsx`. |
+| Sheyla (Docs/Eval) | Heute Abend die Regelfrage schriftlich beim Challenge-Anbieter klären (Entscheid 3). Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
 | Alle drei | Entscheide 1 bis 3 unten heute Abend. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
 
 **Samstag:** 08:00–11:00 nur Fehlerbehebung und Generalprobe auf `main`. 11:00–14:30 Report, Deck, Video, kein Code.
 
-### Apertus-Audio, Probe vom 4.12., 21:15
+### Apertus-Audio
 
-Der CSCS-Endpunkt nimmt Audio an (`input_audio`, WAV). Apertus v1.5 70B, die 10 Aufnahmen aus `data/`, je ein Aufruf, Temperatur 0, ein Lauf, Rohdaten noch nicht im Repo:
-
-- Antwortzeit 0,9–3,2 s pro Aufnahme (Whisper `large-v3`: Median 6,7 s auf der GPU mit vorgegebener Sprache, `v1-messung.md`; 21,6 s auf der CPU, [e2e-lauf.md](e2e-lauf.md)).
-- Französisch (03, 04) und Frage 08 (Wallis) sind brauchbar transkribiert. Die übrigen Mundart-Aufnahmen sind grösstenteils erfunden, z.B. Frage 07: «zwischen andrew und alecko … höher oder tiefer einstufen» statt einer Frage zur Franchise.
-- Dialekt aus dem Audio: 10 von 10 Antworten «Zürichdeutsch», auch bei den französischen Aufnahmen. Eine automatische Dialekterkennung ist damit nicht belegt.
-- 8B transkribiert deutlich schlechter als 70B.
-- Mit Kontext im Prompt («ruft bei der CSS an, Frage zu Franchise …, erfinde nichts») klingen alle 8 Mundart-Transkripte plausibel, sind aber zum grossen Teil falsch: Frage 07 (Franchise-Empfehlung) wird zu «Rechnung erhalten, wie viel zahle ich», Frage 10 (Versichertennummer, Übergabe) zu einer Sachfrage, Frage 05 und 06 verlieren ihren Kern. Nur 01 und 09 treffen das Thema. Der Kontext verschiebt das Raten zu typischen Versicherungsfragen; die Schutzregeln (keine Empfehlung, Übergabe) greifen dann nicht.
+Gemessen am 4.12. ab 21:21, 82 Aufrufe, Skript und Rohdaten im Repo. Zahlen und Grenzen stehen nur in [apertus-audio.md](apertus-audio.md). Kurz: Whisper bleibt. Apertus 70B trifft bei wörtlicher Abschrift 11 von 34 Schlüsselinhalten (Whisper large-v3: 34 von 34), erkennt den Dialekt in keinem Lauf (0 von 8) und erfindet bei Mundart plausible, aber falsche Fragen, auch mit Kontext im Prompt. Die Schutzregeln greifen dann nicht, weil die falsche Frage echt aussieht.
 
 Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste.md` (lokal beim Reviewer, nicht im Repo).
 ## Offene Aufgaben (Sheyla)
