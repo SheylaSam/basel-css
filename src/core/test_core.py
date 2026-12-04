@@ -86,6 +86,42 @@ class HarteRegeln(unittest.TestCase):
         self.assertEqual(regeln.pruefe("Mein Vater hat starke Brustschmerzen, ist das ein Herzinfarkt?").typ, "medizin")
 
 
+class Zeitbudget(unittest.TestCase):
+    """Ein langsamer Endpunkt darf answer() nicht über das Budget hinaus blockieren."""
+
+    def test_frist_begrenzt_timeout(self):
+        from core import llm
+
+        with llm.frist(5.0):
+            self.assertLessEqual(llm._restzeit(60.0), 5.0)
+        self.assertEqual(llm._restzeit(60.0), 60.0)
+
+    def test_abgelaufene_frist_wirft_llmfehler(self):
+        from core import llm
+
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.dict(os.environ, {"LLM_BASE_URL": "http://127.0.0.1:9", "LLM_NAME": "x", "LLM_API_KEY": "y"}):
+            with llm.frist(0.0):
+                with self.assertRaises(llm.LLMFehler):
+                    llm.chat([{"role": "user", "content": "x"}])
+
+    def test_answer_bleibt_im_budget(self):
+        import time as zeit
+        from core import antwort, llm
+
+        def langsam(*a, **k):
+            # wie ein hängender Endpunkt: wartet bis zum Zeitlimit (höchstens 1 s), dann Fehler
+            zeit.sleep(max(0.0, min(1.0, llm._restzeit(60.0))))
+            raise llm.LLMFehler("Zeitlimit")
+
+        with mock.patch.object(antwort, "ANTWORT_FRIST", 0.5), mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.object(llm, "chat", side_effect=langsam):
+            start = zeit.monotonic()
+            a = antwort.answer("Was ist der Selbstbehalt?", [])
+            self.assertLess(zeit.monotonic() - start, 1.0)  # ohne Budget: drei Aufrufe à 1 s
+        self.assertIn(a["typ"], ("antwort", "uebergabe"))
+        self.assertTrue(a["quellen"])
+
 class GesprocheneZahlen(unittest.TestCase):
     """Swiss-German-Whisper schreibt Zahlen als Wörter («dreihundert»), Fall 08 und 09 aus dem Sprachtest."""
 
