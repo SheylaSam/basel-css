@@ -136,8 +136,9 @@ _ZAHL = re.compile(r"\d[\d'’]*(?:\.\d+)?")
 
 
 def _zahlen_in(text: str) -> set[str]:
+    from .router import tausender
     aus = set()
-    for z in _ZAHL.findall(text):
+    for z in _ZAHL.findall(tausender(text)):
         z = z.replace("'", "").replace("’", "").rstrip(".")
         try:
             f = float(z)
@@ -182,6 +183,17 @@ def verdeckte_empfehlung(text: str) -> str | None:
 # --- Hauptfunktion -----------------------------------------------------------
 
 def answer(text: str, verlauf: list[dict] | None = None, sprache: str | None = None, dialekt: str | None = None) -> dict:
+    """Siehe src/contracts.py. Stürzt nie ab: Im Fehlerfall Übergabe mit Kontaktweg."""
+    try:
+        return _answer(text, verlauf, sprache, dialekt)
+    except Exception:  # noqa: BLE001  ein Absturz darf den Anruf nicht beenden
+        s = sprache if sprache in ("de", "fr", "it") else "de"
+        a = _feste_antwort("uebergabe", "fehler", s, extra=False)
+        a["grund"] = "fehler"
+        return a
+
+
+def _answer(text: str, verlauf: list[dict] | None, sprache: str | None, dialekt: str | None) -> dict:
     verlauf = verlauf or []
     text = (text or "").strip()
     s = sprache if sprache in ("de", "fr", "it") else None
