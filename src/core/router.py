@@ -243,8 +243,8 @@ _BETRAG_FRAGE = re.compile(
 
 _KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
 _MED_ENTSCHEID = re.compile(
-    r"zum arzt|zum doktor|tabletten|medikament\w* (nehmen|einnehmen)|welches medikament|soll ich\b.{0,40}\bnehmen|reicht es|"
-    r"aller (chez|aux)|chez le médecin|quel médicament|prendre (des|un|une)|andare (dal|al)|quale (medicin|farmac)|prendere",
+    r"zum arzt|zum doktor|in die praxis|tabletten|\bnehmen\b|einnehmen|dosis|dosierung|ibuprofen|paracetamol|dafalgan|reicht es|"
+    r"aller (chez|aux)|chez le médecin|médicament|comprimé|prendre|posologie|andare (dal|al)|medicin|farmac|compress|prendere|dosaggio",
     re.I,
 )
 _AUSSERHALB = re.compile(r"\bmahnung|\bbetreib|\bbetreibung|\brappel de paiement|\bsommation|\bpoursuite|\bsollecit|\besecuzione", re.I)
