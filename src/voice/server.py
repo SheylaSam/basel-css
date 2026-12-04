@@ -1,0 +1,268 @@
+"""Local development speech bridge, proposed transport for src/api.
+
+No insurance rules, prompts, credentials, or contact numbers live here.
+--demo uses a fixed technical acknowledgement, never a mock insurance answer.
+"""
+
+import argparse
+import asyncio
+import base64
+import importlib
+import json
+import time
+from pathlib import Path
+
+from aiohttp import WSMsgType, web
+
+from contracts import VERHALTEN
+from knowledge import lade_quellen
+from .asr import WhisperASR
+from .tts import PiperTTS
+
+MAX_AUDIO = 15_000_000
+DEMO_TEXT = (
+    "Dies ist eine Demo der Sprachoberfläche. Deine Aufnahme wurde empfangen. "
+    "Die fachlichen Antworten sind hier noch nicht verbunden. "
+    "Du kannst diese Antwort jederzeit mit dem Mikrofonknopf unterbrechen."
+)
+
+
+def load_callable(value):
+    module, name = value.split(":", 1)
+    function = getattr(importlib.import_module(module), name)
+    if not callable(function):
+        raise ValueError("Konfigurierter Adapter ist nicht aufrufbar.")
+    return function
+
+
+def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None):
+    # Locks inside ASR/TTS also bound work when cancelled threads finish late.
+    sessions = set()
+    work = set()
+
+    @web.middleware
+    async def origin_check(request, handler):
+        if request.host.split(":", 1)[0] not in {"127.0.0.1", "localhost"}:
+            raise web.HTTPForbidden(text="Nur lokaler Zugriff erlaubt.")
+        origin = request.headers.get("Origin")
+        allowed = {f"http://{request.host}", f"https://{request.host}",
+                   "http://127.0.0.1:5180", "http://localhost:5180",
+                   "http://127.0.0.1:4173", "http://localhost:4173"}
+        if origin and origin not in allowed:
+            raise web.HTTPForbidden(text="Origin nicht erlaubt.")
+        response = await handler(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    app = web.Application(client_max_size=MAX_AUDIO, middlewares=[origin_check])
+
+    async def offload(function, *args, **kwargs):
+        # Keep permits until the actual thread ends; cancellation cannot spawn
+        # unbounded inference threads. Disconnected results are never delivered.
+        if len(work) >= 2:
+            raise ValueError("Der Sprachserver ist ausgelastet. Bitte gleich erneut versuchen.")
+        future = asyncio.create_task(asyncio.to_thread(function, *args, **kwargs))
+        work.add(future)
+        def completed(task):
+            work.discard(task)
+            if not task.cancelled():
+                task.exception()  # Consume late errors without content logging.
+        future.add_done_callback(completed)
+        return await asyncio.shield(future)
+
+    async def transcribe_file(request):
+        if asr is None:
+            return web.json_response({"error": "ASR fehlt. Server mit --asr-model starten."}, status=503)
+        try:
+            audio = await request.read()
+            if not audio:
+                return web.json_response({"error": "Die Audiodatei ist leer."}, status=400)
+            result = await offload(asr.transcribe_bytes, audio)
+            return web.json_response(result)
+        except web.HTTPRequestEntityTooLarge:
+            return web.json_response({"error": "Die Audiodatei ist grösser als 15 MB."}, status=413)
+        except ValueError as error:
+            return web.json_response({"error": str(error)}, status=422)
+        except Exception:
+            return web.json_response({"error": "Die Audiodatei konnte nicht erkannt werden."}, status=422)
+
+    async def websocket(request):
+        if len(sessions) >= 8:
+            raise web.HTTPServiceUnavailable(text="Zu viele Sitzungen.")
+        ws = web.WebSocketResponse(heartbeat=20, max_msg_size=MAX_AUDIO, receive_timeout=90)
+        await ws.prepare(request)
+        sessions.add(ws)
+        turn = 0
+        event_id = 0
+        preferred_language = "de"
+        history = []
+        chunks = bytearray()
+        recording = False
+        started_at = 0.0
+        task = None
+
+        async def emit(event, event_turn=None):
+            nonlocal event_id
+            if ws.closed or (event_turn is not None and event_turn != turn):
+                return
+            event_id += 1
+            await ws.send_json({"id": event_id, "turn": turn if event_turn is None else event_turn, "event": event})
+
+        async def process(audio, current_turn):
+            try:
+                await emit({"type": "assistant.status", "status": "thinking"}, current_turn)
+                if asr:
+                    transcript = await offload(asr.transcribe_bytes, audio)
+                    audio = b""
+                    await emit({"type": "transcript.final", **{"text": transcript["text"], "language": transcript["sprache"]}}, current_turn)
+                elif answer:
+                    raise ValueError("ASR fehlt. Der Core-Modus benötigt --asr-model.")
+                else:
+                    transcript = {"text": "Audio empfangen. Keine Spracherkennung konfiguriert.", "sprache": "de"}
+                    await emit({"type": "transcript.final", "text": transcript["text"]}, current_turn)
+                audio = b""
+                if current_turn != turn:
+                    return
+                if answer:
+                    response_language = transcript["sprache"] if preferred_language == "auto" else "de" if preferred_language == "de-CH" else preferred_language
+                    result = await offload(answer, transcript["text"], list(history),
+                                           sprache=response_language,
+                                           dialekt=None)
+                    if not isinstance(result, dict) or result.get("typ") not in VERHALTEN or not isinstance(result.get("text"), str) or not isinstance(result.get("quellen"), list):
+                        raise ValueError("Core-Antwort passt nicht zum gemeinsamen Vertrag.")
+                    text = result["text"]
+                    sources = []
+                    contacts = []
+                    # Resolve IDs; never invent links or contact details.
+                    response_language = result.get("sprache", response_language)
+                    catalog = await offload(source_loader, response_language) if result["quellen"] else []
+                    by_id = {source["id"]: source for source in catalog}
+                    for source_id in result["quellen"]:
+                        source = by_id.get(source_id)
+                        sources.append({"label": source.get("titel", source_id), "url": source.get("url")} if source else {"label": source_id})
+                        if source and source.get("typ") == "kontakt":
+                            contacts.append({"label": source["titel"], "url": source["url"], "detail": source.get("text", "")})
+                    if current_turn != turn:
+                        return
+                    await emit({"type": "assistant.text", "text": text, "sources": sources, "behavior": result["typ"], "contacts": contacts}, current_turn)
+                    # A cancelled answer is not added to the next turn's context.
+                    history.extend([{"rolle": "nutzer", "text": transcript["text"]}, {"rolle": "bot", "text": text}])
+                    del history[:-40]
+                else:
+                    response_language = "de"
+                    text = DEMO_TEXT
+                    await emit({"type": "assistant.text", "text": text, "sources": []}, current_turn)
+                if tts and response_language in {"de", "de-CH"}:
+                    wav = await offload(tts.synthesize, text)
+                    if current_turn != turn:
+                        return
+                    await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
+                await emit({"type": "turn.complete"}, current_turn)
+            except asyncio.CancelledError:
+                pass
+            except ValueError as error:
+                await emit({"type": "conversation.error", "message": str(error)}, current_turn)
+            except Exception:
+                await emit({"type": "conversation.error", "message": "Sprachverarbeitung fehlgeschlagen. Prüfe die lokalen Modelladapter und versuche es erneut."}, current_turn)
+
+        try:
+            async for message in ws:
+                if message.type == WSMsgType.BINARY:
+                    if not recording:
+                        continue
+                    if len(chunks) + len(message.data) > MAX_AUDIO or time.monotonic() - started_at > 65:
+                        recording = False
+                        chunks.clear()
+                        await emit({"type": "conversation.error", "message": "Aufnahme zu lang oder zu gross. Bitte kürzer erneut aufnehmen."})
+                    else:
+                        chunks.extend(message.data)
+                elif message.type == WSMsgType.TEXT:
+                    try:
+                        data = json.loads(message.data)
+                        if not isinstance(data, dict):
+                            raise ValueError()
+                        kind = data.get("type")
+                        if kind == "conversation.start":
+                            language = data.get("language", "de")
+                            if language not in {"de", "de-CH", "fr", "it", "auto"}:
+                                raise ValueError()
+                            preferred_language = language
+                            await emit({"type": "conversation.ready", "capabilities": {"mock": answer is None, "asr": asr is not None, "tts": tts is not None, "streaming": False}})
+                        elif kind in {"audio.start", "assistant.interrupt"}:
+                            next_turn = data.get("turn")
+                            if type(next_turn) is not int or next_turn <= turn:
+                                continue  # Ignore duplicate/stale events.
+                            if task:
+                                task.cancel()
+                            turn = next_turn
+                            chunks.clear()
+                            recording = kind == "audio.start"
+                            started_at = time.monotonic()
+                            if not recording:
+                                await emit({"type": "assistant.interrupted"})
+                        elif kind == "audio.end" and data.get("turn") == turn and recording:
+                            recording = False
+                            audio = bytes(chunks)
+                            chunks.clear()
+                            if not audio:
+                                await emit({"type": "conversation.error", "message": "Die Aufnahme ist leer. Bitte erneut sprechen."})
+                            else:
+                                task = asyncio.create_task(process(audio, turn))
+                    except (ValueError, TypeError):
+                        await emit({"type": "conversation.error", "message": "Ungültiges Sprachereignis."})
+                elif message.type == WSMsgType.ERROR:
+                    break
+        except (TimeoutError, ConnectionError):
+            pass
+        finally:
+            if task:
+                task.cancel()
+                await task
+            chunks.clear()
+            history.clear()
+            sessions.discard(ws)
+            await ws.close()
+        return ws
+
+    async def shutdown(_app):
+        await asyncio.gather(*(ws.close(code=1001) for ws in list(sessions)), return_exceptions=True)
+        if work:
+            await asyncio.gather(*list(work), return_exceptions=True)
+
+    app.router.add_get("/voice/ws", websocket)
+    app.router.add_post("/voice/transcribe", transcribe_file)
+    if web_dist:
+        dist = Path(web_dist).resolve()
+        async def index(_request):
+            return web.FileResponse(dist / "index.html")
+        app.router.add_get("/", index)
+        app.router.add_static("/", dist, show_index=False, follow_symlinks=False)
+    app.on_shutdown.append(shutdown)
+    return app
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--demo", action="store_true", help="Nur technische Demo-Antwort")
+    mode.add_argument("--core", help="Vorhandene Core-Funktion, z.B. core:answer")
+    parser.add_argument("--sources", help="Vorhandener Quellenloader, z.B. knowledge:lade_quellen")
+    parser.add_argument("--asr-model", help="Whisper-Modellname oder lokaler CTranslate2-Pfad")
+    parser.add_argument("--local-only", action="store_true", help="Keine Modelldownloads zur Laufzeit")
+    parser.add_argument("--tts-model", help="Pfad zur lokalen Piper-ONNX-Datei")
+    parser.add_argument("--web-dist", type=Path)
+    parser.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    if args.core and not args.asr_model:
+        parser.error("--core benötigt --asr-model")
+    asr = WhisperASR(args.asr_model, local_only=args.local_only) if args.asr_model else None
+    tts = PiperTTS(args.tts_model) if args.tts_model else None
+    app = create_app(asr, tts, load_callable(args.core) if args.core else None,
+                     load_callable(args.sources) if args.sources else lade_quellen, args.web_dist)
+    web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
+
+
+if __name__ == "__main__":
+    main()

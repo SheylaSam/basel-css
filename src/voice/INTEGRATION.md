@@ -1,0 +1,121 @@
+# Transportvorschlag Stimme ↔ Core ↔ UI
+
+Dieser **neu implementierte lokale Entwicklungsadapter** ist ein Vorschlag
+für die spätere Übernahme in `src/api`. Er ersetzt keine bereits vorhandene
+Team-API. Die bestehenden Python-Typen in `src/contracts.py` wurden nicht geändert.
+
+## Vorhandene Verträge verwenden
+
+Der Sprachserver verwendet den gemeinsamen Quellenloader `knowledge.lade_quellen` für Deutsch, Französisch und Italienisch. Sobald Andrea `core.answer` bereitstellt, startet die vollständige Integration mit
+
+```sh
+python3 src/voice/run.py --core core:answer
+```
+
+Mit `--sources modul:funktion` lässt sich der Loader für Integrationstests ersetzen. `--core` ist alternativ zu `--demo`. Die Brücke ruft auf:
+
+```python
+answer(text, verlauf, sprache=bevorzugte_sprache, dialekt=None)
+lade_quellen(sprache)
+```
+
+`de-CH` wird bis zur geprüften Dialektintegration zu `de`; kein Dialekt wird
+automatisch erkannt oder erfunden. Die erkannte ASR-Sprache und gewählte
+Antwortsprache bleiben getrennt. Mit `language=auto` folgt die Antwortsprache
+der ASR-Erkennung (`de`, `fr`, `it`); andere Werte sind eine ausdrückliche
+Sprachpräferenz. Quellen-IDs werden gegen den Loader zu
+Titel/URL aufgelöst. Unbekannte IDs erscheinen als Text ohne Link.
+Kontakte werden ausschliesslich aus referenzierten Korpusabschnitten mit
+`typ=kontakt` angezeigt. Fachliche Regeln, Quellenpflicht, Zahlenprüfung und
+Empfehlungsgrenzen bleiben vollständig in Core.
+
+## WebSocket `/voice/ws`
+
+Die UI verbindet ausschliesslich zum eigenen Origin (`ws` lokal, `wss` unter
+HTTPS). Die 250-ms-MediaRecorder-Segmente sind **Teile eines Containers** und
+dürfen nicht einzeln als selbständige Dateien dekodiert werden. Der vorhandene
+Server puffert sie begrenzt im RAM und transkribiert erst nach `audio.end`.
+`streaming=false` bedeutet: kein Live-ASR oder Vollduplex. Das Frontend ist
+bereits auf `transcript.partial` vorbereitet.
+
+Client → Server, JSON-Steuerereignisse und binäre Audioframes:
+
+```json
+{"type":"conversation.start","language":"de"}
+{"type":"audio.start","turn":1,"mimeType":"audio/webm;codecs=opus"}
+```
+
+Danach mehrere binäre Containersegmente, schliesslich:
+
+```json
+{"type":"audio.end","turn":1}
+{"type":"assistant.interrupt","turn":2}
+```
+
+`turn` steigt streng monoton; Unterbrechung invalidiert den vorherigen Turn.
+`audio.start` beginnt ebenfalls einen neuen Turn. Doppelte/stale Steuerereignisse
+werden ignoriert. Ein Verbindungsende verwirft den Sitzungsverlauf.
+
+Server → Client nutzt für jedes Event diese Hülle:
+
+```json
+{"id":1,"turn":0,"event":{"type":"conversation.ready","capabilities":{"mock":true,"asr":true,"tts":true,"streaming":false}}}
+```
+
+`id` steigt pro Verbindung; die UI ignoriert Wiederholungen und verspätete Turns.
+Anschliessend `transcript.final` (optional künftig `.partial`),
+`assistant.status`, `assistant.text`, `assistant.audio`, `turn.complete` oder
+`conversation.error` entsprechend `src/web/app/contracts.ts`.
+
+```json
+{"id":4,"turn":1,"event":{"type":"assistant.text","text":"Vom Core gelieferte Antwort","behavior":"rueckfrage","sources":[{"label":"Vom Quellenloader gelieferter Titel","url":"https://example.org/quelle"}],"contacts":[]}}
+{"id":5,"turn":1,"event":{"type":"assistant.audio","base64":"UklGR...","format":"audio/wav"}}
+{"id":6,"turn":1,"event":{"type":"turn.complete"}}
+```
+
+Audio wird im Transport als Base64-WAV übermittelt und im Client in einen Blob
+übersetzt. Die UI-Schnittstelle bekommt `Blob | ArrayBuffer`. Dies ist bewusst
+ein einfacher erster Transport; für längere Antworten sind binäre Ausgabeframes
+oder echte Audiosegmente der nächste Ausbau. Der Player kann mehrere vollständige
+Audio-Blobs nacheinander wiedergeben. `assistant.status=speaking` allein startet
+keine Sprech-Anzeige: diese folgt tatsächlicher Wiedergabe.
+
+## HTTP `/voice/transcribe`
+
+POST mit der Audiodatei als rohem Body; Antwort ist das bestehende
+`Transkript` (`text`, `sprache`). Wird vom Audio-Labor benutzt, ohne Core-Aufruf.
+Keine Dateien werden abgelegt. Maximal 15 MB pro Datei; Fehler als
+`{"error":"verständlicher Hinweis"}` mit 4xx/503.
+
+## Abbruch, Datenschutz und Grenzen
+
+- Mikrofon wird ausschliesslich nach Nutzeraktion angefragt. Aufnahme endet nach
+  60 Sekunden. Serverlimits: 15 MB Audio, 65 Sekunden laufende Aufnahme, acht
+  Verbindungen, höchstens zwei noch laufende Modellaufträge. Nach 90 Sekunden
+  ohne Nachrichten wird die Verbindung geschlossen. Kein stiller Reconnect,
+  kein unerwartetes erneutes Senden einer Aufnahme.
+- Unterbrechen stoppt lokal sofort und invalidiert die aktuelle Backendantwort.
+  Laufende native Modellberechnung kann technisch noch enden; das Ergebnis wird
+  nicht mehr gesendet. Modelllocks begrenzen parallele Zugriffe.
+- Sitzung ist pro WebSocket isoliert. Maximal 40 Nachrichten im Core-Kontext,
+  nur RAM. Keine Datenbank, keine Inhalts- oder HTTP-Zugriffslogs. Keine
+  Browserpersistenz. Audio-Object-URLs werden bei Ende/Unterbrechung freigegeben.
+- Die Brücke liest selbst keine `.env` und kennt keine LLM-Schlüssel. Erst der
+  zuständige serverseitige Core liest seine Konfiguration.
+- Die Entwicklungsbrücke bindet an Loopback und prüft Browser-Origin. Für Phönix
+  müssen Team-API, HTTPS, Ressourcenlimits und Reverse-Proxy-Konfiguration in der
+  endgültigen Laufzeit abgestimmt werden. Browser-Spracherkennung und Browser-
+  Cloud-TTS werden nicht verwendet.
+
+## Noch mit dem Team abzustimmen
+
+1. Diesen WS-Vertrag übernehmen oder den UI-Adapter an den finalen `src/api`-
+   Transport anpassen; bestehende gemeinsame Verträge bleiben unverändert.
+2. Den endgültigen Importpfad für Core bestätigen. Erweiterte
+   Kontaktfelder erst nach Abstimmung mit dem Backend verwenden.
+3. ASR-/TTS-Modelle vorab auf Phönix bereitstellen. Schweizer Modell in ein
+   kompatibles CTranslate2-Format bringen und separat messen.
+4. Dialektstimme und italienische/französische Stimmen messen, bevor sie als
+   unterstützt gekennzeichnet werden. Automatisches Barge-in erst mit geprüfter
+   Echo-Unterdrückung und VAD ergänzen; Sprechknopf bleibt Rückfall.
+5. Abhängigkeiten, Lizenzen und Messergebnisse in Sheylas Bericht übernehmen.

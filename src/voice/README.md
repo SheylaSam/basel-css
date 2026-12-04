@@ -1,5 +1,128 @@
-# src/voice
+# Lokale Stimme
 
-Spracherkennung (`transcribe`) und Sprachausgabe.
+Verantwortlich: Josip. ASR, TTS und ein austauschbarer Entwicklungsadapter,
+ohne fachliche Versicherungslogik. [Struktur](../../docs/struktur.md).
 
-Verantwortlich: Josip. Regeln und Schnittstellen: [docs/struktur.md](../../docs/struktur.md).
+## Start
+
+```sh
+# Ab Repository-Wurzel, Python >= 3.11, Node.js >= 22.12
+python3 src/voice/run.py
+```
+
+Einmalige Installation erfolgt in `src/voice/.venv`; Sprachmodelle liegen in
+`src/voice/.models` (Piper) beziehungsweise im lokalen Hugging-Face-Cache
+(Whisper). Beides wird nicht committed. Danach unter `http://127.0.0.1:8765`
+**Lokaler Sprachserver** wählen. Stoppen mit Ctrl+C. Der erste Modelldownload
+benötigt Internet; Audio wird nicht zu Hugging Face gesendet.
+
+Manuell oder nach Vorbereitung ohne Modelldownload zur Laufzeit:
+
+```sh
+python3 -m venv src/voice/.venv
+src/voice/.venv/bin/python -m pip install -r src/voice/requirements.txt
+src/voice/.venv/bin/python -m piper.download_voices --data-dir src/voice/.models de_DE-thorsten-medium
+PYTHONPATH=src src/voice/.venv/bin/python -m voice.server --demo \
+  --asr-model small --local-only \
+  --tts-model src/voice/.models/de_DE-thorsten-medium.onnx
+```
+
+`--local-only` benötigt ein bereits gecachtes Whisper-Modell. Ein lokaler
+CTranslate2-Modellpfad kann statt `small` verwendet werden. Der Server bindet
+nur `127.0.0.1`. Er kann mit `--web-dist src/web/dist` den Vite-Build ausliefern.
+Ohne `--asr-model` beziehungsweise `--tts-model` meldet der Handshake die fehlende
+Funktion; fehlende Spracherkennung wird nie als echtes Transkript ausgegeben.
+
+## ASR-Vertrag und zehn Audios
+
+`from voice import transcribe` erfüllt unverändert
+`transcribe(audio_pfad) -> {text, sprache}` aus `src/contracts.py`.
+`WhisperASR` erlaubt einen austauschbaren Modellpfad. Whisper liefert Standardtext,
+keine geprüfte Dialektschrift. Sprachdetektion akzeptiert `de`, `fr`, `it`.
+Die Erkennung läuft derzeit CPU/int8; VAD entfernt Stille. Browsercontainer
+WebM/Opus und MP4 werden im RAM von PyAV dekodiert, ohne temporäre Audiodateien.
+
+```sh
+PYTHONPATH=src src/voice/.venv/bin/python -m voice.batch \
+  --model small --local-only --output /tmp/meine-asr-messung.json data/??_*.wav
+```
+
+Der Batch verarbeitet alle zehn WAV-Dateien und schreibt nur die explizit
+angegebene **neue** JSON-Datei. Existierende Ziele werden abgelehnt. Ohne
+`--output` geht das Ergebnis nach stdout. Die Originalaudios und TXT-Dateien
+bleiben unberührt. Status, Modellname, erkannte Sprache, Transkript und Laufzeit
+sind pro Datei sichtbar. Dies ist eine Grundlage für Sheylas V1-Auswertung,
+kein automatischer Qualitätsnachweis. Dieselben Dateien sind über das Audio-Labor
+in der Oberfläche verarbeitbar.
+
+`small` ist ein lokal ausführbarer Einstieg für Hochdeutsch, kein gemessener
+Ersatz für das geplante Schweizer Modell. Für
+`gcoli/whisper-large-v3-swiss-german-mit` ist ein zu faster-whisper passendes
+CTranslate2-Modell bereitzustellen. Dialektqualität und Schweizer TTS bleiben
+offen; es wird keine bestandene Dialektprüfung behauptet.
+
+## Pakete, Modelle und Lizenzen für den Report
+
+| Paket/Modell | Version | Rolle | Lizenz |
+| --- | --- | --- | --- |
+| aiohttp | 3.14.5 | lokale HTTP-/WebSocket-Brücke | Apache-2.0 AND MIT |
+| faster-whisper | 1.2.1 | ASR-Laufzeit | MIT |
+| PyAV | 16.1.0 | Audio-Dekodierung im RAM | BSD-3-Clause; gebündelte FFmpeg-Teile separat prüfen |
+| Piper TTS | 1.9.0 | lokale Sprachausgabe | GPL-3.0-or-later |
+| Systran/faster-whisper-small | Modell-ID `small` | mehrsprachige ASR, CTranslate2 | MIT |
+| de_DE-thorsten-medium | Piper-Stimme, heruntergeladene ONNX/JSON | Hochdeutsche Ausgabe | CC0 laut Model Card |
+
+PyAV ist explizit gepinnt: Version 19 entfernt das von faster-whisper 1.2.1
+verwendete Argument `metadata_errors`. Die ersten Decoderprüfungen haben diese
+Inkompatibilität gezeigt; mit der gepinnten Version wird geprüft.
+
+Transitive Laufzeiten umfassen unter anderem CTranslate2 (MIT), ONNX Runtime
+(MIT), NumPy (BSD-3-Clause) und die Piper-Phonemisierung. Die GPL-Lizenz der
+aktuellen Piper-Software ist von der CC0-Lizenz der Stimme zu unterscheiden.
+Für Verteilung ist die vollständige transitive Lizenzliste mit den tatsächlich
+gebündelten Plattform-Wheels zu übernehmen. Der Bericht und die Abgabeunterlagen
+bleiben in Sheylas Zuständigkeit und wurden hier nicht geändert.
+
+Primäre Referenzen:
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper),
+[Piper Python API](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/API_PYTHON.md),
+[Thorsten Model Card](https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/medium/MODEL_CARD).
+
+## Vorbereitete Integration
+
+[INTEGRATION.md](INTEGRATION.md) beschreibt die lokalen Entwicklungsrouten und
+die Einbindung vorhandener `answer`-/`lade_quellen`-Funktionen. `src/api`,
+`src/core`, `src/knowledge`, `src/contracts.py` und die gemeinsamen Dokumente
+werden durch diese Arbeit nicht verändert.
+
+## Lokaler Prüfstand · 4.12.2026
+
+- React-/TypeScript-Produktionsbuild erfolgreich. Browserlauf mit tatsächlicher
+  MediaRecorder-Aufnahme einer synthetischen deutschen Frage, WebSocket,
+  Whisper, Piper, Audio-Wiedergabe und Unterbrechung erfolgreich.
+- Zusätzlich geprüft: simulierter `NotAllowedError` und fehlendes Mikrofon,
+  Autoplay-Ablehnung mit erneutem Abspielen, Freigabe der Mikrofontracks,
+  Mobilansicht ohne horizontalen Überlauf, Quellen/Kontakte/Rückfragen,
+  unsichere Links, doppelte/verspätete Events, getrennte Sitzungen und Abbruch.
+  Die Mikrofonablehnung wurde im Browser automatisiert simuliert; die native
+  Berechtigungsoberfläche auf allen Zielgeräten ist noch manuell zu prüfen.
+- axe-Prüfung von Startansicht und Gespräch mit Quellen/Kontakten: keine
+  gemeldeten WCAG-2/2.1-AA-Verstösse. Kein Ersatz für manuelle Screenreader-
+  und Gerätetests. Keine WebKit-/Firefox-Läufe durchgeführt.
+- Alle zehn WAV-Testdateien erfolgreich dekodiert und transkribiert: achtmal
+  Deutsch, zweimal Französisch. Summe der gemessenen Erkennungszeiten 58,70 s
+  auf diesem Mac mit CPU/int8, inklusive VAD/Dekodierung, ohne Modellstart.
+  **Dies ist kein bestandener Genauigkeitstest.** Insbesondere Schweizer
+  Aufnahmen enthalten noch Fehler bei Fachbegriffen und Zahlen. Keine WER-
+  Messung oder Freigabe von Dialektunterstützung.
+- Lokaler, ausdrücklich erzeugter Mess-Export:
+  `/tmp/css-asr-results-20261204-v2.json`. Keine Originaldatei wurde verändert.
+  Der erste, wegen PyAV 19 fehlgeschlagene Lauf wurde separat aufbewahrt;
+  ausgewertet wurde ausschliesslich der korrigierte zweite Lauf.
+- Whisper-Snapshot: `536b0662742c02347bc0e980a01041f333bce120`.
+  SHA-256 Piper-ONNX:
+  `fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f`.
+
+Automatisierte Browser-/Vertragsprüfungen liefen als temporäre QA-Skripte
+ausserhalb des Repositories. Sheylas Testsuite und Abgabeunterlagen bleiben
+unverändert; die Ergebnisse sind für ihre Übernahme dokumentiert.
