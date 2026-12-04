@@ -29,6 +29,13 @@ Kontakte werden ausschliesslich aus referenzierten Korpusabschnitten mit
 `typ=kontakt` angezeigt. Fachliche Regeln, Quellenpflicht, Zahlenprüfung und
 Empfehlungsgrenzen bleiben vollständig in Core.
 
+## `GET /voice/health`
+
+Liefert `{"mock":false,"asr":true,"tts":true}`. Die UI fragt das beim Laden ab
+und startet direkt im Modus «Lokaler Sprachserver», wenn `mock` `false` ist,
+der Server also mit `--core` läuft. Ein Neuladen während der Demo fällt so nicht
+auf den UI-Mock zurück. Eine Auswahl von Hand hat Vorrang.
+
 ## WebSocket `/voice/ws`
 
 Die UI verbindet ausschliesslich zum eigenen Origin (`ws` lokal, `wss` unter
@@ -42,8 +49,13 @@ Client → Server, JSON-Steuerereignisse und binäre Audioframes:
 
 ```json
 {"type":"conversation.start","language":"de"}
-{"type":"audio.start","turn":1,"mimeType":"audio/webm;codecs=opus"}
+{"type":"audio.start","turn":1,"mimeType":"audio/webm;codecs=opus","speak":false}
 ```
+
+`speak` steuert pro Zug, ob der Server die Antwort mit Piper vorliest. Fehlt
+das Feld, gilt `false`: Verlangt sind Antworten als Text, Vorlesen ist ein
+freiwilliges Stretch Goal (#32). Die UI hat dafür den Schalter «Antwort
+vorlesen», standardmässig aus.
 
 Danach mehrere binäre Containersegmente, schliesslich:
 

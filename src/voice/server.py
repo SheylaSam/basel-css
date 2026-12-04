@@ -117,6 +117,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         recording = False
         started_at = 0.0
         task = None
+        speak = False
         watcher = None
         last_activity = time.monotonic()
 
@@ -136,7 +137,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             event_id += 1
             await ws.send_json({"id": event_id, "turn": turn if event_turn is None else event_turn, "event": event})
 
-        async def process(audio, current_turn):
+        async def process(audio, current_turn, speak):
             deadline = time.monotonic() + TURN_WAIT_BUDGET
 
             def remaining():
@@ -185,7 +186,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     response_language = "de"
                     text = DEMO_TEXT
                     await emit({"type": "assistant.text", "text": text, "sources": []}, current_turn)
-                if tts and response_language in {"de", "de-CH"}:
+                if speak and tts and response_language in {"de", "de-CH"}:
                     wav = await offload(tts.synthesize, text, _wait=remaining())
                     if current_turn != turn:
                         return
@@ -232,6 +233,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             turn = next_turn
                             chunks.clear()
                             recording = kind == "audio.start"
+                            # Read aloud only on request (stretch goal, off by default).
+                            speak = recording and data.get("speak") is True
                             started_at = time.monotonic()
                             if not recording:
                                 await emit({"type": "assistant.interrupted"})
@@ -242,7 +245,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             if not audio:
                                 await emit({"type": "conversation.error", "recoverable": True, "message": "Die Aufnahme ist leer. Bitte erneut sprechen."})
                             else:
-                                task = asyncio.create_task(process(audio, turn))
+                                task = asyncio.create_task(process(audio, turn, speak))
                     except (ValueError, TypeError):
                         await emit({"type": "conversation.error", "recoverable": True, "message": "Ungültiges Sprachereignis."})
                 elif message.type == WSMsgType.ERROR:
@@ -268,6 +271,11 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         if work:
             await asyncio.gather(*list(work), return_exceptions=True)
 
+    async def health(_request):
+        # Lets the UI start in server mode when the real core is connected.
+        return web.json_response({"mock": answer is None, "asr": asr is not None, "tts": tts is not None})
+
+    app.router.add_get("/voice/health", health)
     app.router.add_get("/voice/ws", websocket)
     app.router.add_post("/voice/transcribe", transcribe_file)
     if web_dist:

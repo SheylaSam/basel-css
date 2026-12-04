@@ -37,7 +37,8 @@ export type VoiceEvent =
 
 export interface VoiceAdapter {
   startConversation(language: Language): Promise<void>;
-  startListening(mimeType: string): void;
+  /** speak: ask the backend for an audio answer (stretch goal, off by default). */
+  startListening(mimeType: string, speak: boolean): void;
   sendAudioChunk(chunk: Blob): Promise<void>;
   stopListening(): void;
   interruptAssistant(): void;
