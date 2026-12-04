@@ -1,0 +1,536 @@
+"""Router: ein Apertus-Aufruf mit strukturierter Ausgabe.
+
+Wählt eine der fünf Verhaltensweisen und zieht die genannten Zahlen heraus.
+Fällt das Gateway aus, entscheidet eine einfache Stichwort-Regel, damit der
+Bot nie abstürzt und nie etwas erfindet.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+
+from . import llm, quellen, regeln
+
+
+_EINER = {"ein": 1, "eins": 1, "eine": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9}
+_ZEHNER = {"zwanzig": 20, "dreissig": 30, "dreißig": 30, "vierzig": 40, "fünfzig": 50, "sechzig": 60, "siebzig": 70,
+           "achtzig": 80, "neunzig": 90}
+_BIS19 = {"zehn": 10, "elf": 11, "zwölf": 12, "dreizehn": 13, "vierzehn": 14, "fünfzehn": 15, "sechzehn": 16,
+          "siebzehn": 17, "achtzehn": 18, "neunzehn": 19}
+
+
+def _unter100(w: str) -> int:
+    if w in _BIS19:
+        return _BIS19[w]
+    if w in _ZEHNER:
+        return _ZEHNER[w]
+    if w in _EINER:
+        return _EINER[w]
+    if "und" in w:
+        einer, zehner = w.split("und", 1)
+        if einer in _EINER and zehner in _ZEHNER:
+            return _EINER[einer] + _ZEHNER[zehner]
+    raise ValueError(w)
+
+
+def _unter1000(w: str) -> int:
+    if "hundert" in w:
+        vor, nach = w.split("hundert", 1)
+        nach = nach.removeprefix("und")  # «dreihundertundfünfzig»
+        return (_unter100(vor) if vor else 1) * 100 + (_unter100(nach) if nach else 0)
+    return _unter100(w)
+
+
+def zahlwort(w: str) -> int | None:
+    """Deutsches Zahlwort bis 999'999 als Zahl («zweitausendfünfhundert» → 2500), sonst None."""
+    w = w.lower()
+    try:
+        if "tausend" in w:
+            vor, nach = w.split("tausend", 1)
+            nach = nach.removeprefix("und")
+            return (_unter1000(vor) if vor else 1) * 1000 + (_unter1000(nach) if nach else 0)
+        return _unter1000(w)
+    except ValueError:
+        return None
+
+
+# Nur Wörter mit hundert/tausend, Zehnern oder 10–19 umwandeln; «ein», «zwei» allein bleiben Text.
+_ZAHLWORT_KANDIDAT = re.compile(
+    r"(?<![\wäöüß])[a-zäöüß]*(?:hundert|tausend|zig|ssig|ßig|zehn|elf|zwölf)[a-zäöüß]*(?![\wäöüß])", re.I)
+
+
+# Whisper trennt oft: «drei tausend», «zweitausend fünfhundert», «dreihundert und fünfzig».
+# Listen wie «dreihundert fünfhundert» bleiben getrennt.
+_DE_GRUND = r"(?:ein|eine|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|[a-zäöüß]*(?:zehn|zig|ssig|ßig))"
+_DE_VOR_GROSS = re.compile(rf"(?<![\wäöüß])({_DE_GRUND})\s+(?=(?:hundert|tausend)(?![\wäöüß]))", re.I)
+_DE_TAUSEND_HUNDERT = re.compile(r"(?<![\wäöüß])([a-zäöüß]*tausend)\s+(?=[a-zäöüß]*hundert[a-zäöüß]*(?![\wäöüß]))", re.I)
+_DE_GROSS_REST = re.compile(
+    rf"(?<![\wäöüß])([a-zäöüß]*(?:hundert|tausend))(?:\s+und)?\s+(?=(?:{_DE_GRUND}|eins)(?:und{_DE_GRUND})?(?![\wäöüß]))", re.I)
+
+
+def _de_zusammen(text: str) -> str:
+    for muster in (_DE_VOR_GROSS, _DE_TAUSEND_HUNDERT, _DE_GROSS_REST):
+        text = muster.sub(r"\1", text)
+    return text
+
+
+# Französisch und Italienisch: nur Folgen mit cent/mille bzw. cento/mille/mila umwandeln.
+_FR_EINER = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9,
+             "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14, "quinze": 15, "seize": 16,
+             "vingt": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60}
+_FR_W = "|".join(sorted(_FR_EINER, key=len, reverse=True))
+_FR_FOLGE = re.compile(
+    rf"(?<![\w-])(?:(?:{_FR_W}|cents?|mille)[\s-]+)*(?:cents?|mille)(?![\w-])(?:[\s-]+(?:{_FR_W}|cents?)(?![\w-]))*",
+    re.I)
+
+
+def _fr_zahl(folge: str) -> int | None:
+    gesamt, teil = 0, 0
+    for w in re.split(r"[\s-]+", folge.lower().strip()):
+        if w in _FR_EINER:
+            teil += _FR_EINER[w]
+        elif w in ("cent", "cents"):
+            teil = (teil or 1) * 100
+        elif w == "mille":
+            gesamt += (teil or 1) * 1000
+            teil = 0
+        elif w:
+            return None
+    return gesamt + teil
+
+
+_IT_EINER = {"uno": 1, "un": 1, "due": 2, "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7, "otto": 8, "nove": 9}
+_IT_ZEHNER = {"dieci": 10, "undici": 11, "dodici": 12, "tredici": 13, "quattordici": 14, "quindici": 15, "sedici": 16,
+              "venti": 20, "vent": 20, "trenta": 30, "trent": 30, "quaranta": 40, "quarant": 40, "cinquanta": 50, "cinquant": 50,
+              "sessanta": 60, "sessant": 60}
+_IT_WORT = re.compile(r"(?<!\w)[a-z]*(?:cento|mille|mila)[a-z]*(?!\w)", re.I)
+
+
+def _it_unter1000(w: str) -> int:
+    if "cento" in w:
+        vor, nach = w.split("cento", 1)
+        return (_IT_EINER[vor] if vor else 1) * 100 + (_it_unter100(nach) if nach else 0)
+    return _it_unter100(w)
+
+
+def _it_unter100(w: str) -> int:
+    for z in sorted(_IT_ZEHNER, key=len, reverse=True):
+        if w.startswith(z):
+            rest = w[len(z):]
+            return _IT_ZEHNER[z] + (_IT_EINER[rest] if rest else 0)
+    return _IT_EINER[w]
+
+
+def _it_zahl(w: str) -> int | None:
+    w = w.lower()
+    try:
+        if w.startswith("mille"):
+            return 1000 + (_it_unter1000(w[5:]) if w[5:] else 0)
+        if "mila" in w:
+            vor, nach = w.split("mila", 1)
+            return _it_unter1000(vor) * 1000 + (_it_unter1000(nach) if nach else 0)
+        return _it_unter1000(w)
+    except (KeyError, ValueError):
+        return None
+
+
+def _zahlwoerter_zu_ziffern(text: str) -> str:
+    def de(m):
+        z = zahlwort(m.group(0))
+        return str(z) if z is not None else m.group(0)
+
+    def fr(m):
+        # «dix pour cent» ist kein Betrag.
+        if re.search(r"\bpour\s*$", text[max(0, m.start() - 6):m.start()], re.I) and m.group(0).lower().strip() == "cent":
+            return m.group(0)
+        z = _fr_zahl(m.group(0))
+        return str(z) if z is not None else m.group(0)
+
+    def it(m):
+        if re.search(r"\bper\s*$", text[max(0, m.start() - 5):m.start()], re.I) and m.group(0).lower() == "cento":
+            return m.group(0)
+        z = _it_zahl(m.group(0))
+        return str(z) if z is not None else m.group(0)
+
+    text = _de_zusammen(text)
+    text = _ZAHLWORT_KANDIDAT.sub(de, text)
+    text = _FR_FOLGE.sub(fr, text)
+    return _IT_WORT.sub(it, text)
+
+
+def tausender(text: str) -> str:
+    """«1.000» und «1\u202f000» als 1000 lesen; «12.50» und «3 200» (zwei Zahlen) bleiben.
+    Deutsche Zahlwörter wie «dreihundert» (Swiss-German-Whisper) werden zu Ziffern."""
+    return re.sub(r"(?<=\d)[.\u202f\u00a0](?=\d{3}(?!\d))", "", _zahlwoerter_zu_ziffern(str(text)))
+
+ABSICHTEN = (
+    "erklaerung",      # Begriffe, Regeln, Ablauf
+    "rechnung",        # konkreter Betrag soll ausgerechnet werden
+    "franchise_wahl",  # welche Franchise / welches Modell / welche Versicherung
+    "eigene_daten",    # eigene Abrechnung, Police, Konto nachschauen
+    "medizinisch",     # Symptome, Behandlung, Medikamente
+    "ausserhalb",      # nicht durch Quellen abgedeckt
+    "begruessung",     # Hallo, Danke, Tschüss
+)
+
+ZAHL_FELDER = ("rechnung", "franchise", "franchise_bereits", "selbstbehalt_bereits")
+
+
+@dataclass
+class Route:
+    typ: str
+    absicht: str
+    sprache: str
+    zahlen: dict = field(default_factory=dict)
+    franchise_ausgeschoepft: bool | None = None
+    fehlt: list[str] = field(default_factory=list)
+    frage_kurz: str = ""
+    quelle: str = "apertus"   # "apertus" oder "stichwort"
+    themen: list[str] = field(default_factory=list)
+    kind: bool = False
+
+
+SYSTEM = """Du bist der Router eines Voicebots für Fragen zur Schweizer Grundversicherung (Krankenkasse).
+Du beantwortest die Frage NICHT. Du klassifizierst sie und gibst nur ein JSON-Objekt zurück.
+
+Verhaltensweisen ("typ"):
+- "antwort": allgemeine Erklärung (Franchise, Selbstbehalt, Jahresobergrenze, Kalenderjahr, Abläufe) ODER eine Rechnung, bei der Rechnungsbetrag und Franchise bekannt sind.
+- "rueckfrage": die Person will einen konkreten Betrag wissen, den SIE persönlich zahlen muss, aber es fehlen Angaben (Rechnungsbetrag, Franchise oder wie viel Franchise dieses Jahr schon angerechnet ist). Auch wenn die Frage so unklar ist, dass man nicht weiss, was gemeint ist.
+  WICHTIG: Lässt sich die Frage mit einer allgemeinen Regel beantworten (z.B. "kommt noch ein Selbstbehalt dazu?", "gibt es eine Obergrenze?", "zählt das zum alten oder neuen Jahr?"), ist es "antwort", auch wenn Beträge fehlen.
+- "keine_empfehlung": die Person will eine Empfehlung (welche Franchise, welches Modell, welche Versicherung, lohnt sich X für mich).
+- "uebergabe": die Person will, dass ihre eigene Abrechnung, Police oder ihr Konto nachgeschaut wird, will persönliche Daten durchgeben, will mit einem Menschen sprechen, oder die Frage liegt ausserhalb von Krankenversicherungsthemen bzw. ist mit allgemeinen Informationen nicht verlässlich beantwortbar.
+- "medizin": Fragen zu Symptomen, Krankheiten, Behandlungen, Medikamenten oder ob man zum Arzt soll.
+
+Absichten ("absicht"): erklaerung, rechnung, franchise_wahl, eigene_daten, medizinisch, ausserhalb, begruessung.
+
+Zahlen ("zahlen"), nur was die Person im Gespräch selbst genannt hat, sonst null. Spätere Korrekturen ("nein, meine Franchise ist 2500") ersetzen frühere Werte:
+- "rechnung": Rechnungsbetrag in CHF
+- "franchise": gewählte Jahresfranchise in CHF
+- "franchise_bereits": in diesem Kalenderjahr bereits an die Franchise angerechneter Betrag in CHF
+- "selbstbehalt_bereits": in diesem Jahr bereits bezahlter Selbstbehalt in CHF
+"franchise_ausgeschoepft": true, wenn die Person sagt, die Franchise sei dieses Jahr schon erreicht; false, wenn sie sagt, noch nichts angerechnet; sonst null.
+"fehlt": Liste der Angaben, die für eine persönliche Rechnung fehlen (z.B. ["franchise", "franchise_bereits"]), sonst [].
+"sprache": Sprache der Frage: "de", "fr" oder "it". Schweizerdeutsch zählt als "de".
+"frage_kurz": die Frage in einem Satz auf Hochdeutsch, inklusive nötigem Kontext aus dem Verlauf.
+"kind": true, wenn es um ein Kind unter 18 geht, sonst false. Bei Kindern ohne genannte Franchise gilt Franchise 0, nicht nachfragen.
+"themen": 1 bis 3 Themen aus dieser Liste, die für die Antwort nötig sind: {themen}
+
+Gib nur das JSON-Objekt zurück, ohne Text davor oder danach:
+{{"typ": "...", "absicht": "...", "sprache": "...", "zahlen": {{"rechnung": null, "franchise": null, "franchise_bereits": null, "selbstbehalt_bereits": null}}, "franchise_ausgeschoepft": null, "fehlt": [], "frage_kurz": "...", "kind": false, "themen": ["..."]}}"""
+
+
+def _system() -> str:
+    themen = sorted({q.get("thema", "") for q in quellen.alle("de") if q.get("typ") != "kontakt"} - {""})
+    return SYSTEM.format(themen=", ".join(themen))
+
+
+def _verlauf_text(verlauf: list[dict], max_nachrichten: int = 8) -> str:
+    zeilen = []
+    for n in verlauf[-max_nachrichten:]:
+        wer = "Person" if n.get("rolle") == "nutzer" else "Bot"
+        zeilen.append(f"{wer}: {regeln.schwaerze(n.get('text', ''))}")
+    return "\n".join(zeilen)
+
+
+def _zahl(wert) -> float | None:
+    if wert is None or isinstance(wert, bool):
+        return None
+    if isinstance(wert, (int, float)):
+        return float(wert) if wert >= 0 else None
+    m = re.search(r"\d[\d'’ ]*(?:[.,]\d+)?", tausender(wert))
+    if not m:
+        return None
+    try:
+        return float(m.group().replace("'", "").replace("’", "").replace(" ", "").replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _bereinige(roh: dict, sprache_vorgabe: str | None) -> Route:
+    typ = roh.get("typ")
+    absicht = str(roh.get("absicht") or "").replace("ä", "ae")
+    # Kleine Modelle verwechseln die Felder: {"typ": "rechnung"} ist eine Absicht.
+    if typ in ABSICHTEN:
+        typ, absicht = None, typ
+    if absicht not in ABSICHTEN:
+        absicht = "erklaerung"
+    if typ not in ("antwort", "rueckfrage", "keine_empfehlung", "uebergabe", "medizin"):
+        typ = {"rechnung": "antwort", "franchise_wahl": "keine_empfehlung", "eigene_daten": "uebergabe",
+               "medizinisch": "medizin", "ausserhalb": "uebergabe"}.get(absicht, "antwort")
+    sprache = sprache_vorgabe or roh.get("sprache")
+    if sprache not in ("de", "fr", "it"):
+        sprache = "de"
+    zahlen_roh = roh.get("zahlen") or {}
+    zahlen = {k: _zahl(zahlen_roh.get(k)) for k in ZAHL_FELDER}
+    ausg = roh.get("franchise_ausgeschoepft")
+    fehlt = [f for f in (roh.get("fehlt") or []) if isinstance(f, str)]
+    return Route(
+        typ=typ,
+        absicht=absicht,
+        sprache=sprache,
+        zahlen=zahlen,
+        franchise_ausgeschoepft=ausg if isinstance(ausg, bool) else None,
+        fehlt=fehlt,
+        frage_kurz=str(roh.get("frage_kurz") or "")[:500],
+        themen=[t for t in (roh.get("themen") or []) if isinstance(t, str)][:4],
+        kind=roh.get("kind") is True,
+    )
+
+
+def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
+    if llm.konfiguriert():
+        nutzer = ""
+        if verlauf:
+            nutzer += "Bisheriger Verlauf:\n" + _verlauf_text(verlauf) + "\n\n"
+        nutzer += "Aktuelle Frage:\n" + tausender(text)
+        nachrichten = [{"role": "system", "content": _system()}, {"role": "user", "content": nutzer}]
+        for modell in dict.fromkeys([llm.router_modell(), llm.modellname()]):
+            try:
+                roh = llm.json_aus(llm.chat(nachrichten, max_tokens=350, json_modus=True, modell=modell, versuche=2))
+                r = _bereinige(roh, sprache)
+                return _plausibel(r, text, verlauf)
+            except llm.LLMFehler:
+                continue
+    return stichwort_route(text, verlauf, sprache)
+
+
+# --- Absicherung und Rückfall ohne Modell ------------------------------------
+
+def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
+    """Korrigiert offensichtliche Router-Fehler mit festen Regeln."""
+    # Kostenfrage mit medizinischem Anlass (z.B. Schwangerschaftskontrolle) ist eine Sachfrage, kein medizinischer Rat.
+    if (r.typ == "medizin" or r.absicht == "medizinisch") and _KOSTEN.search(text) and not _MED_ENTSCHEID.search(text):
+        r.typ, r.absicht = "antwort", "erklaerung"
+    # Mahnung, Betreibung: nicht im Korpus, an den Kundenservice übergeben.
+    if _AUSSERHALB.search(text):
+        r.typ, r.absicht = "uebergabe", "ausserhalb"
+    elif _KONTAKT_FRAGE.search(text) and r.zahlen.get("rechnung") is None:
+        r.typ, r.absicht = "uebergabe", "ausserhalb"
+    # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
+    gespraech = tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]))
+    genannt = {_norm(z) for z in re.findall(r"\d[\d'’ ]*(?:[.,]\d+)?", gespraech)}
+    for k, v in list(r.zahlen.items()):
+        if v is not None and _norm(str(v)) not in genannt:
+            r.zahlen[k] = None
+    sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl", "ausserhalb") or r.typ in ("medizin", "keine_empfehlung")
+    # Modell übersieht die Rechnung (z.B. «Errechnung über 1000» aus der Spracherkennung):
+    # nur eine Zahl direkt nach Rechnung/facture/fattura übernehmen.
+    # Router setzt eine einmal genannte Zahl als Rechnung und Franchise (D3: «Und wenn meine Franchise 2500 wäre?»).
+    z = r.zahlen
+    if (z.get("rechnung") is not None and z.get("rechnung") == z.get("franchise")
+            and len([x for x in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", tausender(text)) if _norm(x) == _norm(str(z["rechnung"]))]) < 2):
+        z["rechnung"] = None
+    # Folgefrage mit anderer Franchise zur selben Rechnung: Rechnung aus dem Verlauf, gerechnet wird im Code.
+    if (z.get("rechnung") is None and z.get("franchise") is not None and _FOLGEFRAGE.search(text)
+            and rechnungsbetrag(text) is None):
+        frueher = [w for w in (rechnungsbetrag(n.get("text", "")) for n in verlauf if n.get("rolle") == "nutzer") if w is not None]
+        if frueher:
+            z["rechnung"] = frueher[-1]
+    if r.zahlen.get("rechnung") is None:
+        wert = rechnungsbetrag(text)
+        andere = {r.zahlen.get(k) for k in ("franchise", "franchise_bereits", "selbstbehalt_bereits")} | {700.0, 350.0}
+        if wert is not None and wert not in andere:
+            r.zahlen["rechnung"] = wert
+    hat_rechnung = r.zahlen.get("rechnung") is not None
+    # Kinder: ohne genannte Franchise gilt keine (KVG Art. 64 Abs. 4, Q09).
+    if r.kind and hat_rechnung and r.zahlen.get("franchise") is None and not r.franchise_ausgeschoepft:
+        r.zahlen["franchise"] = 0
+        r.fehlt = [f for f in r.fehlt if f not in ("franchise", "franchise_bereits")]
+    _frueher_angerechnet(r, text, verlauf)
+    hat_franchise = r.zahlen.get("franchise") is not None or bool(r.franchise_ausgeschoepft)
+    # Rechnung mit allen nötigen Zahlen ist eine Antwort, keine Rückfrage.
+    if not sonderfall and hat_rechnung and hat_franchise:
+        r.typ, r.absicht = "antwort", "rechnung"
+    # Rechnungsbetrag ohne Franchise, oder «was muss ich zahlen» ohne Zahlen: nachfragen.
+    elif not sonderfall and r.typ != "uebergabe" and not r.franchise_ausgeschoepft and (
+        hat_rechnung or _BETRAG_FRAGE.search(text)
+    ):
+        r.typ, r.absicht = "rueckfrage", "rechnung"
+        r.fehlt = r.fehlt or [k for k in ("rechnung", "franchise", "franchise_bereits") if r.zahlen.get(k) is None]
+    # Franchise erreicht, aber kein Betrag: allgemeine Regel erklären, nicht nachfragen.
+    if r.typ == "rueckfrage" and r.franchise_ausgeschoepft and r.zahlen.get("rechnung") is None:
+        r.typ, r.absicht = "antwort", "erklaerung"
+    # Empfehlung ist nie eine Antwort.
+    if r.absicht == "franchise_wahl" or (r.typ in ("antwort", "rueckfrage") and _RE["empfehlung"].search(text)) or (
+        r.typ in ("antwort", "rueckfrage", "uebergabe") and _EMPFEHLUNG_FRANCHISE.search(text)
+    ):
+        r.typ, r.absicht = "keine_empfehlung", "franchise_wahl"
+    if r.absicht == "medizinisch":
+        r.typ = "medizin"
+    return r
+
+
+_WAEHRUNG = r"(?:CHF|Fr\.|Franken|francs?|franchi|franco)"
+# Wortanfang: «Berechnung», «Kostenrechnung» treffen nicht; «Errechnung» (Whisper für «eine Rechnung») und «Arztrechnung» schon.
+_RECHNUNG_ZAHL = re.compile(
+    r"(?:\b(?:er|arzt|spital|zahnarzt|apotheken|physio|labor)?rechnung(?:en)?|\bfactures?|\bfattur[ae])\b\W{0,3}"
+    r"(?:(?:über|von|vom|de|d'|di|da|du|of)\s*)?"
+    rf"(?P<w1>{_WAEHRUNG}\s*)?"
+    r"(?P<ganz>\d{1,3}(?:[ '’.\u202f\u00a0]\d{3})+(?!\d)|\d+)(?:[.,](?P<dez>\d{1,2})(?!\d))?"
+    rf"(?:\s*(?P<w2>{_WAEHRUNG}))?",
+    re.I,
+)
+
+
+def rechnungsbetrag(text: str) -> float | None:
+    """Betrag direkt nach «Rechnung»/«facture»/«fattura», nur mit Währung davor oder dahinter.
+    «Rechnung 2024», «Rechnung von 15. März» und Telefonnummern zählen nicht (Review #21)."""
+    for m in _RECHNUNG_ZAHL.finditer(tausender(text)):
+        if m.group("w1") or m.group("w2"):
+            ganz = re.sub(r"\D", "", m.group("ganz"))
+            return float(ganz + ("." + m.group("dez") if m.group("dez") else ""))
+    return None
+
+
+def _norm(z: str) -> str:
+    z = z.replace("'", "").replace("’", "").replace(" ", "").replace(",", ".")
+    try:
+        f = float(z)
+    except ValueError:
+        return z
+    return str(int(f)) if f == int(f) else str(f)
+
+
+_RE = {
+    "medizin": re.compile(r"symptom|schmerz|fieber|krank\b|medikament|tablette|arzt gehen|ausschlag|husten|"
+                          r"douleur|fièvre|médicament|symptôme|dolore|febbre|farmaco|sintom", re.I),
+    "empfehlung": re.compile(r"empfehl|welche franchise|soll ich .*(franchise|nehmen|wählen|wechseln)|lohnt sich|"
+                             r"am besten|conseill|recommand|quelle franchise|consigli|raccomand|quale franchigia", re.I),
+    "eigene": re.compile(r"eigene[nr]? (rechnung|abrechnung)|mein(e)? konto|nachschauen|mit einem menschen|"
+                         r"mitarbeiter|berater|conseiller|consulente", re.I),
+    "persoenlich": re.compile(r"(wie ?viel|was) (muss|müsste) ich|(wie ?viel|was) ich\b.{0,30}\b(zahlen|bezahlen|tragen) muss|"
+                              r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|quanto devo|"
+                              r"selber (zahlen|bezahlen)|moi-même|io stesso", re.I),
+    "thema": re.compile(r"franchise|selbstbehalt|kostenbeteiligung|obergrenze|kalenderjahr|prämie|grundversicherung|"
+                        r"quote-part|franchigia|aliquota|rechnung|facture|fattura", re.I),
+}
+
+
+# Frage nach dem eigenen Betrag (enger als "persoenlich", ohne «selber bezahlen»).
+_BETRAG_FRAGE = re.compile(
+    r"(wie ?viel|was) (muss|müsse|müsste) ich\b.{0,40}\b(zahlen|bezahlen|tragen)|(wie ?viel|was) ich\b.{0,30}\b(zahlen|bezahlen|tragen) (muss|müsse|müsste)|"
+    r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|quanto devo|quanto mi resta",
+    re.I,
+)
+
+
+# Klar eine Frage nach der richtigen Franchise (Issue 29, F43/F44): gilt auch, wenn der Router übergeben will.
+_EMPFEHLUNG_FRANCHISE = re.compile(
+    r"(welche|quelle|quale)\s+(franchise|franchigia)\b.{0,40}(soll|muss|dois|devrais|devo|dovrei|nehmen|wählen|prendre|choisir|prendere|scegliere)|"
+    r"(franchise|franchigia)\b.{0,30}\b(empfehlen|recommandez|conseillez|consiglia|raccomanda)|"
+    r"(empfehlen|recommandez|conseillez|consiglia|raccomanda)\w*\b.{0,40}(franchise|franchigia)|"
+    r"richtige franchise|franchise\b.{0,40}\bdie richtige|bonne franchise|franchise\b.{0,40}\bla bonne|"
+    r"franchigia giusta|franchigia\b.{0,40}\bquella giusta",
+    re.I,
+)
+# Weitere Rechnung im selben Jahr (Dialog D9): die frühere Rechnung zählt an Franchise und Selbstbehalt.
+_WEITERE_RECHNUNG = re.compile(
+    r"(im|in diesem) (selben|gleichen) (jahr|kalenderjahr)|noch eine\b|(weitere|zweite|nächste|andere|neue) rechnung|"
+    r"même année|autre facture|deuxième facture|nouvelle facture|encore une facture|"
+    r"stesso anno|altra fattura|seconda fattura|nuova fattura|ancora una fattura",
+    re.I,
+)
+
+
+# Folgefrage zur selben Rechnung mit anderen Annahmen.
+_FOLGEFRAGE = re.compile(r"^\W*(und )?(wenn|was wäre,? wenn|angenommen)\b|^\W*(et )?si\b|^\W*(e )?se\b|^\W*(und )?falls\b", re.I)
+
+
+def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
+    """Setzt franchise_bereits und selbstbehalt_bereits aus Rechnungen früherer Runden,
+    wenn die aktuelle Frage selbst eine weitere Rechnung im selben Jahr nennt."""
+    z = r.zahlen
+    if (z.get("rechnung") is None or z.get("franchise") is None or r.franchise_ausgeschoepft
+            or z.get("franchise_bereits") is not None or z.get("selbstbehalt_bereits") is not None
+            or not _WEITERE_RECHNUNG.search(text) or rechnungsbetrag(text) is None):
+        return
+    frueher = []
+    for n in verlauf:
+        if n.get("rolle") == "nutzer":
+            wert = rechnungsbetrag(n.get("text", ""))
+            if wert is not None:
+                frueher.append(wert)
+    if not frueher:
+        return
+    bisher, franchise = sum(frueher), float(z["franchise"])
+    obergrenze = 350.0 if r.kind else 700.0
+    z["franchise_bereits"] = min(franchise, bisher)
+    z["selbstbehalt_bereits"] = min(obergrenze, round(0.1 * max(0.0, bisher - franchise), 2))
+
+
+_KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
+_MED_ENTSCHEID = re.compile(
+    r"zum arzt|zum doktor|in die praxis|tabletten|(?<!anspruch )\bnehmen\b|einnehmen|dosis|dosierung|ibuprofen|paracetamol|dafalgan|reicht es|"
+    r"was soll ich (jetzt |nun )?tun|was (kann|muss) ich (jetzt |nun )?tun|was tun\b|"
+    r"aller (chez|aux)|chez le médecin|médicament|comprimé|\bprendre\b(?! en charge)|posologie|que (dois-je |faut-il )?faire\b|"
+    r"andare (dal|al)|medicin|farmac|compress|\bprendere\b(?! in carico)|dosaggio|cosa (devo|posso) fare|che faccio",
+    re.I,
+)
+_AUSSERHALB = re.compile(
+    r"\bmahnung|\bbetreibung|\bbetrieben (werde|wird|werden)|\brappel de paiement|\bsommation|"
+    r"\bpoursuites?\s+(pour dettes|judiciaires?)|office des poursuites|\bsollecit|esecuzione forzata|ufficio (di )?esecuzion|precetto esecutivo|"
+    # Themen, die der Korpus nicht abdeckt (F24, F25): sonst antwortet das Modell aus Allgemeinwissen.
+    r"prämienverbilligung|prämienermässigung|zusatzversicherung|\bausland|"
+    r"subside|réduction (individuelle )?des primes|assurance complémentaire|à l'étranger|"
+    r"riduzione (individuale )?dei premi|assicurazione complementare|all'estero",
+    re.I,
+)
+# Frage nach einer Telefon- oder Kurznummer (F38): Kontaktweg aus dem Korpus, keine Rückfrage zur Franchise.
+_KONTAKT_FRAGE = re.compile(
+    r"kurznummer|telefonnummer|hotline|(welche|unter welcher|die) nummer|"
+    r"(wie|wo) erreiche ich (die css|sie|den kundenservice|jemand)|"
+    r"quel numéro|numéro de téléphone|joindre la css|quale numero|numero di telefono|contattare la css",
+    re.I,
+)
+
+
+def _sprache(text: str) -> str:
+    t = f" {text.lower()} "
+    fr = sum(t.count(w) for w in (" je ", " la ", " le ", " est ", " les ", " une ", " que ", " pour "))
+    it = sum(t.count(w) for w in (" il ", " che ", " di ", " è ", " una ", " per ", " sono ", " mia "))
+    de = sum(t.count(w) for w in (" ich ", " die ", " der ", " und ", " ist ", " das ", " mein", " nicht "))
+    beste = max((de, "de"), (fr, "fr"), (it, "it"))
+    return beste[1] if beste[0] > 0 else "de"
+
+
+def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
+    s = sprache or _sprache(text)
+    text = tausender(text)
+    zahlen_im_text = [float(_norm(z)) for z in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", text) if _norm(z).replace(".", "").isdigit()]
+    zahlen = dict.fromkeys(ZAHL_FELDER)
+    franchise_m = (re.search(r"franchi\w*\D{0,25}?(\d[\d'’]*)", text, re.I)
+                   or re.search(r"(\d[\d'’]*)\D{0,15}franchi", text, re.I))
+    if franchise_m:
+        zahlen["franchise"] = float(_norm(franchise_m.group(1)))
+    rest = [z for z in zahlen_im_text if z != zahlen["franchise"] and z not in (10.0,)]
+    if rest:
+        zahlen["rechnung"] = max(rest)
+    ausg = True if re.search(r"(franchise|franchigia).{0,40}(erreicht|aufgebraucht|ausgeschöpft|atteinte|raggiunta)", text, re.I) else None
+
+    if _AUSSERHALB.search(text):
+        typ, absicht = "uebergabe", "ausserhalb"
+    elif _RE["medizin"].search(text):
+        typ, absicht = "medizin", "medizinisch"
+    elif _RE["empfehlung"].search(text):
+        typ, absicht = "keine_empfehlung", "franchise_wahl"
+    elif _RE["eigene"].search(text):
+        typ, absicht = "uebergabe", "eigene_daten"
+    elif zahlen["rechnung"] and (zahlen["franchise"] or ausg):
+        typ, absicht = "antwort", "rechnung"
+    elif ausg and not zahlen["rechnung"]:
+        typ, absicht = "antwort", "erklaerung"
+    elif _RE["persoenlich"].search(text):
+        typ, absicht = "rueckfrage", "rechnung"
+    elif _RE["thema"].search(text):
+        typ, absicht = "antwort", "erklaerung"
+    else:
+        typ, absicht = "uebergabe", "ausserhalb"
+    fehlt = [] if typ != "rueckfrage" else [k for k in ("rechnung", "franchise", "franchise_bereits") if not zahlen.get(k)]
+    return Route(typ=typ, absicht=absicht, sprache=s, zahlen=zahlen, franchise_ausgeschoepft=ausg,
+                 fehlt=fehlt, frage_kurz=text[:300], quelle="stichwort")
+
+
+def als_json(r: Route) -> str:
+    return json.dumps(r.__dict__, ensure_ascii=False)
