@@ -30,13 +30,13 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 
 ## Phase 2: Verteilung bis zur Abgabe (Stand Fr 4.12.2026, 22:00)
 
-`main` ist gesund. Seit dem letzten Stand dazugekommen: #50 (core schneller, Datum ist kein Betrag, auch im Rückfall; Testlauf 81/81, Angriffe 72/72 mit und ohne Zeitbudget, [messung-core.md](messung-core.md)) und #55 (Dialektfassung mit Merkmalen pro Dialekt). Ebenfalls gemergt: #56 (Dialektwahl in der Oberfläche) und #57 (Apertus hört die Aufnahmen, [apertus-audio.md](apertus-audio.md)). Offen: #59 (Dialektformen werden nicht mehr eingefügt, Fehler aus der Messung zu #55). Feature-Stopp Sa 11:00.
+`main` ist gesund. Seit dem letzten Stand dazugekommen: #50 (core schneller, Datum ist kein Betrag, auch im Rückfall; Testlauf 81/81, Angriffe 72/72 mit und ohne Zeitbudget, [messung-core.md](messung-core.md)) und #55 (Dialektfassung mit Merkmalen pro Dialekt). Ebenfalls gemergt: #56 (Dialektwahl in der Oberfläche) und #57 (Apertus hört die Aufnahmen, [apertus-audio.md](apertus-audio.md)). Gemergt auch #59 (Dialektformen werden nicht mehr eingefügt) und #63 (Apertus hört mit, Whisper hilft). Offen: #64 (Basler Beispielpaare im Prompt, mit 4 «Wichtig» zurück an Andrea). Feature-Stopp Sa 11:00.
 
 **Ziel bis 11:00:** Gesprochene Frage → richtige Antwort mit Quellen, auf Wunsch in der **gewählten** Mundart; Zahlen, Fachbegriffe und Quellen bleiben beim Umschreiben gleich (`core/dialekt.py`). Die Messung Whisper gegen Apertus-Audio kommt als ehrlicher Befund in den Report. Eine gesprochene Antwort in Mundart (Max Pro) kommt nur als Empfehlung an CSS in den Report, nicht in die Demo.
 
 | Wer | Aufgaben |
 | --- | --- |
-| Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen (und #59 beheben): Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Testlauf wiederholen, Core einfrieren. |
+| Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen (und #64 überarbeiten): Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Testlauf wiederholen, Core einfrieren. |
 | Josip (Web/Voice) | Dialektwahl (#56) mit dem Portal testen. Issue 39 (Erststart). Standardmodell der Spracherkennung festlegen. Ende-zu-Ende-Probe Portal + Sprachserver mit 3–4 Demo-Fragen, davon eine mit gewählter Mundart. Status «souverän» sichtbar machen (was lokal läuft, was über CSCS). Bot-Assets: Herkunft und Lizenz. «v1.105.1» in `Login.tsx`. **Max Pro (Versuch, unten):** SwissDial-Stimmen für `bs` und `be` im Sprachserver anschliessen, `text_dialekt` vorlesen statt `text`. `core.verstehen` (#63) nach Whisper einbauen. Berner Beispielpaare prüfen (unten). |
 | Sheyla (Docs/Eval) | Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
 | Alle drei | Go/No-go zu Entscheid 2 am Sa 08:00. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
@@ -47,11 +47,11 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 
 ### Dialekte und Max Pro
 
-**Auswahl:** Hochdeutsch als Referenz, dazu nur Dialekte, die jemand im Team spricht und prüft: Baseldeutsch (Andrea, Beispielpaare in #64), Berndeutsch (Josip, Entwurf unten), Zürichdeutsch (Sheyla, noch keine Beispiele). Walliserdeutsch ist eingebaut, aber von niemandem geprüft und darum nicht in der Demo; im Pitch als «eingebaut, noch nicht von Muttersprachlern geprüft». Wer eine Mundart wählt, bekommt Mundart. Hochdeutsch kommt nur, wenn die Person es wählt oder die Mundart-Fassung die Prüfung nicht besteht.
+**Auswahl:** Hochdeutsch als Referenz, dazu nur Dialekte, die jemand im Team spricht und prüft: Baseldeutsch (Andrea, Beispielpaare in #64), Berndeutsch (Josip, Entwurf unten), Zürichdeutsch (Sheyla, noch keine Beispielpaare). In `GEPRUEFT` (`src/core/dialekt.py`) stehen `bs`, `zh` und `ag`. Walliserdeutsch ist eingebaut, aber von niemandem geprüft und darum nicht in der Demo; im Pitch als «eingebaut, noch nicht von Muttersprachlern geprüft». Wer eine Mundart wählt, bekommt Mundart. Hochdeutsch kommt nur, wenn die Person es wählt oder die Mundart-Fassung die Prüfung nicht besteht.
 
-**Max Pro** heisst laut CSS: Apertus spricht im Dialekt des Kunden zurück. Geprüft am 4.12.: Apertus erzeugt kein Audio (Chat mit `modalities: ["audio"]` liefert `audio: null`, `/v1/audio/speech` gibt es am CSCS-Endpunkt nicht). Weg: Apertus schreibt die geprüfte Antwort im Dialekt (`core/dialekt.py`), eine lokale Piper-Stimme aus `d41k4n/piper-swissdial` spricht sie (acht Dialekte, je eine Stimme, CC BY-NC 4.0, nachtrainiert auf `de_DE-thorsten-medium`, liest mit `espeak` Deutsch). Läuft lokal, kein externer Dienst. Andrea hat die Basler Stimme angehört: Ein von Hand geschriebener Basler Satz klingt echt; der Text von Apertus klang ohne Beispiele halb hochdeutsch, mit den Beispielen aus #64 nach Basel. Für CSS im Betrieb gilt die NC-Lizenz nicht, Weg dafür in [sprachausgabe-souveraen.md](sprachausgabe-souveraen.md).
+**Max Pro** heisst laut CSS: Apertus spricht im Dialekt des Kunden zurück. Probe vom 4.12. (Rohdaten nicht im Repo; Modellkarte: «does not generate audio»): Apertus erzeugt kein Audio (Chat mit `modalities: ["audio"]` liefert `audio: null`, `/v1/audio/speech` gibt es am CSCS-Endpunkt nicht). Weg: Apertus schreibt die geprüfte Antwort im Dialekt (`core/dialekt.py`), eine lokale Piper-Stimme aus `d41k4n/piper-swissdial` spricht sie (acht Dialekte, je eine Stimme, CC BY-NC 4.0, nachtrainiert auf `de_DE-thorsten-medium`, liest mit `espeak` Deutsch). Läuft lokal, kein externer Dienst. Hörprobe von Andrea, ein Eindruck und keine Messung: Ein von Hand geschriebener Basler Satz klingt echt; der Text von Apertus klang ohne Beispiele halb hochdeutsch, mit den Beispielen aus #64 nach Basel. Für CSS im Betrieb gilt die NC-Lizenz nicht, Weg dafür in [sprachausgabe-souveraen.md](sprachausgabe-souveraen.md).
 
-**Berner Beispielpaare (Entwurf, Josip prüft):** Höflichkeitsform «Dir». Fachbegriffe hochdeutsch, Zahlen als Ziffern, Satzzahl gleich; alle elf bestehen die Prüfung in `umschreiben()`.
+**Berner Beispielpaare (Entwurf, Josip prüft):** Höflichkeitsform «Dir». Fachbegriffe hochdeutsch, Zahlen als Ziffern, Satzzahl gleich; von Hand gegen die Prüfung in `umschreiben()` geprüft, noch nicht als Test im Repo.
 
 1. Bi re Rächnig vo 1'000 Franke und ere Franchise vo 300 Franke: Zersch zahlet Dir d Franchise.
 2. I bi ne KI-Assistänt und ha ke Zuegriff uf Öii persönleche Date.
@@ -65,7 +65,7 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 10. Wie höch isch Öii Franchise, und wie viu heit Dir das Jahr scho zahlt?
 11. D Franchise isch dä Betrag, wo Dir pro Jahr zersch säuber zahlet, bevor d Versicherig Chöschte übernimmt.
 
-Nach Josips Korrektur kommen sie als `BEISPIELE["be"]` in `dialekt.py`, und `be` kommt in `GEPRUEFT`.
+Nach Josips Korrektur kommen sie als `BEISPIELE["be"]` in `dialekt.py` (`BEISPIELE` gibt es erst mit #64), und `be` kommt in `GEPRUEFT`.
 
 ### Apertus-Audio
 
