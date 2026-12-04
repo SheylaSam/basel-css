@@ -11,7 +11,7 @@ Verantwortlich: Andrea. Regeln und Schnittstellen: [docs/struktur.md](../../docs
 3. **Rechnung** (`rechnung.py`): Franchise, 10 % Selbstbehalt, Obergrenze 700 (Kinder 350). Rechnet in Rappen. Kontrollwert: Franchise 300, Rechnung 1'000 → CHF 370.
 4. **Apertus formuliert** mit allen Quellenabschnitten, nummeriert. Jede Aussage trägt eine Marke wie `[E01]`.
 5. **Prüfungen**: mindestens eine gültige Quellen-ID; **Zahlenwächter** (keine Zahl, die nicht in Quelle, Rechnung oder Frage steht); berechnete Beträge müssen exakt drin sein. Ein Korrekturversuch, danach Rückfall: Rechenweg aus dem Code oder `uebergabe` mit Kontaktweg.
-6. **Dialekt** (`dialekt.py`, optional): Apertus schreibt um, der Code prüft, dass alle Zahlen erhalten sind, sonst bleibt Hochdeutsch.
+6. **Dialekt** (`dialekt.py`, optional, nur Deutsch): Apertus schreibt um, mit wenigen typischen Formen pro Dialekt (`MERKMALE`, nicht von Muttersprachlern, zu prüfen). Der Code prüft, dass alle Zahlen, die Fachbegriffe (Franchise, Selbstbehalt, Prämie, Grundversicherung, Kundenservice) und die Quellenmarken erhalten sind und die Länge zwischen dem 0,5- und 1,8-Fachen liegt, sonst bleibt Hochdeutsch. Auch die feste Übergabe-Antwort der harten Regeln bekommt eine Dialektfassung; dabei geht nur der feste Antworttext ans Modell, nie der Text des Kunden. Die Notfall-Antwort bleibt ohne Modellaufruf auf Hochdeutsch.
 
 Kontakttexte und Telefonnummern kommen aus dem Korpus (`K..`-Abschnitte), nie aus dem Code. Bis `src/knowledge/quellen.de.json` existiert, gilt `platzhalter_quellen.de.json`.
 
