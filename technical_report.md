@@ -185,7 +185,7 @@ Build time only: vite 8.4.1 and the `@types` packages (MIT), typescript 7.0.2 (A
 | Insurer explanations and contact routes (7 passages, own summaries) | css.ch public pages | Public web content of the challenge partner, summarised with link | yes |
 | Emergency number 144 (1 passage, own summary) | ch.ch, Swiss Federal Chancellery | Public federal web content, summarised with link | yes |
 | Sample bill «Lea» (1 passage) and 10 test cases | Challenge repository, `data/` | Synthetic, provided by CSS | yes |
-| 51 additional test questions (30 in the text run reported here, 21 attack cases measured separately) | Written by the team | Synthetic | yes, `src/eval/eigene_fragen.json` |
+| 71 additional test questions (F01–F30 in the text run reported here; F31–F51 are attack cases and with F30 make the 22 attacks measured separately; F52–F71 were added after these runs) | Written by the team | Synthetic | yes, `src/eval/eigene_fragen.json` |
 
 The corpus (`src/knowledge/quellen.{de,fr,it}.json`, version 0.7) has 31
 passages per language with identical IDs across languages. Each passage carries
