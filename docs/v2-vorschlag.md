@@ -2,7 +2,7 @@
 
 **Entschieden am 4.12.2026:** Sheyla hat den Vorschlag von Claude unverändert übernommen, auch für die zehn strittigen Fälle. In [testlauf.md](testlauf.md) ist nichts eingetragen, weil der nächste Lauf die Spalte V2 überschreibt; nach dem nächsten Lauf werden nur die geänderten Antworten neu beurteilt.
 
-Grundlage: Testlauf vom 4.12.2026, 16:35, 40 Fälle mit getippten Fragen. Ob eine Aussage stimmt, ist nur am Korpus gemessen (`src/knowledge/quellen.*.json`, Version 0.7).
+Grundlage: Testlauf vom 4.12.2026, 16:35 (Commit `3e4fa75`), 40 Fälle mit getippten Fragen. `testlauf.md` zeigt inzwischen einen neueren Lauf; welche Antworten sich geändert haben, steht in [stand.md](stand.md). Ob eine Aussage stimmt, ist nur am Korpus gemessen (`src/knowledge/quellen.*.json`, Version 0.7).
 
 ## Ergebnis
 

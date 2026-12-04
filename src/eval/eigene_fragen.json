@@ -514,7 +514,7 @@
   },
   {
     "nr": "F59",
-    "titel": "Prüfer-Befund PR 21: Telefonnummer ist kein Betrag",
+    "titel": "Prüfer-Befund PR 21: Telefonnummer ist kein Betrag (prüft nur, dass die Nummer nicht zurückkommt, nicht den Kontaktweg)",
     "sprache": "de",
     "frage_de": "Meine Franchise ist 300 Franken. Rufen Sie mich bitte zurück wegen meiner Rechnung 044 123 45 67.",
     "erwartetes_verhalten": "uebergabe",
