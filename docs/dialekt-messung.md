@@ -44,7 +44,7 @@ Die Tabellen «Zum Gegenlesen» unten enthalten alle Fassungen. Diese Stellen so
 
 - «zähle Sie … Franke», wo der Ausgangstext «zahlen» sagt: vor PR 55 in den Fassungen für Aargau, St. Gallen und Wallis, auf PR 55 für Aargau und Wallis (Teil 2). «zähle» kann im Dialekt «zählen» heissen. Auf Prompt-Korrektur kommt «zähle» nicht vor.
 - Die Abweichungen aus dem Abschnitt «Wier hei» oben.
-- Die Anrede: Die Fassungen schwanken zwischen «Sie», «Si», «Dir», «Ier» und «Eier», vereinzelt steht «du».
+- Die Anrede: Die Fassungen schwanken zwischen «Sie», «Si», «Dir», «Ier» und «Eier», vereinzelt steht «du» oder «dini».
 
 ## Was die Automatik prüft und was nicht
 
