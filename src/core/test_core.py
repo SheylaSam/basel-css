@@ -117,6 +117,24 @@ class WeitereRechnung(unittest.TestCase):
         r = router._plausibel(self._route(2000.0), "Und dann noch eine weitere Rechnung von 2000 Franken.", verlauf)
         self.assertEqual(_rechnung_fuer(r).anteil_person, 130)  # 700 - 570 Selbstbehalt bleiben offen
 
+    def test_folgefrage_router_verdoppelt_zahl(self):
+        """D3: Router setzt 2500 als Franchise und als Rechnung; die Rechnung kommt aus dem Verlauf."""
+        from core import router
+        from core.antwort import _rechnung_fuer
+
+        r = router._plausibel(self._route(2500.0, 2500.0), "Und wenn meine Franchise 2500 Franken wäre?", self.VERLAUF)
+        self.assertEqual(r.zahlen["rechnung"], 1000.0)
+        self.assertEqual(_rechnung_fuer(r).anteil_person, 1000)
+        # Router wählt «Erklärung» ohne Rechnung: Folgefrage wird trotzdem im Code gerechnet
+        r = router._plausibel(self._route(None, 2500.0), "Und wenn meine Franchise 2500 Franken wäre?", self.VERLAUF)
+        self.assertEqual((r.typ, r.zahlen["rechnung"]), ("antwort", 1000.0))
+        # ohne Folgefrage und ohne Verlauf: kein Betrag, also Rückfrage
+        r = router._plausibel(self._route(2500.0, 2500.0), "Meine Franchise ist 2500 Franken.", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        # zweimal genannt ist erlaubt
+        r = router._plausibel(self._route(2500.0, 2500.0), "Rechnung über 2500 Franken, Franchise 2500 Franken", [])
+        self.assertEqual(r.zahlen["rechnung"], 2500.0)
+
     def test_hypothetische_frage_bleibt_unabhaengig(self):
         from core import router
 
@@ -762,6 +780,12 @@ class MitSimuliertemModell(unittest.TestCase):
         a = self._laufe("Zahlt die Grundversicherung Zahnspangen?", [self.ROUTE_ERKL, "KEINE_QUELLE"])
         self.assertEqual(a["typ"], "uebergabe")
         self.assertTrue(a["quellen"])  # Kontaktquelle
+
+    def test_ohne_quellen_id_zweimal_uebergabe(self):
+        a = self._laufe("Was kostet mich eine Physiotherapie?", [self.ROUTE_ERKL, "Das kostet ungefähr gleich viel.",
+                                                                  "Das kostet ungefähr gleich viel."])
+        self.assertEqual(a["typ"], "uebergabe")
+        self.assertNotIn("ungefähr", a["text"])
 
     def test_router_erfundene_zahl_verworfen(self):
         a = self._laufe("Was muss ich zahlen?", [
