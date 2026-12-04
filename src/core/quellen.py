@@ -15,7 +15,12 @@ from pathlib import Path
 _SRC = Path(__file__).resolve().parents[1]
 _PLATZHALTER = Path(__file__).resolve().parent / "platzhalter_quellen.de.json"
 
-ID_MUSTER = re.compile(r"\[([QEKB]\d{2,3})\]")
+# Eine Quellen-ID, egal wie Apertus sie setzt: [E01], [Q02, E01], (E03), (Quelle: E01)
+ID_MUSTER = re.compile(r"\b([QEKB]\d{2,3})\b")
+_MARKE = re.compile(
+    r"\s*[\[(]\s*(?:(?:Quellen?|Source|Sources|Fonte|Fonti)\s*:?\s*)?"
+    r"\[?[QEKB]\d{2,3}\]?(?:\s*[,;/und&et]+\s*\[?[QEKB]\d{2,3}\]?)*\s*[\])]"
+)
 
 
 def _aus_datei(pfad: Path) -> list[dict]:
@@ -85,7 +90,9 @@ def gueltige(ids: list[str], sprache: str = "de") -> list[str]:
 
 def ohne_marken(text: str) -> str:
     """Entfernt [E01]-Marken für die Anzeige und die Sprachausgabe."""
+    text = _MARKE.sub("", text)
     text = ID_MUSTER.sub("", text)
+    text = re.sub(r"\(\s*(?:Quellen?|Source|Fonte)?\s*:?\s*\)", "", text)
     text = re.sub(r"\s+([.,;:!?])", r"\1", text)
     return re.sub(r"[ \t]{2,}", " ", text).strip()
 

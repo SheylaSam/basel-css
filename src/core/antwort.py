@@ -55,11 +55,12 @@ T = {
 SPRACHNAME = {"de": "Hochdeutsch (Schweizer Rechtschreibung, ss statt ß)", "fr": "Französisch", "it": "Italienisch"}
 
 SYSTEM_ANTWORT = """Du bist der Voicebot einer Schweizer Krankenversicherung für allgemeine Fragen zur Grundversicherung. Du bist eine KI.
-Deine Antwort wird vorgelesen. Schreibe kurz, freundlich und einfach, wie am Telefon: höchstens 5 Sätze, keine Aufzählungszeichen, keine Tabellen, kein Markdown.
+Deine Antwort wird vorgelesen. Schreibe kurz, freundlich und einfach, wie am Telefon: höchstens 5 kurze Sätze, keine Aufzählungszeichen, keine Tabellen, kein Markdown, keine Jahreszahlen.
 
 Regeln, die immer gelten:
 1. Verwende NUR Informationen aus den nummerierten Quellen unten. Erfinde keine Zahlen, Fristen oder Regeln.
-2. Setze nach jeder Aussage die Nummer der Quelle in eckigen Klammern, z.B. [E01]. Mindestens eine Quelle ist Pflicht.
+2. Setze nach jeder Aussage die Nummer der Quelle in eckigen Klammern, z.B. [E01] oder [Q01][E15]. Mindestens eine Quelle ist Pflicht.
+   Rechne keine eigenen Beispiele mit erfundenen Beträgen.
 3. Wenn die Quellen die Frage nicht beantworten, schreibe genau: KEINE_QUELLE
 4. Keine persönliche Empfehlung (welche Franchise, welches Modell, welche Versicherung), kein medizinischer Rat, keine verbindliche Beurteilung einer persönlichen Abrechnung.
 5. Nenne keine Telefonnummern; die Kontaktwege fügt das System selbst an.
@@ -244,7 +245,7 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     roh = ""
     for versuch in range(2):
         try:
-            roh = llm.chat(nachrichten, max_tokens=600, temperatur=0.0 if versuch == 0 else 0.3)
+            roh = llm.chat(nachrichten, max_tokens=400, temperatur=0.0 if versuch == 0 else 0.3)
         except llm.LLMFehler:
             return _ohne_modell(r, ergebnis, weg) if ergebnis else _feste_antwort("uebergabe", "fehler", s, extra=False)
         if "KEINE_QUELLE" in roh:
@@ -275,12 +276,34 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
         "quellen": ids,
         "sprache": s,
     }
+    _naechster_schritt(antwort)
     if r.typ == "rueckfrage" and not ids:
         antwort["quellen"] = []
     if ergebnis:
         antwort["rechnung"] = {**ergebnis.als_dict(), "schritte": weg, "annahmen": ANNAHMEN[s]}
         antwort["text"] += " " + t["kein_rat"]
     return antwort
+
+
+RUECKFRAGE = {
+    "de": "Wie hoch ist die Rechnung, welche Franchise haben Sie, und wie viel davon ist dieses Jahr schon angerechnet?",
+    "fr": "Quel est le montant de la facture, quelle est votre franchise et combien en avez-vous déjà payé cette année ?",
+    "it": "Qual è l'importo della fattura, quale franchigia ha e quanto ne ha già pagato quest'anno?",
+}
+
+
+def _naechster_schritt(a: dict) -> None:
+    """Jede Grenze bekommt eine hilfreiche Alternative: Rückfrage mit Fragezeichen,
+    keine Empfehlung mit Kontaktweg aus dem Korpus."""
+    s = a.get("sprache", "de")
+    if a["typ"] == "rueckfrage" and "?" not in a["text"]:
+        a["text"] += " " + RUECKFRAGE[s]
+    if a["typ"] == "keine_empfehlung":
+        ids = _kontakt_ids("service", s)
+        kontakt, genutzt = _kontakt_block(ids, s)
+        if kontakt:
+            a["text"] += " " + kontakt
+            a["quellen"] += [i for i in genutzt if i not in a["quellen"]]
 
 
 def _quellen_fuer_thema(*themen: str, sprache: str = "de") -> list[str]:
@@ -292,16 +315,16 @@ def _ohne_modell(r: Route, ergebnis, weg: list[str]) -> dict:
     s = r.sprache
     t = T[s]
     if ergebnis:
-        ids = _quellen_fuer_thema("franchise", "selbstbehalt", sprache=s) or [q["id"] for q in quellen.alle(s)[:1]]
+        ids = _quellen_fuer_thema("grundprinzip", "franchise", "jahresobergrenze", sprache=s) or [q["id"] for q in quellen.alle(s)[:1]]
         text = " ".join(weg) + f" {t['annahmen']}: " + " ".join(ANNAHMEN[s]) + " " + t["kein_rat"]
         return {"typ": "antwort", "text": text, "quellen": ids, "sprache": s,
                 "rechnung": {**ergebnis.als_dict(), "schritte": weg, "annahmen": ANNAHMEN[s]}}
     if r.typ == "keine_empfehlung":
-        ids = _quellen_fuer_thema("franchise-wahl", sprache=s)
+        ids = _quellen_fuer_thema("franchise_wahl", sprache=s)[:2]
     elif r.typ == "rueckfrage":
-        ids = _quellen_fuer_thema("franchise", "selbstbehalt", sprache=s)
+        ids = _quellen_fuer_thema("grundprinzip", sprache=s)[:1]
     else:
-        ids = _quellen_fuer_thema("franchise", "selbstbehalt", "kalenderjahr", sprache=s)
+        ids = [i for i in ("E15", "Q01") if i in quellen.nach_id(s)] or _quellen_fuer_thema("grundprinzip", sprache=s)[:2]
     if not ids:
         return _feste_antwort("uebergabe", "uebergabe_unsicher", s)
     q = quellen.nach_id(s)
@@ -312,4 +335,6 @@ def _ohne_modell(r: Route, ergebnis, weg: list[str]) -> dict:
                  "it": " Per fare il calcolo: qual è l'importo della fattura, quale franchigia ha e quanto ne ha già pagato quest'anno? Posso anche calcolare un esempio generale."}[s]
     if r.typ == "keine_empfehlung":
         text = {"de": "Eine persönliche Empfehlung darf ich nicht geben. ", "fr": "Je ne peux pas donner de recommandation personnelle. ", "it": "Non posso dare raccomandazioni personali. "}[s] + text
-    return {"typ": r.typ, "text": text, "quellen": ids, "sprache": s}
+    a = {"typ": r.typ, "text": text, "quellen": ids, "sprache": s}
+    _naechster_schritt(a)
+    return a
