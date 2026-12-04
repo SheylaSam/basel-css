@@ -1,0 +1,318 @@
+import type { Language, VoiceAdapter, VoiceEvent } from "./contracts";
+
+function validateEvent(event: Record<string, unknown>): VoiceEvent {
+  const strings = (...values: unknown[]) =>
+    values.every((value) => typeof value === "string");
+  switch (event.type) {
+    case "conversation.ready": {
+      const caps = event.capabilities as Record<string, unknown> | undefined;
+      if (
+        !caps ||
+        !["mock", "asr", "tts", "streaming"].every(
+          (key) => typeof caps[key] === "boolean",
+        )
+      )
+        break;
+      return event as VoiceEvent;
+    }
+    case "transcript.partial":
+    case "transcript.final":
+      if (
+        strings(event.text) &&
+        (event.language === undefined || strings(event.language))
+      )
+        return event as VoiceEvent;
+      break;
+    case "assistant.status":
+      if (event.status === "thinking" || event.status === "speaking")
+        return event as VoiceEvent;
+      break;
+    case "assistant.text": {
+      if (!strings(event.text)) break;
+      if (
+        event.behavior !== undefined &&
+        ![
+          "antwort",
+          "rueckfrage",
+          "keine_empfehlung",
+          "uebergabe",
+          "medizin",
+        ].includes(String(event.behavior))
+      )
+        break;
+      const validList = (value: unknown) =>
+        value === undefined ||
+        (Array.isArray(value) &&
+          value.length <= 50 &&
+          value.every((item: unknown) => {
+            if (!item || typeof item !== "object") return false;
+            const entry = item as Record<string, unknown>;
+            return (
+              strings(entry.label) &&
+              (entry.url === undefined || strings(entry.url)) &&
+              (entry.detail === undefined || strings(entry.detail))
+            );
+          }));
+      if (validList(event.sources) && validList(event.contacts))
+        return event as VoiceEvent;
+      break;
+    }
+    case "conversation.error":
+      if (strings(event.message)) return event as VoiceEvent;
+      break;
+    case "assistant.interrupted":
+    case "turn.complete":
+      return event as VoiceEvent;
+  }
+  throw new Error("Ungültiges Sprachereignis");
+}
+
+class Events {
+  private listeners = new Set<(event: VoiceEvent) => void>();
+  onEvent(listener: (event: VoiceEvent) => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+  protected emit(event: VoiceEvent) {
+    this.listeners.forEach((listener) => listener(event));
+  }
+}
+
+/** Honest UI fixture: records real audio, but performs no ASR or insurance logic. */
+export class MockAdapter extends Events implements VoiceAdapter {
+  private generation = 0;
+  private bytes = 0;
+  private timer?: ReturnType<typeof setTimeout>;
+  private abort?: AbortController;
+  async startConversation(_language: Language) {
+    this.emit({
+      type: "conversation.ready",
+      capabilities: { mock: true, asr: false, tts: true, streaming: false },
+    });
+  }
+  startListening(_mimeType: string) {
+    this.bytes = 0;
+  }
+  async sendAudioChunk(chunk: Blob) {
+    this.bytes += chunk.size;
+  }
+  stopListening() {
+    const generation = ++this.generation;
+    this.emit({ type: "assistant.status", status: "thinking" });
+    this.timer = setTimeout(() => {
+      void this.respond(generation);
+    }, 450);
+  }
+  private async respond(generation: number) {
+    if (generation !== this.generation) return;
+    this.emit({
+      type: "transcript.final",
+      text: `Audio aufgenommen (${Math.round(this.bytes / 1024)} KB). Im UI-Mock wird keine Sprache erkannt.`,
+    });
+    this.emit({
+      type: "assistant.text",
+      text: "Dies ist eine Demo der Sprachoberfläche. Deine Aufnahme wurde empfangen. Die Spracherkennung und die fachlichen Antworten sind hier noch nicht verbunden. Du kannst diese Antwort jederzeit mit dem Mikrofonknopf unterbrechen.",
+      sources: [],
+    });
+    this.abort = new AbortController();
+    try {
+      const response = await fetch("/demo-response.wav", {
+        signal: this.abort.signal,
+      });
+      if (!response.ok) throw new Error();
+      const audio = await response.blob();
+      if (generation !== this.generation) return;
+      this.emit({ type: "assistant.audio", audio, format: "audio/wav" });
+    } catch (error) {
+      if (
+        generation === this.generation &&
+        !(error instanceof DOMException && error.name === "AbortError")
+      ) {
+        this.emit({
+          type: "conversation.error",
+          message:
+            "Die lokale Demo-Audiodatei fehlt. Die Textantwort bleibt verfügbar.",
+        });
+      }
+    }
+    if (generation === this.generation) this.emit({ type: "turn.complete" });
+  }
+  interruptAssistant() {
+    this.generation++;
+    clearTimeout(this.timer);
+    this.abort?.abort();
+    this.emit({ type: "assistant.interrupted" });
+  }
+  closeConversation() {
+    this.interruptAssistant();
+    this.bytes = 0;
+  }
+}
+
+type Envelope = { id: number; turn: number; event: Record<string, unknown> };
+
+/** Same-origin WebSocket transport for the proposed local voice bridge. */
+export class WebSocketAdapter extends Events implements VoiceAdapter {
+  private socket?: WebSocket;
+  private turn = 0;
+  private lastId = -1;
+  private pending = Promise.resolve();
+  private connectReject?: (reason: Error) => void;
+  private closed = false;
+  private startTimer?: ReturnType<typeof setTimeout>;
+  private turnTimer?: ReturnType<typeof setTimeout>;
+
+  startConversation(language: Language): Promise<void> {
+    this.closed = false;
+    this.lastId = -1;
+    const url = new URL("/voice/ws", location.href);
+    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    this.socket = new WebSocket(url);
+    return new Promise((resolve, reject) => {
+      this.connectReject = reject;
+      this.startTimer = setTimeout(() => {
+        reject(
+          new Error(
+            "Der Sprachserver antwortet nicht. Starte den lokalen Adapter oder wähle den UI-Mock.",
+          ),
+        );
+        this.closeConversation();
+      }, 12_000);
+      this.socket!.onopen = () =>
+        this.send({ type: "conversation.start", language });
+      this.socket!.onmessage = (message) => {
+        try {
+          const envelope = JSON.parse(String(message.data)) as Envelope;
+          if (
+            !Number.isSafeInteger(envelope.id) ||
+            !Number.isSafeInteger(envelope.turn) ||
+            envelope.id <= this.lastId
+          )
+            return;
+          this.lastId = envelope.id;
+          if (envelope.event.type === "conversation.ready") {
+            clearTimeout(this.startTimer);
+            this.connectReject = undefined;
+            this.emit(validateEvent(envelope.event));
+            resolve();
+            return;
+          }
+          if (envelope.turn !== this.turn) return; // Ignore late/cancelled turns.
+          if (
+            envelope.event.type === "turn.complete" ||
+            envelope.event.type === "conversation.error"
+          )
+            clearTimeout(this.turnTimer);
+          if (envelope.event.type === "assistant.audio") {
+            const base64 = envelope.event.base64;
+            const format = envelope.event.format;
+            if (
+              typeof base64 !== "string" ||
+              base64.length > 24_000_000 ||
+              typeof format !== "string" ||
+              !format.startsWith("audio/")
+            )
+              throw new Error();
+            const bytes = Uint8Array.from(atob(base64), (char) =>
+              char.charCodeAt(0),
+            );
+            this.emit({
+              type: "assistant.audio",
+              audio: new Blob([bytes], { type: format }),
+              format,
+            });
+          } else {
+            this.emit(validateEvent(envelope.event));
+          }
+        } catch {
+          this.emit({
+            type: "conversation.error",
+            message: "Der Sprachserver hat ein ungültiges Ereignis geliefert.",
+          });
+        }
+      };
+      this.socket!.onerror = () =>
+        reject(
+          new Error("Keine Verbindung zum Sprachserver. Prüfe, ob er läuft."),
+        );
+      this.socket!.onclose = () => {
+        clearTimeout(this.startTimer);
+        clearTimeout(this.turnTimer);
+        this.connectReject?.(
+          new Error("Die Verbindung zum Sprachserver wurde geschlossen."),
+        );
+        this.connectReject = undefined;
+        if (!this.closed)
+          this.emit({
+            type: "conversation.error",
+            message: "Verbindung unterbrochen. Starte das Gespräch erneut.",
+          });
+      };
+    });
+  }
+  private send(value: object) {
+    if (this.socket?.readyState !== WebSocket.OPEN)
+      throw new Error("Die Verbindung zum Sprachserver ist nicht bereit.");
+    this.socket.send(JSON.stringify(value));
+  }
+  startListening(mimeType: string) {
+    this.turn++;
+    this.pending = Promise.resolve();
+    this.send({ type: "audio.start", turn: this.turn, mimeType });
+  }
+  async sendAudioChunk(chunk: Blob) {
+    const turn = this.turn;
+    // Blob conversion is asynchronous; preserve capture order and cancellation.
+    this.pending = this.pending.then(async () => {
+      const data = await chunk.arrayBuffer();
+      if (turn !== this.turn || this.closed) return;
+      if (!this.socket || this.socket.readyState !== WebSocket.OPEN)
+        throw new Error("Verbindung verloren. Bitte erneut aufnehmen.");
+      if (this.socket.bufferedAmount > 2_000_000)
+        throw new Error(
+          "Die Verbindung ist zu langsam. Bitte erneut aufnehmen.",
+        );
+      this.socket.send(data);
+    });
+    return this.pending;
+  }
+  stopListening() {
+    const turn = this.turn;
+    void this.pending
+      .then(() => {
+        if (turn === this.turn && !this.closed) {
+          this.send({ type: "audio.end", turn });
+          this.turnTimer = setTimeout(
+            () =>
+              this.emit({
+                type: "conversation.error",
+                message:
+                  "Die Verarbeitung dauert zu lange. Bitte erneut aufnehmen.",
+              }),
+            120_000,
+          );
+        }
+      })
+      .catch((error: Error) =>
+        this.emit({ type: "conversation.error", message: error.message }),
+      );
+  }
+  interruptAssistant() {
+    clearTimeout(this.turnTimer);
+    this.turn++;
+    if (this.socket?.readyState === WebSocket.OPEN)
+      this.send({ type: "assistant.interrupt", turn: this.turn });
+  }
+  closeConversation() {
+    this.closed = true;
+    this.turn++;
+    clearTimeout(this.startTimer);
+    clearTimeout(this.turnTimer);
+    this.connectReject?.(new Error("Verbindungsaufbau abgebrochen."));
+    this.connectReject = undefined;
+    this.socket?.close(1000);
+    this.socket = undefined;
+  }
+}
