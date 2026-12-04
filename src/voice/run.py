@@ -22,6 +22,8 @@ def main():
     parser.add_argument("--asr-model", default="small")
     parser.add_argument("--port", default="8765")
     args = parser.parse_args()
+    if sys.version_info < (3, 11):
+        parser.error("Python 3.11 oder neuer wird benötigt. Starte mit python3.11 oder python3.12.")
     npm = shutil.which("npm")
     if not npm:
         parser.error("Node.js >= 22.12 mit npm wird benötigt.")
@@ -31,9 +33,20 @@ def main():
         os.chdir(WEB)
         os.execv(npm, [npm, "run", "dev"])
     python = VOICE / ".venv" / "bin" / "python"
+    if python.exists():
+        probe = subprocess.run(
+            [str(python), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+            capture_output=True, text=True,
+        )
+        expected = f"{sys.version_info.major}.{sys.version_info.minor}"
+        if probe.returncode != 0 or probe.stdout.strip() != expected:
+            parser.error(
+                f"Die vorhandene {VOICE / '.venv'} passt nicht zu Python {expected}. "
+                "Entferne diese virtuelle Umgebung und starte erneut."
+            )
     if not python.exists():
         print("Installiere lokale Sprachlaufzeit …", flush=True)
-        venv.create(VOICE / ".venv", with_pip=True)
+        venv.create(VOICE / ".venv", with_pip=True, symlinks=True)
     subprocess.run([str(python), "-m", "pip", "install", "-q", "-r", str(VOICE / "requirements.txt")], check=True)
     models = VOICE / ".models"
     models.mkdir(exist_ok=True)
@@ -47,10 +60,10 @@ def main():
     command += ["--core", args.core] if args.core else ["--demo"]
     if args.sources:
         command += ["--sources", args.sources]
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     os.environ["PYTHONPATH"] = str(ROOT / "src")
     os.chdir(ROOT)
-    print(f"Lokale Sprachdemo: http://127.0.0.1:{args.port} · im UI «Lokaler Sprachserver» wählen.", flush=True)
-    print("Erster ASR-Start lädt das offene Whisper-Modell; danach bleibt Audio lokal.", flush=True)
+    print("Lade Whisper-Modell. Beim ersten Start kann der Download einige Minuten dauern …", flush=True)
     os.execv(str(python), command)
 
 
