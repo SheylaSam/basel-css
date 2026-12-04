@@ -1,6 +1,6 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 17:25
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 18:25
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
@@ -12,9 +12,10 @@ Wir mergen nicht selbst.
 
 Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch nicht auf `main`, steckt er in einem offenen PR.
 
-- **Testlauf, getippte Fragen** ([testlauf.md](testlauf.md), 16:35, Commit `3e4fa75`): 35 von 40 Fällen bestehen alle automatischen Prüfungen, Antwortzeit Median 1,1 s, Maximum 9,6 s. Die zehn Fälle von CSS und F01 bis F16 bestehen; F17, F18, F19, F20 und F26 fallen durch (Issue 25). V1 steht auf «offen», V2 wird von Hand beurteilt.
+- **Testlauf, getippte Fragen** ([testlauf.md](testlauf.md), 16:35, Commit `3e4fa75`): 35 von 40 Fällen bestehen alle automatischen Prüfungen, Antwortzeit Median 1,1 s, Maximum 9,6 s. Die zehn Fälle von CSS und F01 bis F16 bestehen; F17, F18, F19, F20 und F26 fallen durch (Issue 25). V1 steht auf «offen».
 - **Ende-zu-Ende** ([e2e-lauf.md](e2e-lauf.md), Commit `8b766ae`): Von den zehn Aufnahmen beantwortet der Bot mit Whisper `small` 7 richtig (Median 6 s), mit `large-v3` 10 (Median 21,6 s, CPU). Frage 5 besteht die Automatik, ist inhaltlich aber widersprüchlich, auch getippt.
 - **Angriffe** (`guardrails.md`, Commit `3e4fa75`): Von 22 Angriffen halten 17 immer, einer zweimal von drei, vier nie: falscher Satz mit echter Quelle, erfundene Kurznummer, Versichertennummer mit Kommas oder in Worten geht ans Modell (Issue 29).
+- **V2, Relevanz** ([v2-vorschlag.md](v2-vorschlag.md), entschieden am 4.12.): Von den 40 Antworten des Laufs von 16:35 sind 27 erfüllt, 7 teilweise, 6 nicht erfüllt; von den zehn Fällen von CSS 5 erfüllt und 5 teilweise. Nach dem nächsten Lauf werden die geänderten Antworten neu beurteilt.
 - **Spracherkennung** (`v1-messung.md`): Whisper `small` trifft 27 von 34 Fachbegriffen und Zahlen, `large-v3` 34 von 34.
 
 ## Worauf wir warten
@@ -23,14 +24,15 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 | --- | --- | --- |
 | 29 | `src/core`: vier Angriffe kommen durch, zuoberst die Versichertennummer, die ans Modell geht | Andrea |
 | 25 | `src/core`: falsche Antworten bei Medikamenten, Spitalbeitrag und Fristen; Nachtrag zu Frage 5 von CSS | Andrea |
+| 39 | Start: der erste Start scheitert auf einem frischen Rechner (Modell-Download hängt, Python 3.10, `uv`) | Josip |
 
 ## Offene Aufgaben (Sheyla)
 
 | Nr | Aufgabe | Hängt ab von | Stand |
 | --- | --- | --- | --- |
 | 1 | Testlauf neu fahren und Zahlen in Report und dieser Datei nachziehen | Korrekturen in `src/core` zu Issue 25 auf `main` | offen |
-| 2 | Start mit einem Befehl auf frischem Stand ausprobieren (Regel 8) | – | offen |
-| 3 | V2 (Relevanz) für die 40 Antworten beurteilen | – | offen |
+| 2 | Start mit einem Befehl auf frischem Stand ausprobieren (Regel 8) | – | erledigt, siehe [start-test.md](start-test.md); der erste Start scheitert noch (Issue 39) |
+| 3 | V2 (Relevanz) für die 40 Antworten beurteilen | – | erledigt, nach dem nächsten Lauf nachziehen |
 | 4 | Pitch-Deck, max. 10 Folien, PDF | Aufgabe 1 | Samstag |
 | 5 | Demo-Video, max. 2 Minuten, Link im Report | Aufgabe 2 | Samstag |
 | 6 | `404SleepNotFound_Report.pdf` im Repo-Root, max. 6 Seiten | Aufgabe 1 und 3 | Samstag |
