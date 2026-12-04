@@ -106,11 +106,16 @@ ZAHLWOERTER = {
 
 
 def normal(text):
-    """Kleinschreibung, ss statt ß, Zahlen als Ziffern: 1’000 → 1000, zehn Prozent → 10 %."""
+    """Kleinschreibung, ss statt ß, Zahlen als Ziffern: 1’000 → 1000, zehn Prozent → 10 %.
+
+    Gleicht mehr an als woerter() in testlauf.py, siehe docs/v1-messung.md, «Wogegen gemessen wurde».
+    """
     text = text.lower().replace("ß", "ss").replace("’", "'")
     for wort, ziffer in ZAHLWOERTER.items():
         text = re.sub(rf"\b{wort}\b", ziffer, text)
-    text = re.sub(r"(?<=\d)['. \u00a0\u202f](?=\d{3}\b)", "", text)
+    text = re.sub(r"(?<=\d)['.](?=\d{3}\b)", "", text)
+    # Leerraum trennt Tausender nur nach einer einzelnen Ziffer: 1 000 → 1000, aber 300 500 bleibt.
+    text = re.sub(r"(?<!\d)(\d)[ \u00a0\u202f](?=\d{3}\b)", r"\1", text)
     return re.sub(r"\s*%", " prozent", text)
 
 
@@ -159,7 +164,7 @@ def miss(name, faelle, sprachen):
     ergebnis = {
         "ladezeit": time.monotonic() - start,
         "groesse": sum(p.stat().st_size for p in pfad.iterdir() if p.is_file()),
-        "datum": f"{datetime.now():%d.%m.%Y %H:%M}", "last": os.getloadavg()[0], "dateien": {},
+        "datum": f"{datetime.now():%d.%m.%Y %H:%M}", "last": os.getloadavg()[0] if hasattr(os, "getloadavg") else None, "dateien": {},
     }
     for fall in faelle:
         if sprache_vorgeben:
@@ -185,8 +190,12 @@ def auswerten(fall, zeile):
 
 
 def dauer(fall):
-    with wave.open(str(ROOT / fall["audio"])) as w:
-        return w.getnframes() / w.getframerate()
+    """Länge in Sekunden, None bei fehlender Aufnahme (den Fehler hält miss() in den Rohdaten fest)."""
+    try:
+        with wave.open(str(ROOT / fall["audio"])) as w:
+            return w.getnframes() / w.getframerate()
+    except FileNotFoundError:
+        return None
 
 
 def tabelle(kopf, zeilen):
@@ -206,7 +215,8 @@ def bericht(faelle, roh):
     gemessen = [m for m in LAEUFE if m in roh]
     auf_cpu = [m for m in gemessen if LAEUFE[m][1] == "cpu"]
     werte = {m: {f["nr"]: auswerten(f, roh[m]["dateien"][f["nr"]]) for f in faelle} for m in gemessen}
-    audio = sum(dauer(f) for f in faelle)
+    laenge = {f["nr"]: dauer(f) for f in faelle}
+    audio = sum(s for s in laenge.values() if s)
 
     aus = ["## Messwerte", "", "### Pro Modell", ""]
     zeilen = []
@@ -218,7 +228,7 @@ def bericht(faelle, roh):
         sek = [x["sekunden"] for x in w]
         zeilen.append([m, *summe(w), f"{sum(x['da'] == x['insgesamt'] and not x['zusatz'] for x in w)} von {len(w)}",
                        f"{statistics.median(sek):.1f} s (höchstens {max(sek):.1f} s)",
-                       f"{sum(sek) / audio:.2f}", f"{roh[m]['ladezeit']:.1f} s",
+                       f"{sum(werte[m][n]['sekunden'] for n in laenge if laenge[n]) / audio:.2f}" if audio else "–", f"{roh[m]['ladezeit']:.1f} s",
                        f"{roh[m]['groesse'] / 1e9:.1f} GB"])
     aus += tabelle(["Modell", "Schlüsselinhalte", "WER (Mittel)", "Fragen ohne Schlüsselfehler",
                     "Laufzeit pro Frage (Median)", "Laufzeit / Audiolänge", "Laden", "Download"], zeilen)
@@ -234,7 +244,9 @@ def bericht(faelle, roh):
     aus += ["### Pro Aufnahme", ""]
     for f in faelle:
         begriffe, zahlen = SCHLUESSEL[f["nr"]]
-        aus += [f"#### Frage {f['nr']} – {f['dialekt'] or 'Französisch'} ({dauer(f):.0f} s)", "",
+        sekunden = laenge[f["nr"]]
+        aus += [f"#### Frage {f['nr']} – {f['dialekt'] or 'Französisch'} "
+                + (f"({sekunden:.0f} s)" if sekunden else "(Aufnahme fehlt)"), "",
                 f"Referenz: {f.get('frage_original', f['frage_de'])}", "",
                 "Geprüft: " + ", ".join(begriffe + [str(z) for z in zahlen]), ""]
         zeilen = []
@@ -256,7 +268,7 @@ def bericht(faelle, roh):
                    [[m, f"`{repo}`" + (f", Ordner `{ordner}/`" if ordner else ""), f"`{rev[:10]}`"]
                     for m, (repo, rev, ordner) in MODELLE.items()])
     aus += tabelle(["Lauf", "Gemessen am", "Systemlast beim Start"],
-                   [[m, roh[m]["datum"], f"{roh[m]['last']:.1f}"] for m in gemessen])
+                   [[m, roh[m]["datum"], "–" if roh[m]["last"] is None else f"{roh[m]['last']:.1f}"] for m in gemessen])
     return "\n".join(aus)
 
 
