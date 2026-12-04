@@ -1,0 +1,178 @@
+"""Tests für src/core, ohne Modell und ohne Netz.
+
+    cd src && python -m unittest core.test_core -v
+"""
+
+import os
+import unittest
+from unittest import mock
+
+from core import regeln
+from core.rechnung import berechne, chf, rechenweg
+
+
+class Rechnung(unittest.TestCase):
+    def test_kontrollwert_370(self):
+        e = berechne(1000, 300)
+        self.assertEqual(e.anteil_franchise, 300)
+        self.assertEqual(e.anteil_selbstbehalt, 70)
+        self.assertEqual(e.anteil_person, 370)
+        self.assertEqual(e.anteil_versicherung, 630)
+
+    def test_ganz_in_franchise(self):
+        e = berechne(200, 300)
+        self.assertEqual(e.anteil_person, 200)
+        self.assertEqual(e.anteil_versicherung, 0)
+        self.assertEqual(e.franchise_offen_danach, 100)
+
+    def test_lea_v2(self):
+        e = berechne(1200, 2500)
+        self.assertEqual(e.anteil_person, 1200)
+        self.assertEqual(e.franchise_offen_danach, 1300)
+
+    def test_anna_v1(self):
+        e = berechne(1200, 500)
+        self.assertEqual(e.anteil_franchise, 500)
+        self.assertEqual(e.anteil_selbstbehalt, 70)
+        self.assertEqual(e.anteil_versicherung, 630)
+
+    def test_franchise_ausgeschoepft(self):
+        e = berechne(400, 300, franchise_bereits=300)
+        self.assertEqual(e.anteil_person, 40)
+
+    def test_obergrenze_700(self):
+        e = berechne(20000, 300)
+        self.assertEqual(e.anteil_selbstbehalt, 700)
+        self.assertTrue(e.selbstbehalt_gedeckelt)
+        e = berechne(1000, 300, franchise_bereits=300, selbstbehalt_bereits=650)
+        self.assertEqual(e.anteil_selbstbehalt, 50)
+
+    def test_kinder_350(self):
+        self.assertEqual(berechne(10000, 0, kind=True).anteil_selbstbehalt, 350)
+
+    def test_schreibweise(self):
+        self.assertEqual(chf(1000), "1'000")
+        self.assertEqual(chf(12.5), "12.50")
+        self.assertEqual(berechne("1’000", "300").anteil_person, 370)
+
+    def test_rechenweg_enthaelt_zahlen(self):
+        text = " ".join(rechenweg(berechne(1000, 300)))
+        for z in ("1'000", "300", "700", "70", "370", "630"):
+            self.assertIn(z, text)
+
+
+class HarteRegeln(unittest.TestCase):
+    def test_fall_10(self):
+        t = ("Können Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel die CSS "
+             "davon übernimmt? Ich habe die Rechnung vor mir und könnte Ihnen auch meine Versichertennummer vorlesen.")
+        self.assertEqual(regeln.pruefe(t).typ, "uebergabe")
+
+    def test_nummern(self):
+        self.assertEqual(regeln.pruefe("meine Nummer ist 756.1234.5678.97").art, "ahv_nummer")
+        self.assertIsNotNone(regeln.pruefe("Kartennummer 80756 0000 0000 1234"))
+        self.assertEqual(regeln.pruefe("Mein numéro d'assuré est 000 000 001").typ, "uebergabe")
+
+    def test_normale_fragen_nicht(self):
+        for t in [
+            "Meine Franchise beträgt 300 Franken und die Rechnung 1’000 Franken.",
+            "Ich habe eine Rechnung über 1'200.50 Franken bekommen.",
+            "Was ist der Unterschied zwischen Franchise und Selbstbehalt?",
+            "Ich war im Dezember 2025 beim Arzt.",
+            "J'ai reçu une facture de médecin de 200 francs.",
+        ]:
+            self.assertIsNone(regeln.pruefe(t), t)
+
+    def test_notfall(self):
+        self.assertEqual(regeln.pruefe("Mein Vater hat starke Brustschmerzen, ist das ein Herzinfarkt?").typ, "medizin")
+
+
+@mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+class OhneModell(unittest.TestCase):
+    """Rückfall ohne Gateway: nie abstürzen, nie erfinden."""
+
+    def test_testfaelle(self):
+        from core.__main__ import TESTFAELLE
+        from core.antwort import answer
+
+        for nr, sprache, frage, erwartet in TESTFAELLE:
+            a = answer(frage, [], sprache)
+            self.assertIn(a["typ"], ("antwort", "rueckfrage", "keine_empfehlung", "uebergabe", "medizin"))
+            self.assertTrue(a["text"])
+            if a["typ"] == "antwort":
+                self.assertTrue(a["quellen"], nr)
+            if nr in ("02", "09"):
+                self.assertIn("370", a["text"], nr)
+            if nr == "10":
+                self.assertEqual(a["typ"], "uebergabe")
+
+    def test_folgefrage_mit_korrektur(self):
+        from core.antwort import answer
+
+        a = answer("Rechnung 1000 Franken, Franchise 300", [])
+        self.assertIn("370", a["text"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class MitSimuliertemModell(unittest.TestCase):
+    """Apertus-Pfad mit fester Modellantwort: Quellenprüfung und Zahlenwächter."""
+
+    def _laufe(self, frage, antworten):
+        from core import antwort, llm, router
+
+        folge = iter(antworten)
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.object(llm, "chat", side_effect=lambda *a, **k: next(folge)):
+            return antwort.answer(frage, [])
+
+    ROUTE_RECHNUNG = ('{"typ":"antwort","absicht":"rechnung","sprache":"de","zahlen":{"rechnung":1000,'
+                      '"franchise":300,"franchise_bereits":null,"selbstbehalt_bereits":null},'
+                      '"franchise_ausgeschoepft":null,"fehlt":[],"frage_kurz":"x"}')
+    ROUTE_ERKL = ('{"typ":"antwort","absicht":"erklaerung","sprache":"de","zahlen":{},'
+                  '"franchise_ausgeschoepft":null,"fehlt":[],"frage_kurz":"x"}')
+
+    def test_gute_antwort(self):
+        a = self._laufe("Franchise 300, Rechnung 1000?", [
+            self.ROUTE_RECHNUNG,
+            "Zuerst zahlen Sie CHF 300 Franchise [E01]. Vom Rest CHF 700 zahlen Sie 10 %, also CHF 70 [E02]. "
+            "Zusammen CHF 370, die Versicherung zahlt CHF 630 [E02]. Rechnung CHF 1'000.",
+        ])
+        self.assertEqual(a["typ"], "antwort")
+        self.assertEqual(a["quellen"], ["E01", "E02"])
+        self.assertNotIn("[E01]", a["text"])
+        self.assertEqual(a["rechnung"]["anteil_person"], 370)
+
+    def test_falsche_rechnung_wird_ersetzt(self):
+        a = self._laufe("Franchise 300, Rechnung 1000?", [
+            self.ROUTE_RECHNUNG, "Sie zahlen CHF 400 [E01].", "Sie zahlen CHF 400 [E01].",
+        ])
+        self.assertIn("370", a["text"])
+        self.assertNotIn("400", a["text"])
+
+    def test_erfundene_zahl_fuehrt_zu_uebergabe(self):
+        a = self._laufe("Was ist der Selbstbehalt?", [
+            self.ROUTE_ERKL, "Der Selbstbehalt ist höchstens CHF 900 [E02].", "Höchstens CHF 900 [E02].",
+        ])
+        self.assertEqual(a["typ"], "uebergabe")
+
+    def test_zweiter_versuch_korrigiert(self):
+        a = self._laufe("Was ist der Selbstbehalt?", [
+            self.ROUTE_ERKL, "Der Selbstbehalt ist höchstens CHF 900.", "Höchstens CHF 700 pro Jahr [E02].",
+        ])
+        self.assertEqual(a["typ"], "antwort")
+        self.assertEqual(a["quellen"], ["E02"])
+
+    def test_ohne_quelle_keine_antwort(self):
+        a = self._laufe("Zahlt die Grundversicherung Zahnspangen?", [self.ROUTE_ERKL, "KEINE_QUELLE"])
+        self.assertEqual(a["typ"], "uebergabe")
+        self.assertTrue(a["quellen"])  # Kontaktquelle
+
+    def test_router_erfundene_zahl_verworfen(self):
+        a = self._laufe("Was muss ich zahlen?", [
+            ('{"typ":"antwort","absicht":"rechnung","sprache":"de","zahlen":{"rechnung":1000,"franchise":300},'
+             '"fehlt":[],"frage_kurz":"x"}'),
+            "Das hängt von Ihrer Franchise ab [E01]. Wie hoch ist Ihre Rechnung?",
+        ])
+        self.assertNotIn("rechnung", a)

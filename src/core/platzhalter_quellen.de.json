@@ -1,0 +1,97 @@
+{
+  "meta": {
+    "hinweis": "PLATZHALTER von src/core, nur bis der echte Korpus src/knowledge/quellen.de.json existiert. Texte sind Zusammenfassungen und nicht geprüft.",
+    "sprache": "de",
+    "lizenzen": {
+      "amtlich": "Amtliche Erlasse, nicht urheberrechtlich geschützt (Art. 5 URG)",
+      "css-zitat": "Kurze Zusammenfassung öffentlicher CSS-Informationen"
+    }
+  },
+  "quellen": [
+    {
+      "id": "E01",
+      "thema": "franchise",
+      "typ": "erklaerung",
+      "titel": "Franchise",
+      "text": "Die Franchise ist der feste Betrag pro Kalenderjahr, den Erwachsene an die Kosten der Grundversicherung selbst bezahlen, bevor die Versicherung zahlt. Die ordentliche Franchise beträgt CHF 300. Wählbar sind CHF 500, 1'000, 1'500, 2'000 und 2'500. Für Kinder gilt keine ordentliche Franchise; wählbar sind CHF 100 bis 600.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit (BAG)",
+      "stand": "2026-12-04",
+      "url": "https://www.bag.admin.ch/de/kostenbeteiligung",
+      "lizenz": "amtlich"
+    },
+    {
+      "id": "E02",
+      "thema": "selbstbehalt",
+      "typ": "erklaerung",
+      "titel": "Selbstbehalt und Jahresobergrenze",
+      "text": "Nach der Franchise bezahlen Versicherte 10 Prozent der Kosten, die über der Franchise liegen (Selbstbehalt). Der Selbstbehalt ist pro Kalenderjahr begrenzt: höchstens CHF 700 für Erwachsene und CHF 350 für Kinder. Danach übernimmt die Versicherung die anerkannten Kosten vollständig.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit (BAG)",
+      "stand": "2026-12-04",
+      "url": "https://www.bag.admin.ch/de/kostenbeteiligung",
+      "lizenz": "amtlich"
+    },
+    {
+      "id": "Q01",
+      "thema": "kalenderjahr",
+      "typ": "gesetz",
+      "titel": "KVV: Kalenderjahr und Behandlungsdatum (Artikel noch prüfen)",
+      "text": "Franchise und Selbstbehalt werden pro Kalenderjahr erhoben. Massgebend für die Zuordnung zu einem Kalenderjahr ist das Datum der Behandlung, nicht das Datum der Rechnung.",
+      "wortlaut": false,
+      "herausgeber": "Schweizerischer Bundesrat",
+      "stand": "2026-12-04",
+      "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de",
+      "lizenz": "amtlich",
+      "erlass": "KVV"
+    },
+    {
+      "id": "E03",
+      "thema": "franchise-wahl",
+      "typ": "erklaerung",
+      "titel": "Faktoren bei der Wahl der Franchise",
+      "text": "Eine höhere Franchise senkt die Prämie, erhöht aber die Kosten, die man im Krankheitsfall selbst trägt. Wichtige Faktoren sind die erwarteten Gesundheitskosten, die finanziellen Reserven für unerwartete Rechnungen und die Prämiendifferenz. Die Franchise kann auf Anfang des nächsten Kalenderjahres gewechselt werden; eine tiefere Franchise muss bis Ende November gemeldet werden. Prämien lassen sich auf priminfo.admin.ch vergleichen.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit (BAG)",
+      "stand": "2026-12-04",
+      "url": "https://www.priminfo.admin.ch",
+      "lizenz": "amtlich"
+    },
+    {
+      "id": "K01",
+      "thema": "kontakt",
+      "typ": "kontakt",
+      "titel": "Kundenservice-Center CSS",
+      "text": "Fragen zur eigenen Abrechnung, Versichertennummer oder Police: Kundenservice-Center, Telefon 0844 277 277, Montag bis Freitag 8 bis 18 Uhr, oder über das Kundenportal myCSS.",
+      "wortlaut": false,
+      "herausgeber": "CSS",
+      "stand": "2026-12-04",
+      "url": "https://www.css.ch/de/privatkunden/kontakt.html",
+      "lizenz": "css-zitat"
+    },
+    {
+      "id": "K02",
+      "thema": "kontakt",
+      "typ": "kontakt",
+      "titel": "Medizinische Beratung 24h",
+      "text": "Bei gesundheitlichen Fragen: medizinische Beratung rund um die Uhr, Telefon 058 277 77 77. Für Kinder bis 18 Jahre: Kids Line 0800 444 333. Im Notfall: 144.",
+      "wortlaut": false,
+      "herausgeber": "CSS",
+      "stand": "2026-12-04",
+      "url": "https://www.css.ch/de/privatkunden/meine-gesundheit/beratung/medizinischer-rat-24h.html",
+      "lizenz": "css-zitat"
+    },
+    {
+      "id": "B01",
+      "thema": "beispielrechnung",
+      "typ": "beispiel",
+      "titel": "Beispielabrechnung Lea (synthetisch)",
+      "text": "Synthetische Leistungsabrechnung von Lea Beispiel: Konsultation CHF 180, Laboruntersuchung CHF 420, Röntgenaufnahme CHF 600, total CHF 1'200. Franchise CHF 2'500, davon CHF 1'200 ausgeschöpft und CHF 1'300 offen. Lea trägt die ganze Rechnung über die Franchise, die Versicherung zahlt CHF 0, Selbstbehalt CHF 0.",
+      "wortlaut": false,
+      "herausgeber": "CSS (Hackathon-Daten, synthetisch)",
+      "stand": "2026-12-04",
+      "url": "data/synthetic_leistungsabrechnung_v2.pdf",
+      "lizenz": "css-zitat"
+    }
+  ]
+}
