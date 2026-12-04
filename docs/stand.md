@@ -1,43 +1,41 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 14:30
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 15:00
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
-`main` steht bei `0da6ecb`. Verbindlich für Ordner und Schnittstellen ist [struktur.md](struktur.md).
+`main` steht bei `e7947b2`. Verbindlich für Ordner und Schnittstellen ist [struktur.md](struktur.md).
 
 ## Offene Pull Requests
 
-| PR | Inhalt | Von | Prüfung «Feste Regeln» | Stand |
-| --- | --- | --- | --- | --- |
-| 10 | Diese Datei, `docs/stand.md` | Sheyla | – | Wartet auf Sheylas Merge-Entscheid. |
-| 9 | Auslegeordnung an Struktur, CSCS-Endpunkt und Korpus 0.6 angleichen (`docs/auslegeordnung.md`) | Sheyla | – | Diff geprüft. Der Gesprächsverlauf steht neu bei Josip (`src/api`), wie in struktur.md. Wartet auf Sheylas Merge-Entscheid. |
-| 8 | Lizenzen der Modelle und Komponenten (`technical_report.md`) | Sheyla | grün | Mergebar. Diff geprüft, nur die Lizenztabelle und die Referenzen. Wartet auf Sheylas Merge-Entscheid. |
-| 7 | Testlauf V1–V6 mit Attrappe für `answer()` (`src/eval`, `docs/testlauf.md`) | Sheyla | grün | Mergebar, 1 Commit vor `main`, 0 dahinter. Wartet auf Sheylas Merge-Entscheid. |
-| 6 | Sprachfrontend: Aufnahme, Audioantwort, Quellenanzeige (`src/voice`, `src/web`) | Josip | grün | Mergebar. Review läuft in eigener Session. |
+Keine.
 
-Gemergt: PR 1 (Struktur, `contracts.py`), PR 2 (Prüfungen), PR 3 (Base-URL), PR 4 (Korpus de/fr/it 0.6), PR 5 (Report-Gerüst).
+Gemergt: PR 1 (Struktur, `contracts.py`), PR 2 (Prüfungen), PR 3 (Base-URL), PR 4 (Korpus de/fr/it 0.6), PR 5 (Report-Gerüst), PR 6 (Sprachfrontend, Josip), PR 7 (Testlauf mit Attrappe), PR 8 (Lizenzen im Report), PR 9 (Auslegeordnung), PR 10 (diese Datei).
+
+## Offene Befunde aus dem Review von PR 6 (Josip)
+
+Der Review steht als Kommentar am PR. Vor der Demo zu beheben:
+
+1. Antwortsprache steht standardmässig auf `de`; eine französische Frage geht mit `sprache="de"` an `answer`.
+2. Jeder Fehler beendet das ganze Gespräch, der Verlauf geht verloren.
+3. Zweimal unterbrechen während der Erkennung führt zu «Sprachserver ist ausgelastet».
+4. Abgebrochene Verbindungen belegen Sitzungen, nach 8 Fällen lehnt der Server ab.
+
+Zu dritt zu klären: `piper-tts` (GPL-3.0-or-later) wird in den Prozess geladen, das Repo steht unter Apache-2.0. Der HTTP-Server mit den Sitzungen liegt in `src/voice`, laut struktur.md gehört er nach `src/api`.
 
 ## Laufende Sessions
 
-| Session | Aufgabe | Zustand |
-| --- | --- | --- |
-| Steuerung CSS-Voicebot | Aufgaben schneiden, PRs prüfen, diesen Stand führen | läuft |
-| Review von Josips PR | PR 6 prüfen | arbeitet |
-| Testlauf Voicebot Eval | PR 7 | fertig, wartet |
-| Quellenkorpus fertigstellen | PR 4 | gemergt, kann archiviert werden |
-| Lizenzen im Report prüfen (Subsession) | PR 8 | fertig, wartet auf Merge |
-| Auslegeordnung bereinigen (Subsession) | `docs/auslegeordnung.md` an Struktur, CSCS-Endpunkt und Korpus 0.6 angleichen | PR 9, wartet auf Merge |
+Nur die Steuer-Session. Alle anderen Sessions sind fertig, ihre PRs gemergt; sie können archiviert werden.
 
 ## Offene Aufgaben (Sheyla)
 
 | Nr | Aufgabe | Ergebnis | Hängt ab von | Stand |
 | --- | --- | --- | --- | --- |
-| 1 | Testlauf sichern | PR 7 gemergt | Sheylas Entscheid | bereit |
+| 1 | Testlauf sichern | PR 7 | – | erledigt |
 | 2 | Testlauf auf `core.answer` umstellen, echte Zahlen | PR, `docs/testlauf.md` ohne Attrappen-Hinweis | `src/core` von Andrea auf `main` | blockiert |
-| 3 | Lizenzen prüfen: Apertus v1.5 (70B, 8B), Piper-Engine, Whisper | PR 8 | Sheylas Merge-Entscheid | PR offen. Zwei Versions-TODO bleiben (faster-whisper/whisper.cpp, Thorsten-Stimme); nach Merge von PR 6 eintragen. |
-| 4 | `docs/auslegeordnung.md` bereinigen: Gateway heisst CSCS, nicht Keera; erledigte Punkte in Abschnitt 13 streichen | PR 9 | Sheylas Merge-Entscheid | PR offen |
-| 5 | Übrige TODO in `technical_report.md` abbauen (25 Stück) | PRs | Aufgaben 2 und 3, PR 6, `src/core`, `src/api` | offen |
+| 3 | Lizenzen prüfen: Apertus v1.5 (70B, 8B), Piper-Engine, Whisper | PR 8 | – | erledigt |
+| 4 | `docs/auslegeordnung.md` bereinigen | PR 9 | – | erledigt |
+| 5 | Übrige TODO in `technical_report.md` abbauen | PRs | Aufgabe 2, `src/core`, `src/api` | offen. Sofort machbar: Bibliotheken, Versionen und Lizenzen aus `src/voice` und `src/web` nachtragen (struktur.md, Regel 7). |
 | 6 | Pitch-Deck, max. 10 Folien, PDF | Datei | Testlauf-Zahlen für die Resultat-Folie | offen |
 | 7 | Demo-Video, max. 2 Minuten, Link im Report | Link | lauffähiger Bot | offen |
 | 8 | `404SleepNotFound_Report.pdf` im Repo-Root, max. 6 Seiten | PR | Aufgabe 5 | offen |
@@ -54,7 +52,7 @@ Gemergt: PR 1 (Struktur, `contracts.py`), PR 2 (Prüfungen), PR 3 (Base-URL), PR
 ## Abhängigkeiten von Andrea und Josip
 
 - **Andrea, `src/core`:** noch kein PR. Ohne `answer()` gibt es keine echten Testlauf-Zahlen, keine Resultat-Folie und kein Video.
-- **Josip, `src/api`:** noch kein PR. Der Start mit einem Befehl (struktur.md, Regel 8) hängt daran.
+- **Josip, `src/api`:** noch leer; der Server liegt vorerst in `src/voice`. Der Start mit einem Befehl (struktur.md, Regel 8) hängt daran.
 - **Josip, `data/*.txt`:** Transkripte fehlen noch, V1 steht im Testlauf auf «offen».
 
 ## Befunde aus der Lizenzprüfung
