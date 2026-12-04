@@ -1,6 +1,6 @@
 # Auslegeordnung – CSS Voicebot
 
-Team 404 Sleep Not Found · Hack Apertus Basel · Stand 4.12.2026, nach dem gemeinsamen Grill-me
+Team 404 Sleep Not Found · Hack Apertus Basel · Stand 4.12.2026, nach dem gemeinsamen Grill-me, abgeglichen mit [`docs/struktur.md`](struktur.md) und Korpus 0.6
 
 Quellen für dieses Dokument: `challenge_description.md`, `data/data_description.md`, das Intro-Deck des Hackathons, die CSS-Folien vom Pitch, das Erklärvideo (`data/explanation_video_transcript.md`), der Hinweis der Organisatoren auf Discord zu den Modellregeln.
 
@@ -62,7 +62,7 @@ Weitere Anforderungen aus Pitch und Video:
 - Er nimmt keine Versichertennummer und keine echten Rechnungsdaten entgegen.
 - Die Demo zeigt, was passiert, wenn die KI an ihre Grenze kommt.
 
-Themenumfang: Der Bot beantwortet nur, was im Quellenkorpus steht. Der Korpus beginnt bei Franchise, Selbstbehalt, Jahresobergrenze und Kalenderjahr und wächst, so weit die Zeit reicht.
+Themenumfang: Der Bot beantwortet nur, was im Quellenkorpus steht. Der Korpus hat 30 Abschnitte, je auf Deutsch, Französisch und Italienisch, und wächst, so weit die Zeit reicht. Was er abdeckt, steht in [`docs/korpus-abdeckung.md`](korpus-abdeckung.md).
 
 ## 6. Wie bewertet wird
 
@@ -105,14 +105,14 @@ Audio → Spracherkennung → harte Regeln → Router → Quellen → Apertus fo
 
 | Aufgabe | Modell | Lizenz | Bemerkung |
 | --- | --- | --- | --- |
-| Antworten, Router, Dialekt | Apertus v1.5 70B über das Keera-Gateway | Apache-2.0 | 8B nur dort, wo die Antwortzeit stört |
+| Antworten, Router, Dialekt | Apertus v1.5 70B (`swiss-ai/Apertus-v1.5-70B`) über den CSCS-Endpunkt `https://api.inference.cscs.ch/v1` | siehe `technical_report.md` | 8B nur dort, wo die Antwortzeit stört |
 | Spracherkennung | `gcoli/whisper-large-v3-swiss-german-mit` | MIT | Rückfall: `openai/whisper-large-v3` |
 | Sprachausgabe Hochdeutsch | Piper `de_DE-thorsten` | CC0 | lizenzfreier Standard |
 | Sprachausgabe Dialekt | `d41k4n/piper-swissdial` | CC-BY-NC-4.0 | nur wenn es beim Anhören überzeugt |
 
 - Die Spracherkennung läuft über eine Laufzeit, die auf Mac und Linux geht (`faster-whisper` oder `whisper.cpp`). Die Apple-Variante ist nur eine schnellere Option.
 - Alle Spracherkennungs-Modelle geben Hochdeutsch aus, keines schreibt Dialekt.
-- Beide Whisper-Modelle werden auf den 10 Dateien gemessen. Nimmt das Gateway Audio an, kommt Apertus als dritte Spalte dazu.
+- Beide Whisper-Modelle werden auf den 10 Dateien gemessen. Nimmt der Endpunkt Audio an, kommt Apertus als dritte Spalte dazu.
 - Die Dialekt-Stimmen sind nicht kommerziell nutzbar. Das steht im Report unter Limitationen, mit dem Weg zur eigenen Stimme als Ausblick für CSS.
 
 ### Verhalten
@@ -122,16 +122,11 @@ Audio → Spracherkennung → harte Regeln → Router → Quellen → Apertus fo
 3. **Die Rechnung macht Code.** Kontrollwert Testfall 2: Franchise 300, Rechnung 1'000 ergibt 300 + 70 = CHF 370.
 4. **Quellen werden erzwungen.** Jede Antwort nennt die Nummer eines Quellenabschnitts. Der Code prüft die Nummer. Ohne gültige Quelle sagt der Bot, dass er es nicht verlässlich weiss, und nennt den nächsten Schritt.
 5. **Alle Quellenabschnitte gehen nummeriert mit.** Eine Suche mit einem offenen Einbettungsmodell kommt erst, wenn der Korpus zu gross wird.
-6. **Kontaktwege stehen in der Konfiguration**, nicht im Prompt.
+6. **Kontaktwege stehen nur im Korpus**, nie in einem Prompt oder im Code.
 7. **Der Gesprächsverlauf liegt nur im Arbeitsspeicher**, getrennt pro Sitzung. Keine Datenbank, nichts auf der Festplatte.
 8. **Austauschbare Teile.** Spracherkennung, Sprachmodell und Sprachausgabe liegen hinter klaren Schnittstellen. Das ist, was CSS unter Souveränität versteht.
 
-Schnittstellen:
-
-```
-transcribe(audio) -> text
-answer(text, verlauf) -> { typ, text, quellen }
-```
+Schnittstellen: siehe [`docs/struktur.md`](struktur.md), Abschnitt 2. Verbindlich sind die Typen in [`src/contracts.py`](../src/contracts.py).
 
 ### Sprachen und Dialekt
 
@@ -146,13 +141,13 @@ answer(text, verlauf) -> { typ, text, quellen }
 
 ## 9. Aufteilung
 
-Jede Person arbeitet in einem eigenen Ordner unter `src/`.
+Jede Person arbeitet in ihren eigenen Ordnern unter `src/`.
 
 | Rolle | Wer | Bereich | Aufgaben |
 | --- | --- | --- | --- |
-| **A – Stimme & UI** | Josip | `src/voice`, Frontend | Live-Aufnahme übers Mikrofon, Spracherkennung, die zehn Transkript-Dateien in `data/` füllen und V1 messen, Anzeige von Antwort und Quellen, sichtbarer KI-Hinweis, Sprachausgabe, Dialekt-Stimmen anhören. |
-| **B – Hirn** | Andrea | `src/core` | Apertus-Anbindung, harte Regeln, Router, Rechenfunktion, Quellenprüfung, Gesprächsverlauf, Umschreiben in Dialekt. |
-| **C – Wissen & Abgabe** | Sheyla | `src/knowledge`, `docs/`, Report | Quellenkorpus, Kontaktwege und Übergabe-Texte, Testlauf mit V1–V6, zehn eigene Testfragen, Technical Report nach arc42, Pitch-Deck, Demo-Drehbuch, Video. |
+| **A – Stimme & UI** | Josip | `src/voice`, `src/web`, `src/api` | Live-Aufnahme übers Mikrofon, Spracherkennung, die zehn Transkript-Dateien in `data/` füllen und V1 messen, Anzeige von Antwort und Quellen, sichtbarer KI-Hinweis, Sprachausgabe, Dialekt-Stimmen anhören, Gesprächsverlauf pro Sitzung. |
+| **B – Hirn** | Andrea | `src/core` | Apertus-Anbindung, harte Regeln, Router, Rechenfunktion, Quellenprüfung, Umschreiben in Dialekt. |
+| **C – Wissen & Abgabe** | Sheyla | `src/knowledge`, `src/eval`, `docs/`, Report | Quellenkorpus, Kontaktwege und Übergabe-Texte, Testlauf mit V1–V6, zehn eigene Testfragen, Technical Report nach arc42, Pitch-Deck, Demo-Drehbuch, Video. |
 
 Die Trennlinie: B entscheidet, was mit einer einzelnen Frage passiert. C liefert, was der Bot weiss, und beweist, dass er funktioniert. C gibt B die Liste der Quellenabschnitte. Das Testlauf-Skript von C ruft `answer()` von B auf.
 
@@ -191,7 +186,7 @@ Die Seite taugt auch als Quelle im Korpus: Die telefonische Erstberatung ist fü
 
 ## 13. Offene Punkte
 
-- **Team-API-Key** für das Gateway bei den Organisatoren auf Discord anfragen. Dabei den genauen Modellnamen für `LLM_NAME` erfragen und ob das Gateway Audio annimmt.
+- **Audio am CSCS-Endpunkt:** Offen ist, ob er Audio annimmt.
 - **Zwei Versionen der Beispielabrechnung** liegen in `data/`. Gelesen ist v2 (CHF 1'200, Franchise 2'500, alles zulasten von Lea). Klären, welche gilt.
 - **Model-Requirements** auf Notion und die Abgabeseite auf Sprintd sind noch nicht vollständig gelesen.
 - **Qualität der Dialekt-Stimmen und von Apertus im Dialekt** ist ungeprüft. Beides hat keine veröffentlichte Messung. Die Probeläufe entscheiden.
