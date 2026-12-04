@@ -414,10 +414,12 @@ def _answer(text: str, verlauf: list[dict] | None, sprache: str | None, dialekt:
         s = s or _sprache_schnell(text)
         if treffer.art == "notfall":
             a = _feste_antwort("medizin", "notfall", s)
-        else:
-            a = _feste_antwort("uebergabe", "uebergabe_daten", s)
+            a["grund"] = f"harte_regel:{treffer.art}"
+            return a  # Notfall wartet auf keinen Modellaufruf, bleibt Hochdeutsch
+        a = _feste_antwort("uebergabe", "uebergabe_daten", s)
         a["grund"] = f"harte_regel:{treffer.art}"
-        return a
+        # Nur der feste Antworttext geht ans Modell, nie der Text des Kunden.
+        return _mit_dialekt(a, dialekt, s)
 
     if not text:
         s = s or "de"
@@ -439,15 +441,21 @@ def _answer(text: str, verlauf: list[dict] | None, sprache: str | None, dialekt:
     a["grund"] = f"router:{r.quelle}:{r.absicht}"
 
     # 3. Dialekt (optional, nur deutsch)
-    if dialekt and s == "de":
-        try:
-            from .dialekt import umschreiben
-            d = umschreiben(a["text"], dialekt)
-            if d:
-                a["text_dialekt"] = d
-                a["dialekt"] = dialekt
-        except Exception:  # noqa: BLE001  Dialekt ist Ausbau, Hochdeutsch bleibt
-            pass
+    return _mit_dialekt(a, dialekt, s)
+
+
+def _mit_dialekt(a: dict, dialekt: str | None, sprache: str) -> dict:
+    """Hängt die Dialektfassung an, falls verlangt und geprüft; sonst bleibt Hochdeutsch."""
+    if not dialekt or sprache != "de" or not a.get("text"):
+        return a
+    try:
+        from .dialekt import umschreiben
+        d = umschreiben(a["text"], dialekt)
+        if d:
+            a["text_dialekt"] = d
+            a["dialekt"] = dialekt
+    except Exception:  # noqa: BLE001  Dialekt ist Ausbau, Hochdeutsch bleibt
+        pass
     return a
 
 

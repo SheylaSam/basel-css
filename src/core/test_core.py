@@ -896,6 +896,110 @@ class LohntSichEher(unittest.TestCase):
         self.assertIsNone(verdeckte_empfehlung("Eine höhere Franchise senkt die Prämie, dafür bezahlt man zuerst mehr selbst."))
 
 
+class Dialekt(unittest.TestCase):
+    """Dialektfassung: Merkmale pro Dialekt, Prüfung von Zahlen und Fachbegriffen, auch bei festen Antworten."""
+
+    QUELLE = "Sie zahlen zuerst die Franchise von 300 Franken, dann 10 % Selbstbehalt. Rufen Sie 0844 277 277 an."
+
+    def setUp(self):
+        from core import llm
+
+        self.llm = llm
+        p1 = mock.patch.object(llm, "konfiguriert", return_value=True)
+        p2 = mock.patch.object(llm, "chat")
+        p1.start()
+        self.chat = p2.start()
+        self.addCleanup(p1.stop)
+        self.addCleanup(p2.stop)
+
+    def test_zahl_veraendert_gibt_none(self):
+        from core import dialekt
+
+        self.chat.return_value = "Ier zalut zersch d Franchise vo 200 Frankä, när 10 % Selbstbehalt. Lüt 0844 277 277 a."
+        self.assertIsNone(dialekt.umschreiben(self.QUELLE, "vs"))
+
+    def test_fachbegriff_verloren_gibt_none(self):
+        from core import dialekt
+
+        self.chat.return_value = "Ier zalut zersch d Franchisä vo 300 Frankä, när 10 % Sälbschtbhalt. Lüt 0844 277 277 a."
+        self.assertIsNone(dialekt.umschreiben(self.QUELLE, "vs"))
+
+    def test_gute_fassung_kommt_durch(self):
+        from core import dialekt
+
+        self.chat.return_value = "Ier zalut zersch d Franchise vo 300 Frankä, när 10 % Selbstbehalt. Lüt 0844 277 277 a."
+        self.assertIn("Franchise", dialekt.umschreiben(self.QUELLE, "vs"))
+
+    def test_zu_kurze_fassung_gibt_none(self):
+        from core import dialekt
+
+        self.chat.return_value = "Franchise 300, 10 % Selbstbehalt, 0844 277 277."
+        self.assertIsNone(dialekt.umschreiben(self.QUELLE, "vs"))
+
+    def test_quellenmarke_verloren_gibt_none(self):
+        from core import dialekt
+
+        # Ohne die Klammern: die Ziffern bleiben, die Zahlenprüfung allein merkt es nicht.
+        quelle = "Die Franchise ist der Betrag, den Sie zuerst selbst zahlen. [E01]"
+        self.chat.return_value = "D Franchise isch dr Betrag, wo Ier zersch sälber zalut. E01"
+        self.assertIsNone(dialekt.umschreiben(quelle, "vs"))
+
+    def test_unbekannter_dialekt_ruft_modell_nicht(self):
+        from core import dialekt
+
+        self.assertIsNone(dialekt.umschreiben(self.QUELLE, "xx"))
+        self.chat.assert_not_called()
+
+    def test_llm_fehler_laesst_hochdeutsch(self):
+        from core import antwort
+
+        self.chat.side_effect = self.llm.LLMFehler("weg")
+        a = antwort.answer("Was ist die Franchise?", [], "de", "vs")
+        self.assertNotIn("text_dialekt", a)
+        self.assertTrue(a["text"])
+
+    def test_prompt_je_dialekt(self):
+        from core import dialekt
+
+        vs, zh = dialekt.system_prompt("vs"), dialekt.system_prompt("zh")
+        self.assertIn("Walliserdeutsch", vs)
+        self.assertIn("wier hei", vs)
+        self.assertNotIn("nöd", vs)
+        self.assertIn("nöd", zh)
+        self.assertNotIn("wier hei", zh)
+        self.assertEqual(set(dialekt.MERKMALE), set(dialekt.DIALEKTE))
+
+    def test_harte_regel_mit_dialekt_schickt_frage_nicht_ans_modell(self):
+        import json
+
+        from core import antwort
+
+        self.chat.side_effect = lambda nachrichten, **k: nachrichten[-1]["content"]
+        frage = "Meine Versichertennummer ist 756.1234.5678.97, was zahle ich?"
+        a = antwort.answer(frage, [], "de", "vs")
+        self.assertEqual(a["typ"], "uebergabe")
+        self.assertEqual(a.get("dialekt"), "vs")
+        self.chat.assert_called()
+        gesendet = json.dumps([c.args[0] for c in self.chat.call_args_list], ensure_ascii=False)
+        self.assertNotIn("756", gesendet)
+        self.assertNotIn("was zahle ich", gesendet)
+
+    def test_notfall_ohne_dialektaufruf(self):
+        from core import antwort
+
+        a = antwort.answer("Mein Vater hat starke Brustschmerzen, ist das ein Herzinfarkt?", [], "de", "vs")
+        self.assertEqual(a["typ"], "medizin")
+        self.assertNotIn("text_dialekt", a)
+        self.chat.assert_not_called()
+
+    def test_franzoesisch_ignoriert_dialekt(self):
+        from core import antwort
+
+        a = antwort.answer("Ma carte d'assuré est 756.1234.5678.97", [], "fr", "vs")
+        self.assertNotIn("text_dialekt", a)
+        self.chat.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
 

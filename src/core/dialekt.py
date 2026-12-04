@@ -1,8 +1,9 @@
 """Umschreiben einer geprüften hochdeutschen Antwort in Dialekt.
 
-Apertus schreibt um, der Code prüft, dass alle Zahlen erhalten sind.
-Schlägt die Prüfung fehl, gibt die Funktion None zurück und der Bot zeigt
-Hochdeutsch (docs/auslegeordnung.md, Abschnitt 8).
+Apertus schreibt um, der Code prüft, dass alle Zahlen, Fachbegriffe und
+Quellenmarken erhalten sind und die Länge passt. Schlägt die Prüfung fehl,
+gibt die Funktion None zurück und der Bot zeigt Hochdeutsch
+(docs/auslegeordnung.md, Abschnitt 8).
 """
 
 from __future__ import annotations
@@ -23,37 +24,65 @@ DIALEKTE = {
 }
 GEPRUEFT = {"bs", "zh", "ag"}
 
+# Wenige, verbreitete Formen pro Dialekt, nichts Folkloristisches. Die Formen
+# stammen nicht von Muttersprachlern und sind zu prüfen; die Messung steht in
+# docs/dialekt-messung.md (Aufgabe 4).
+MERKMALE = {
+    "vs": "«wier hei» (wir haben), «nit» (nicht), «güet», «Hüs», «ds» als Artikel, Verben auf -u («zalu», «machu»), «schi» (sie). Höflichkeitsform «Ier».",
+    "be": "«mir hei» (wir haben), «nid» (nicht), «viu» (viel), «geng» (immer), «öppis», «es git». Höflichkeitsform «Dir» («Dir zahlet»).",
+    "bs": "«mir hän» (wir haben), «nit» (nicht), «öbbis», «kai», «het», «Rugge». Höflichkeitsform «Si».",
+    "zh": "«mir händ» (wir haben), «nöd» (nicht), «öppis», «gsi», «Huus», «Ziit». Höflichkeitsform «Si».",
+    "ag": "«mir händ» (wir haben), «ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
+    "lu": "«mer hend» (wir haben), «ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
+    "sg": "«mir hend» (wir haben), «nöd» (nicht), «öppis», «nüt». Höflichkeitsform «Si».",
+    "gr": "«mir hend» (wir haben), «nit» (nicht), «eppas», helle a-Laute («Abig»). Höflichkeitsform «Si».",
+}
+
+FACHBEGRIFFE = ("Franchise", "Selbstbehalt", "Prämie", "Grundversicherung", "Kundenservice")
+
 SYSTEM = """Du schreibst einen hochdeutschen Text in {dialekt} um, so wie man am Telefon spricht.
 Regeln:
 - Inhalt, Reihenfolge und alle Zahlen bleiben genau gleich. Nichts hinzufügen, nichts weglassen.
 - Zahlen als Ziffern lassen (z.B. 1'000, 370, 10 %).
 - Fachbegriffe unverändert: Franchise, Selbstbehalt, Prämie, Grundversicherung, Kundenservice-Center.
 - Nur Perfekt, kein Präteritum. Kein Genitiv. Relativsatz mit «wo». Verkleinerung auf -li. ss statt ß.
-- Typische Formen: Huus, Ziit, guet, nöd/nid, isch, händ/hän, mir, öppis.
+- Typische Formen: {merkmale}
 - Gib nur den umgeschriebenen Text zurück."""
 
 _ZAHL = re.compile(r"\d[\d'’]*(?:[.,]\d+)?")
+_MARKE = re.compile(r"\[[A-Z]\d{2}\]")
 
 
 def _zahlen(text: str) -> list[str]:
     return sorted(z.replace("’", "'").replace(",", ".") for z in _ZAHL.findall(text))
 
 
+def system_prompt(dialekt: str) -> str:
+    return SYSTEM.format(dialekt=DIALEKTE[dialekt], merkmale=MERKMALE[dialekt])
+
+
 def umschreiben(text: str, dialekt: str) -> str | None:
-    if dialekt not in DIALEKTE or not llm.konfiguriert():
+    if not text or dialekt not in DIALEKTE or not llm.konfiguriert():
         return None
     try:
         aus = llm.chat(
             [
-                {"role": "system", "content": SYSTEM.format(dialekt=DIALEKTE[dialekt])},
+                {"role": "system", "content": system_prompt(dialekt)},
                 {"role": "user", "content": text},
             ],
             max_tokens=700,
             temperatur=0.2,
+            versuche=1,  # kein Warten auf Wiederholungen; scheitert der Versuch, bleibt Hochdeutsch
         )
     except llm.LLMFehler:
         return None
     aus = aus.strip().strip("«»\"")
     if not aus or _zahlen(aus) != _zahlen(text):
+        return None
+    if any(b in text and b not in aus for b in FACHBEGRIFFE):
+        return None
+    if not 0.5 <= len(aus) / len(text) <= 1.8:
+        return None
+    if sorted(_MARKE.findall(aus)) != sorted(_MARKE.findall(text)):
         return None
     return aus
