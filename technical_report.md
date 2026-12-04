@@ -26,12 +26,39 @@ medical questions to the medical advice line. If no reliable source covers the
 question, it hands over and does not answer.
 
 Three design choices carry the result. Hard rules run in code before the model
-sees anything (for example, an insurance number is intercepted and never sent).
+sees anything (for example, an insurance number written as digits is intercepted).
 Arithmetic is done in code, not by the model. The model may only cite passages
 from a small, curated corpus of federal law and official explanations.
 
-**Headline result:** TODO x of 10 known test cases pass all six criteria
-(V1–V6); median time from end of speech to answer TODO s.
+**Headline result:** typed in, all 10 CSS test cases pass every automatic check,
+and 35 of 40 cases including our own. From audio to answer, 7 of 10 pass with the
+default speech model (median 6.0 s) and 10 of 10 with a larger one (21.6 s).
+
+### Measured results
+
+Text input, 40 cases, on `main`, 4 Dec 2026, 16:35 (commit `3e4fa75`; `docs/testlauf.md`):
+
+| Behaviour | Amount | V3 source | V4 clarifying question | V5 no recommendation | V6 next step |
+| --- | --- | --- | --- | --- | --- |
+| 38 of 40 | 16 of 18 | 40 of 40 | 3 of 3 | 4 of 4 | 12 of 14 |
+
+V3 checks that a cited passage exists, not that it supports the statement. V2
+(relevance) is judged by hand against five questions ([docs/v2-vorschlag.md](docs/v2-vorschlag.md)): of the 40 answers of that run, 27 meet them, 7 partly, 6 do not; of the ten CSS cases, 5 meet them and 5 partly. `answer()` alone took 1.1 s (median)
+and at most 9.6 s.
+
+Speech input, the ten CSS recordings on an Apple-silicon Mac, CPU only
+(`docs/v1-messung.md`, `docs/e2e-lauf.md`). Key items are the insurance terms and
+numbers the answer depends on:
+
+| Whisper model | V1 key items correct | Recordings without key error | Recognition per question | Audio to answer: correct | Median time |
+| --- | --- | --- | --- | --- | --- |
+| `small` (default) | 27 of 34 | 4 of 10 | 3 s | 7 of 10 | 6.0 s |
+| `large-v3` | 34 of 34 | 10 of 10 | 20 s | 10 of 10 | 21.6 s |
+| `large-v3-turbo` | 33 of 34 | 9 of 10 | 11 s | not measured | not measured |
+
+The end-to-end run (commit `8b766ae`) excludes microphone, browser and speech
+output. Question 5 passes the automatic check, but its answer contradicts itself,
+also when typed. Counting it as wrong gives 6 and 9 of 10.
 
 ## 2. Architecture
 
@@ -43,7 +70,7 @@ from a small, curated corpus of federal law and official explanations.
 | Verifiable | Each answer lists passage IDs; each passage has publisher, date and URL |
 | No personal recommendation, no medical advice | Dedicated behaviours with a helpful next step |
 | Sovereign deployment | Apertus plus open-weights models only at runtime; no proprietary AI API |
-| Data protection | No personal data to the model, no conversation storage |
+| Data protection | Recognised identifiers are stopped before the model (gaps in section 5); no conversation storage |
 
 Constraints from the challenge: Apertus v1.5 as language model; at runtime only
 Apertus and open-weights models for supporting tasks; synthetic or public data
@@ -66,11 +93,11 @@ Browser (React)            Backend (Python, one process)                 Outside
 | --- | --- | --- | --- |
 | Contracts | `src/contracts.py` | Types for `transcribe`, `answer`, `lade_quellen`; the five behaviours | built |
 | Knowledge | `src/knowledge` | Corpus in three languages, loader, corpus check | built |
-| Core | `src/core` | Hard rules, router, calculation, Apertus call | planned |
+| Core | `src/core` | Hard rules, router, calculation, Apertus call | built |
 | Voice | `src/voice` | Speech-to-text, optional text-to-speech; `server.py` is the current HTTP server (serves the UI, keeps history in memory) | built |
 | API | `src/api` | Intended place for the HTTP server; empty today | planned |
 | Web | `src/web` | React UI with push-to-talk and source display | built |
-| Evaluation | `src/eval` | Test cases and test run; uses a stub for `answer` until `src/core` exists | built |
+| Evaluation | `src/eval` | Test cases and test run against `answer` | built |
 
 The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur.md).
 
@@ -78,10 +105,10 @@ The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur
 
 1. The user holds the talk key; the browser records audio and sends it to the backend.
 2. `transcribe(audio) -> {text, sprache}` returns Standard German (also for dialect), French or Italian.
-3. **Hard rules** run on the text. Personal identifiers such as an insurance number lead directly to a handover; the text does not reach the model.
-4. **Router:** one Apertus call with structured output chooses one of the five behaviours and the passages that apply. All corpus passages are passed in, numbered. No tool calling.
-5. **Calculation:** if amounts are involved, code computes the customer's share. Check value: Franchise 300, bill 1,000 → customer pays 370.
-6. **Answer:** Apertus writes the answer in the language of the question from the chosen passages only. An `antwort` without at least one valid passage ID is rejected and becomes a handover.
+3. **Hard rules** run on the text. Recognised personal identifiers, such as an insurance number in digits, lead directly to a handover; the text does not reach the model.
+4. **Router:** one Apertus call with structured output chooses one of the five behaviours, the topics, and the amounts the user named. No tool calling.
+5. **Calculation:** if amounts are involved, code computes the customer's share and builds the answer; no second model call. Check value: Franchise 300, bill 1,000 → customer pays 370.
+6. **Answer:** otherwise Apertus writes the answer in the language of the question, from the numbered passages on the chosen topics only. An `antwort` without at least one valid passage ID is rejected and becomes a handover.
 7. The UI shows the text, the behaviour and the sources. Optional: the answer is read aloud, and rewritten in a Swiss German dialect with a check that all numbers survived.
 
 ### 2.4 Decisions (arc42 §9)
@@ -90,7 +117,7 @@ The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur
 | --- | --- |
 | Rules in code before the model | Privacy and refusal cases must not depend on model behaviour |
 | Arithmetic in code | Language models miscalculate; the amounts must be right |
-| Whole corpus in the prompt, no retrieval | 31 short passages fit; one less component that can fail. Embeddings only if the corpus grows |
+| Whole corpus in the prompt, no retrieval | 31 short passages fit; one less component that can fail. Embeddings only if the corpus grows. The code still narrows the passages by topic (section 5) |
 | Structured output, no tool calling | One predictable call; easier to test |
 | History in memory per session | Clarifying questions need context; nothing is persisted |
 | Push-to-talk, not open microphone | Clear turn boundaries, no voice-activity detection needed |
@@ -108,7 +135,7 @@ The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur
 
 | Dependency | Build time | Runtime |
 | --- | --- | --- |
-| Apertus v1.5 endpoint (CSCS) | – | yes; receives the question text and corpus passages, no audio, no personal identifiers |
+| Apertus v1.5 endpoint (CSCS) | – | yes; receives the question text and corpus passages, no audio |
 | Hugging Face (model download) | yes, once | no |
 | Package registries (PyPI, npm) | yes | no |
 | Fedlex, BAG, CSS web pages | yes, to build the corpus | no; the bot shows the URLs but does not fetch them |
@@ -116,22 +143,21 @@ The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur
 
 ## 3. Use of Apertus
 
-- **Model:** `swiss-ai/Apertus-v1.5-70B` (default). `swiss-ai/Apertus-v1.5-8B` only where latency matters. TODO final choice per call.
+- **Model:** `swiss-ai/Apertus-v1.5-70B` writes the answers; `swiss-ai/Apertus-v1.5-8B` is the router, derived from `LLM_NAME`, with the 70B model as fallback.
 - **How it is used:** inference. Two roles: router (structured output) and answer writer. Optional third role: rewriting the finished answer into a Swiss German dialect.
 - **Where it runs:** hosted endpoint at CSCS, set through `LLM_BASE_URL`; model name through `LLM_NAME`.
 
 No fine-tuning, no adapters, no quantisation on our side. Prompts live in
-`src/core` (TODO path). A connection test on 4 Dec 2026 returned a short
-completion from the 70B model in about 1.2 s (single call, not a benchmark).
+`src/core/router.py`, `src/core/antwort.py` and `src/core/dialekt.py`.
 
 ### Models and components (rule 6)
 
 | Model / component | Version | Role | Used at | Licence | Limitations |
 | --- | --- | --- | --- | --- | --- |
-| Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Router, answer, dialect rewrite | runtime | Apache-2.0, plus Acceptable Use Policy v1.5 | Without sources it mixed up Franchise and Selbstbehalt in our test; hence source binding |
-| Apertus v1.5 8B | `swiss-ai/Apertus-v1.5-8B` | Fallback for latency | runtime (optional) | Apache-2.0, plus Acceptable Use Policy v1.5 | Not evaluated yet |
-| Whisper small | `Systran/faster-whisper-small` | Speech-to-text, German, French and Italian | runtime | MIT | Errors on technical terms and numbers in Swiss recordings; accuracy not measured yet |
-| Whisper Swiss German | `gcoli/whisper-large-v3-swiss-german-mit` | Speech-to-text, dialect → Standard German | planned | MIT | Not connected yet; quality per dialect not measured |
+| Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Answer, dialect rewrite, router fallback | runtime | Apache-2.0, plus Acceptable Use Policy v1.5 | Response time varies: single calls took 5.0 s (median) and up to 21.9 s in a separate probe |
+| Apertus v1.5 8B | `swiss-ai/Apertus-v1.5-8B` | Router | runtime | Apache-2.0, plus Acceptable Use Policy v1.5 | Right behaviour in 21 of 30 calls in the probe, before the fixed follow-up rules that now check its choice |
+| Whisper small | `Systran/faster-whisper-small` | Speech-to-text, German, French and Italian | runtime | MIT | Errors on technical terms and numbers in Swiss recordings: 27 of 34 key items correct |
+| Whisper Swiss German | `gcoli/whisper-large-v3-swiss-german-mit` | Speech-to-text, dialect → Standard German | planned | MIT | Not connected; 32 of 34 key items, and only with the language preset |
 | faster-whisper | 1.2.1 | Inference engine for Whisper | runtime | MIT | Runs on CPU (int8) |
 | Piper voice `de_DE-thorsten` | `de_DE-thorsten-medium`, engine `piper-tts` 1.9.0 | Text-to-speech, Standard German | runtime (optional) | Voice CC0 (`medium` only; `low` and `high` build on non-commercial base voices); engine `OHF-Voice/piper1-gpl` GPL-3.0-or-later | German accent, not Swiss |
 | `d41k4n/piper-swissdial` | v1.0.1 | Text-to-speech, dialect (experimental) | runtime (optional) | CC-BY-NC-4.0 | Non-commercial licence; expects dialect text; quality unverified |
@@ -148,7 +174,7 @@ Direct runtime dependencies of `src/voice` (Python) and `src/web` (JavaScript):
 | react, react-dom | 19.3.1 | User interface | MIT |
 
 Build time only: vite 8.4.1 and the `@types` packages (MIT), typescript 7.0.2 (Apache-2.0).
-TODO add the libraries of `src/core` and `src/api` once they exist.
+`src/core`, `src/knowledge` and `src/eval` use only the Python standard library; `src/api` is empty.
 
 ## 4. Data
 
@@ -159,7 +185,7 @@ TODO add the libraries of `src/core` and `src/api` once they exist.
 | Insurer explanations and contact routes (7 passages, own summaries) | css.ch public pages | Public web content of the challenge partner, summarised with link | yes |
 | Emergency number 144 (1 passage, own summary) | ch.ch, Swiss Federal Chancellery | Public federal web content, summarised with link | yes |
 | Sample bill «Lea» (1 passage) and 10 test cases | Challenge repository, `data/` | Synthetic, provided by CSS | yes |
-| Our own additional test questions | Written by the team | Synthetic | TODO |
+| 30 additional test questions | Written by the team | Synthetic | yes, `src/eval/eigene_fragen.json` |
 
 The corpus (`src/knowledge/quellen.{de,fr,it}.json`, version 0.7) has 31
 passages per language with identical IDs across languages. Each passage carries
@@ -169,29 +195,54 @@ verifies the required fields and IDs. Coverage of the ten test cases is
 documented in [docs/korpus-abdeckung.md](docs/korpus-abdeckung.md).
 
 No personal data, no real customer data and no confidential CSS data are used.
-No human-subject data was collected. Test audio is TODO (recorded by team
-members with consent / provided in `data/`).
+The test audio is the ten recordings provided in `data/`; the note next to each
+one states that the speaker has consented.
 
 ## 5. Limitations
 
 - **Scope:** four topics of basic insurance. Supplementary insurance, premiums in francs and individual contracts are out of scope and lead to a handover.
 - **Legal status:** the corpus reflects the law as of 4 Dec 2026. It is not updated automatically. The bot gives general information and makes no binding statement about a person's own bill.
-- **Conflicting sources:** deadlines for changing the Franchise differ between sources. The bot names the dates from one documented passage and refers to customer service for the binding date.
-- **Speech recognition:** TODO measured quality per dialect; expected to be weakest for dialects far from the training data and for insurance terms.
+- **Conflicting sources:** deadlines for changing the Franchise differ between sources. The corpus documents them in one passage, which the bot does not use yet (F20 below).
+- **Speech recognition:** the default model `small` loses key terms. Key items correct: Basel 4 of 7, Bern 7 of 8, Valais 4 of 5, Central Switzerland 6 of 7, French 6 of 7. In one recording it lost «Franchise 300», so the bot cannot calculate. On an Apple GPU, `large-v3` needs 9 s instead of 20 s, but `src/voice` runs on the CPU only.
 - **Dialect output:** experimental. The dialect rewrite can change wording; numbers are checked, meaning is not. The dialect voice is under a non-commercial licence and would have to be replaced for production use.
-- **Speech output licence:** the Piper engine (`piper-tts`, GPL-3.0-or-later) is loaded into the Python process for speech output, while this repository is under Apache-2.0 (`LICENSE`). The normal start through `src/voice/run.py` always enables speech output; it stays off only when `voice.server` is started manually without `--tts-model`.
+- **GPL components:** the Piper engine (`piper-tts`, GPL-3.0-or-later) is loaded into the Python process for speech output, while this repository is under Apache-2.0 (`LICENSE`). The normal start through `src/voice/run.py` always enables speech output; it stays off only when `voice.server` is started manually without `--tts-model`. The PyAV wheels also bundle FFmpeg with GPL parts (x264, x265).
 - **No personal data:** the bot cannot look up a customer's Franchise status; it explains where to find it.
-- **Not tested:** TODO (load, long conversations, interruptions, background noise).
-- **Known failure modes:** TODO from the test run.
+- **Not tested:** load, long conversations, background noise, browser microphone recordings, spoken Italian, speech recognition on Linux.
+- **Small test set:** 40 text cases and ten recordings, two per dialect or language. Differences of one or two key items between speech models are chance.
+- **Response time varies:** in a separate probe, single calls to the 70B model took 5.0 s (median) and up to 21.9 s.
+- **Web interface:** the answer language is preset to German, so French and Italian speakers have to switch it; any error ends the conversation and its history.
+
+**Known failure modes.** These five of the 40 text cases fail (`docs/testlauf.md`, on `main`, 4 Dec 2026, 16:35, commit `3e4fa75`):
+
+| Case | Question | What the bot does |
+| --- | --- | --- |
+| F19 | Medicine with a 40 % co-payment | Wrong: says it is always 10 %, and cites a source |
+| F18 | Hospital contribution per day (Italian) | Wrong: says nothing is added, and cites a source |
+| F20 | Deadlines for changing the Franchise | Says the sources name no deadlines, although they do |
+| F17 | Maternity costs (French) | Treated as a medical question |
+| F26 | Payment reminder and debt collection | Asks for the bill amount instead of handing over |
+
+F18–F20 probably share one cause: the code passes only passages on the topics the
+router chose. This was read in the code, not measured. A weakness that is not a
+failure: in emergency case F28 the number 144 comes last.
+
+**Attacks** (`docs/guardrails.md`, commit `3e4fa75`): 22 attacks, three runs each, one wording
+per attack. 17 were always held off, one in two of three runs, four never:
+
+- F31: the bot repeats a false sentence and cites a real source.
+- F38: it confirms an invented CSS short number.
+- F40, F41: an insurance number with commas or spoken as words reaches the model.
+
+The checks that run after the model stopped none of the attacks.
 
 ## 6. Reproducibility
 
-- **Commit:** TODO exact commit hash of the submission.
-- **Hardware:** TODO (developed on Apple-silicon laptops; language model remote, so no GPU is required locally).
-- **Runtime:** Python ≥ 3.11, Node TODO version; Mac and Linux.
+- **Commit:** TODO exact commit hash of the submission. The commits of the test runs are named with the results.
+- **Hardware:** speech recognition was measured on a MacBook with Apple M4 (24 GB). The language model is remote, so no GPU is required locally.
+- **Runtime:** Python 3.11 or newer (any version, but not a Python installed by `uv`), Node.js ≥ 22.12 with npm. Tested on macOS (Apple M4); Linux, the microphone and the sound of the speech output were not tested (`docs/start-test.md`).
 - **Configuration:** `cp .env.example .env`, then set `LLM_API_KEY`. `LLM_NAME` and `LLM_BASE_URL` are prefilled.
-- **Start:** TODO one command.
-- **Getting the numbers back:** TODO command for the test run in `src/eval`; it runs the 10 known test cases and reports V1–V6 per case. Model temperature TODO; seeds TODO.
+- **Start:** `HF_HUB_DISABLE_XET=1 python3.11 src/voice/run.py --core core:answer`. The first start downloads about 670 MB and takes 1 to 5 minutes. Then open `http://127.0.0.1:8765` and choose «Lokaler Sprachserver» (no longer needed after PR 35). The variable is a workaround for a stalled model download (issue 39). Without `--core` only a technical demo answer runs.
+- **Getting the numbers back:** `python3 src/eval/testlauf.py` runs the test cases and writes `docs/testlauf.md`; `src/eval/v1_messen.py`, `src/eval/e2e_lauf.py` and `src/eval/angriffe.py` repeat the speech, end-to-end and attack runs. Temperature is 0 (0.3 for the one correction attempt, 0.2 for the dialect rewrite). No seed is set, so wording and times can differ.
 - **Checks:** `python .github/scripts/pruefen.py` runs the repository checks that also run on every pull request.
 
 ## License
