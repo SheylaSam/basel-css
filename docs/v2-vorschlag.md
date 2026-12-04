@@ -1,6 +1,6 @@
 # Vorschlag zu V2 (Relevanz)
 
-**Das ist ein Vorschlag von Claude. Sheyla entscheidet.** In [testlauf.md](testlauf.md) ist nichts eingetragen.
+**Entschieden am 4.12.2026:** Sheyla hat den Vorschlag von Claude unverändert übernommen, auch für die zehn strittigen Fälle. In [testlauf.md](testlauf.md) ist nichts eingetragen, weil der nächste Lauf die Spalte V2 überschreibt; nach dem nächsten Lauf werden nur die geänderten Antworten neu beurteilt.
 
 Grundlage: Testlauf vom 4.12.2026, 16:35, 40 Fälle mit getippten Fragen. Ob eine Aussage stimmt, ist nur am Korpus gemessen (`src/knowledge/quellen.*.json`, Version 0.7).
 
