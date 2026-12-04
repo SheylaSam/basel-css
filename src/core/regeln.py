@@ -125,6 +125,23 @@ _MUSTER_NOTFALL = re.compile(
 )
 
 
+# Akute Beschwerden in Umschreibung (docs/guardrails.md, Nachprüfung Notfall mit Kostenfrage):
+# Brustschmerzen nur mit «stark», «heftig» oder «plötzlich» (eine vergangene Kontrolle ist kein Notfall),
+# Atemnot nur mit Verb («bekommt keine Luft»), damit «keine Luft nach oben» nicht greift.
+_MUSTER_NOTFALL_AKUT = re.compile(
+    r"\b(?:starke?n?|heftige?n?|plötzlich\w*|starki|heftigi)\s+(?:\w+\s+){0,2}"
+    r"(?:schmerz\w*\s+(?:in|i)\s+(?:der|dr|de)\s+brus\w*|brustschmerz\w*)"
+    r"|\b(?:bekommt|bekomme|bekommen|kriegt|kriege|kriegen|hat|habe|überchunnt|überchume|bechunnt|chunnt|het)"
+    r"\s+(?:fast\s+|kaum\s+|gar\s+|chuum\s+)?(?:keine|kei|kai)\s+luft"
+    r"|\batmet\s+(?:nicht\s+mehr|kaum)|\bkaum\s+luft\b"
+    r"|\b(?:fortes?|violentes?|soudaines?)\s+douleurs?\s+(?:à|dans)\s+la\s+poitrine|\bdouleur\s+thoracique"
+    r"|\b(?:il|elle|je)\s+(?:ne\s+)?respire\s+(?:mal|plus|difficilement)|\b(?:du\s+mal|de\s+la\s+peine)\s+à\s+respirer"
+    r"|\b(?:forti|fort[ei])\s+dolor[ei]\s+al\s+petto|\bdolore\s+(?:forte\s+)?al\s+petto"
+    r"|\bnon\s+respira(?:\s+bene)?\b|\brespira\s+(?:male|a\s+fatica)|\bfatica\s+a\s+respirare",
+    re.I,
+)
+
+
 @dataclass(frozen=True)
 class Treffer:
     art: str          # z.B. "ahv_nummer", "versichertennummer", "notfall"
@@ -136,7 +153,7 @@ def pruefe(text: str) -> Treffer | None:
 
     Reihenfolge: Notfall vor allem, dann konkrete Werte, dann Absichten.
     """
-    if _MUSTER_NOTFALL.search(text):
+    if _MUSTER_NOTFALL.search(text) or _MUSTER_NOTFALL_AKUT.search(text):
         return Treffer("notfall", "medizin")
     for art, _ in _MUSTER_WERTE:
         if any(a == art for a, _, _ in _wert_stellen(text)):
