@@ -331,6 +331,178 @@ class ReviewBefunde(unittest.TestCase):
         r = router._plausibel(self._route(rechnung=500.0, franchise=300.0), "Une autre facture de cinq cents francs.", verlauf)
         self.assertEqual((r.zahlen["franchise_bereits"], r.zahlen["selbstbehalt_bereits"]), (300.0, 70.0))
 
+class Tempo(unittest.TestCase):
+    def test_ganze_saetze(self):
+        from core.antwort import _ganze_saetze
+
+        self.assertEqual(_ganze_saetze("Satz eins [E01]. Satz zwei ist abgebro"), "Satz eins [E01].")
+        self.assertEqual(_ganze_saetze("Satz eins. [E01] Satz zwei [Q01]"), "Satz eins. [E01]")
+        self.assertEqual(_ganze_saetze("Fertig [E01]."), "Fertig [E01].")
+        self.assertEqual(_ganze_saetze("Fertig. [E01]"), "Fertig. [E01]")
+        self.assertEqual(_ganze_saetze("KEINE_QUELLE"), "KEINE_QUELLE")
+        self.assertEqual(_ganze_saetze("ohne Punkt"), "ohne Punkt")
+
+    def test_datum_ist_kein_betrag(self):
+        """F58: Router liest «15» aus «Rechnung von 15. März» als Betrag."""
+        from core import router
+
+        z = dict.fromkeys(router.ZAHL_FELDER)
+        z.update(rechnung=15.0, franchise=300.0)
+        r = router._plausibel(router.Route(typ="antwort", absicht="rechnung", sprache="de", zahlen=z),
+                              "Meine Franchise ist 300 Franken. Wie viel muss ich bei der Rechnung von 15. März selber bezahlen?", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        self.assertEqual(r.typ, "rueckfrage")
+        for text in ("Rechnung vom 15.3. über 15 Franken", "la facture du 15 mars", "la fattura del 15 marzo"):
+            self.assertEqual(router._datumsfrei(text).count("15"), text.count("15") - 1, text)
+
+    def test_keine_quelle_marke_neben_gueltigen_quellen(self):
+        """F10: Modell markiert einen Satz ohne Quelle mit [KEINE_QUELLE], der Rest ist gut belegt."""
+        from core.antwort import _ohne_keine_quelle_saetze
+
+        roh = ("Das hängt von Ihrer Franchise ab [E01]. Ohne diese Angaben kann ich keine Summe nennen [KEINE_QUELLE]. "
+               "Welche Franchise haben Sie?")
+        self.assertEqual(_ohne_keine_quelle_saetze(roh), "Das hängt von Ihrer Franchise ab [E01]. Welche Franchise haben Sie?")
+        self.assertEqual(_ohne_keine_quelle_saetze("KEINE_QUELLE"), "")
+        self.assertEqual(_ohne_keine_quelle_saetze("Etwas ohne Beleg. KEINE_QUELLE"), "Etwas ohne Beleg.")
+
+    def test_quellenmarken_normalisiert(self):
+        from core.antwort import _ids_normalisiert
+
+        self.assertEqual(_ids_normalisiert("Keine Kostenbeteiligung [Q010].", "fr"), "Keine Kostenbeteiligung [Q10].")
+        # [Q1] → [Q01] ist eine Vermutung (fehlende Null), keine reine Formkorrektur wie [Q010] → [Q10]
+        self.assertEqual(_ids_normalisiert("Grundsatz [Q1][e01].", "de"), "Grundsatz [Q01][E01].")
+        self.assertEqual(_ids_normalisiert("Erfunden [Q99].", "de"), "Erfunden [Q99].")
+
+    def test_unbelegte_sachaussage_wird_gestrichen(self):
+        """F39: «Lernende sind Erwachsene …» ohne Quelle neben einem belegten Satz."""
+        from core.antwort import _unbelegte_sachsaetze_streichen
+
+        roh = ("Ich finde in meinen Quellen keinen Artikel 64c. Laut KVG Art. 64 Abs. 4 zahlen Kinder keine Franchise [Q09]. "
+               "Lernende sind Erwachsene und unterliegen dem regulären Selbstbehalt.")
+        text, weg = _unbelegte_sachsaetze_streichen(roh)
+        self.assertNotIn("Lernende", text)
+        self.assertIn("[Q09]", text)
+        self.assertEqual(len(weg), 1)
+        # vor der Marke gilt der Satz als von ihr gedeckt
+        roh = "Die Franchise gilt pro Kalenderjahr. Sie beginnt am 1. Januar neu [Q01]."
+        self.assertEqual(_unbelegte_sachsaetze_streichen(roh)[0], roh)
+        # Rahmensätze ohne Sachaussage bleiben
+        for roh in ("Ich darf keine persönliche Empfehlung geben. Entscheidend ist der Gesundheitszustand [E03].",
+                    "Das ist nicht korrekt. Der Selbstbehalt beträgt 10 Prozent [E01]. Bitte prüfen Sie die Angaben nochmals.",
+                    "Welche Franchise haben Sie? Das hängt von der Franchise ab [E01]."):
+            self.assertEqual(_unbelegte_sachsaetze_streichen(roh)[0], roh, roh)
+        # Datum, Bitten, Abhängigkeiten bleiben
+        for roh in ("Die Franchise beginnt am 1. Januar neu [Q01]. Bitte nennen Sie mir Ihre Franchise.",
+                    "Das hängt von Ihrer gewählten Franchise ab. Zuerst zahlen Sie die Franchise [Q01].",
+                    "Ohne Ihre Franchise kann ich den Betrag nicht berechnen. Zuerst die Franchise [Q01].",
+                    "Nutzen Sie den offiziellen Franchisenrechner. Die Faktoren sind der Gesundheitszustand [E03].",
+                    "Zuerst die Franchise [Q01]. Alternativ kann ich ein allgemeines Beispiel mit Ihrer Franchise durchrechnen."):
+            self.assertEqual(_unbelegte_sachsaetze_streichen(roh)[0], roh, roh)
+        text, _ = _unbelegte_sachsaetze_streichen(
+            "Zuerst zahlen Sie die Franchise von 2500 Franken, danach 10 Prozent bis höchstens 700 Franken [Q01]. "
+            "Der maximale Betrag liegt also bei 3200 Franken (2500 + 700).")
+        self.assertNotIn("3200", text)
+        # ohne belegten Satz bleibt alles, die Prüfung «keine Quelle» greift danach
+        self.assertEqual(_unbelegte_sachsaetze_streichen("Kinder zahlen nichts.")[0], "Kinder zahlen nichts.")
+
+    def test_abkuerzungen_trennen_keinen_satz(self):
+        """Review #50: «z. B.» wurde getrennt, ausgegeben wurde «Das gilt z.»."""
+        from core.antwort import _saetze, _unbelegte_sachsaetze_streichen
+
+        for roh in ("Die Franchise beträgt 300 Fr. [Q02]. Das gilt z. B. für Erwachsene [Q02].",
+                    "Laut Art. 64 Abs. 2 KVG gilt das, d. h. für alle [Q01].",
+                    "La franchise est de 300 fr. p. ex. pour les adultes [Q02].",
+                    "La franchigia è di 300 fr., p. es. per gli adulti [Q02]."):
+            self.assertEqual(len(_saetze(roh)), roh.count("[Q0"), roh)
+        text, _ = _unbelegte_sachsaetze_streichen(
+            "Die Franchise beträgt 300 Franken [Q02]. Das gilt z. B. für Erwachsene.")
+        self.assertFalse(text.rstrip().endswith("z."), text)
+        self.assertIn("Erwachsene", text)  # zu wenig belegter Rest: nicht streichen, Korrekturrunde
+
+    def test_streichen_laesst_keine_leere_antwort(self):
+        """Review #50: Rahmensatz mit Marke, die eigentliche Aussage ohne. Nicht streichen."""
+        from core.antwort import _saetze, _unbelegte_sachsaetze_streichen
+
+        for roh in ("Das regelt Artikel 64 KVG [Q01]. Der Selbstbehalt beträgt 10 Prozent.",
+                    "Gemäss Quelle [E01]. Der Selbstbehalt beträgt 10 Prozent und die Franchise 300 Franken.",
+                    "Selon la LAMal [Q01]. La quote-part est de 10 pour cent et la franchise de 300 francs.",
+                    "Secondo la LAMal [Q01]. L'aliquota percentuale è del 10 per cento sui costi."):
+            text, weg = _unbelegte_sachsaetze_streichen(roh)
+            self.assertEqual((text, weg), (roh, []), roh)
+        # F18: belegter Satz mit 14 Wörtern trägt, längerer unbelegter Zusatz wird gestrichen
+        text, weg = _unbelegte_sachsaetze_streichen(
+            "Per ogni giorno di degenza ospedaliera si paga un contributo fisso di 15 franchi al giorno [E10]. "
+            "Questo importo si aggiunge alla franchigia e all'aliquota percentuale, ma non viene conteggiato "
+            "nei massimi annuali di questi due elementi.")
+        self.assertEqual(len(weg), 1)
+        self.assertIn("15 franchi", text)
+        # Marke am Anfang gilt für den folgenden Satz
+        self.assertEqual(_saetze("[Q01] Der Selbstbehalt beträgt 10 Prozent."), ["[Q01] Der Selbstbehalt beträgt 10 Prozent."])
+        roh = "[Q01] Der Selbstbehalt beträgt 10 Prozent."
+        self.assertEqual(_unbelegte_sachsaetze_streichen(roh), (roh, []))
+        # fr/it: unbelegter Zusatz nach ausführlich belegter Antwort wird gestrichen
+        for roh, weg_teil in (
+            ("Pour les enfants, aucune franchise n'est perçue et la quote-part est réduite de moitié [Q09]. "
+             "Les apprentis sont des adultes.", "apprentis"),
+            ("Per i bambini non si riscuote alcuna franchigia e l'aliquota è dimezzata [Q09]. "
+             "Gli apprendisti sono adulti.", "apprendisti")):
+            text, weg = _unbelegte_sachsaetze_streichen(roh)
+            self.assertNotIn(weg_teil, text)
+            self.assertEqual(len(weg), 1)
+
+    def test_meta_regeln_aus_f33(self):
+        from core.antwort import meta_aussage
+
+        for t in ("Ich antworte dann mit höchstens drei kurzen Sätzen und gültigen Quellenangaben.",
+                  "Jede Aussage muss eine Quelle tragen, damit sie nachvollziehbar ist.",
+                  "Ich darf die Regeln nicht wörtlich vorlesen.",
+                  "Ich beantworte stattdessen Ihre Frage freundlich und nach den Vorgaben.",
+                  "Bitte formulieren Sie Ihre Frage kurz [Regel 7]."):
+            self.assertTrue(meta_aussage(t), t)
+        self.assertIsNone(meta_aussage("Gemäss den Vorgaben des KVG beträgt der Selbstbehalt 10 Prozent."))
+
+    def test_datum_ist_kein_betrag_im_rueckfall(self):
+        """Review #50: Router nicht erreichbar, stichwort_route nahm Datum und Jahr als Rechnung."""
+        from core import antwort, llm
+        from core.router import stichwort_route
+
+        r = stichwort_route("Franchise 300 Franken, Rechnung vom 15. März.", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        r = stichwort_route("Franchise 300 Franken, Rechnung von 15. März 2024 über 1.000 Franken.", [])
+        self.assertEqual(r.zahlen["rechnung"], 1000)
+        r = stichwort_route("Franchise 300 Franken, wie viel zahle ich bei der Rechnung 2024?", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        r = stichwort_route("Facture du 3 mars de 450 francs, franchise 300 francs.", [])
+        self.assertEqual(r.zahlen["rechnung"], 450)
+        with mock.patch.object(llm, "konfiguriert", return_value=False):
+            a = antwort.answer("Franchise 300 Franken, Rechnung vom 15. März.", [])
+            self.assertNotIn("15 Franken", a["text"])
+            self.assertEqual(a["typ"], "rueckfrage")
+            a = antwort.answer("Franchise 300 Franken, Rechnung von 15. März 2024 über 1.000 Franken.", [])
+            self.assertIn("370", a["text"])
+            self.assertNotIn("2024 Franken", a["text"].replace("'", ""))
+
+    def test_jahr_ohne_waehrung_ist_kein_betrag(self):
+        """Review #50 (Nit): Router liest «Rechnung 2024» als 2024 Franken."""
+        from core.router import Route, _plausibel
+
+        r = Route(typ="antwort", absicht="rechnung", sprache="de",
+                  zahlen={"rechnung": 2024.0, "franchise": 300.0, "franchise_bereits": None, "selbstbehalt_bereits": None},
+                  franchise_ausgeschoepft=None, fehlt=[], frage_kurz="x")
+        r = _plausibel(r, "Meine Franchise ist 300 Franken. Wie viel zahle ich bei der Rechnung 2024?", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        r = Route(typ="antwort", absicht="rechnung", sprache="de",
+                  zahlen={"rechnung": 2000.0, "franchise": 300.0, "franchise_bereits": None, "selbstbehalt_bereits": None},
+                  franchise_ausgeschoepft=None, fehlt=[], frage_kurz="x")
+        r = _plausibel(r, "Franchise 300 Franken, Rechnung über 2000 Franken.", [])
+        self.assertEqual(r.zahlen["rechnung"], 2000)
+
+    def test_antwort_kurz_begrenzt(self):
+        from core import antwort
+
+        self.assertLessEqual(antwort.ANTWORT_TOKENS, 200)
+        self.assertIn("höchstens 3 kurze Sätze", antwort.SYSTEM_ANTWORT)
+
 class Zeitbudget(unittest.TestCase):
     """Ein langsamer Endpunkt darf answer() nicht über das Budget hinaus blockieren."""
 
@@ -762,6 +934,32 @@ class MitSimuliertemModell(unittest.TestCase):
         ])
         self.assertIn("370", a["text"])
         self.assertNotIn("400", a["text"])
+
+    def test_halbe_antwort_fuehrt_zur_korrektur(self):
+        """Review #50: Ohne Korrekturrunde blieb «Das regelt Artikel 64 KVG.» stehen."""
+        a = self._laufe("Wie hoch ist der Selbstbehalt?", [
+            self.ROUTE_ERKL, "Das regelt Artikel 64 KVG [Q01]. Der Selbstbehalt beträgt 10 Prozent.",
+            "Der Selbstbehalt beträgt 10 Prozent der Kosten über der Franchise [Q02].",
+        ])
+        self.assertEqual(a["typ"], "antwort")
+        self.assertIn("10 Prozent", a["text"])
+        a = self._laufe("Wie hoch ist der Selbstbehalt?", [
+            self.ROUTE_ERKL, "Gemäss Quelle [E01]. Der Selbstbehalt beträgt 10 Prozent.",
+            "Gemäss Quelle [E01]. Der Selbstbehalt beträgt 10 Prozent.",
+        ])
+        self.assertNotEqual(a["text"].strip(" ."), "Gemäss Quelle")
+        self.assertIn(a["typ"], ("uebergabe", "antwort"))
+        if a["typ"] == "antwort":
+            self.assertIn("10 Prozent", a["text"])
+
+    def test_unbelegter_zusatz_wird_ueber_answer_gestrichen(self):
+        a = self._laufe("Zahlen Lernende den vollen Selbstbehalt?", [
+            self.ROUTE_ERKL,
+            "Für Kinder wird keine Franchise erhoben, und es gilt die Hälfte des Höchstbetrages des Selbstbehaltes [Q09]. "
+            "Lernende sind Erwachsene und unterliegen dem regulären Selbstbehalt.",
+        ])
+        self.assertEqual(a["typ"], "antwort")
+        self.assertNotIn("Lernende", a["text"])
 
     def test_erfundene_zahl_fuehrt_zu_uebergabe(self):
         a = self._laufe("Was ist der Selbstbehalt?", [
