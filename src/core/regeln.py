@@ -127,6 +127,38 @@ _MUSTER_NOTFALL = re.compile(
 )
 
 
+# Weitere akute Beschwerden (Review PR 69): Brustschmerzen auch ohne «stark», wenn gleichzeitig vom
+# Rettungsdienst die Rede ist; Blutung, Kollaps, Atemstillstand; fr/it wie de.
+_BRUST = r"(?:brustschmerz\w*|schmerz\w*\s+(?:in|i)\s+(?:der|dr|de)\s+brus\w*|douleurs?\s+(?:à|dans)\s+la\s+poitrine|dolor[ei]\s+al\s+petto)"
+_RETTUNG = (r"(?:krankenwagen|krankewage\w*|ambulanz|notarzt|rettungs\w*|sanitäts\w*|ambulance|samu|"
+            r"urgences?|secours|ambulanza|pronto\s+soccorso)")
+_AKUT_ZUSATZ = (
+    rf"|\b{_BRUST}\b.{{0,80}}\b{_RETTUNG}\b|\b{_RETTUNG}\b.{{0,80}}\b{_BRUST}\b"
+    r"|\b(?:stark\w*|heftig\w*)\s+blutung\w*|\bblut(?:e|et|en)\s+(?:sehr\s+)?stark"
+    r"|\b(?:zusammengebrochen|kollabiert)\b|\bbewusstsein\s+verloren|\bverlor\s+das\s+bewusstsein"
+    r"|\bnicht\s+(?:mehr\s+)?ansprechbar"
+    r"|\bne\s+respire(?:nt)?\s+(?:plus|pas|mal)|\bperdu\s+connaissance|\bsaigne\s+(?:beaucoup|abondamment|fort)"
+    r"|\bperde\s+molto\s+sangue|\bperso\s+(?:conoscenza|i\s+sensi)"
+)
+
+# Akute Beschwerden in Umschreibung (docs/guardrails.md, Nachprüfung Notfall mit Kostenfrage):
+# Brustschmerzen nur mit «stark», «heftig» oder «plötzlich» (eine vergangene Kontrolle ist kein Notfall),
+# Atemnot nur mit Verb («bekommt keine Luft»), damit «keine Luft nach oben» nicht greift.
+_MUSTER_NOTFALL_AKUT = re.compile(
+    r"\b(?:starke?n?|heftige?n?|plötzlich\w*|starki|heftigi)\s+(?:\w+\s+){0,2}"
+    r"(?:schmerz\w*\s+(?:in|i)\s+(?:der|dr|de)\s+brus\w*|brustschmerz\w*)"
+    r"|\b(?:bekommt|bekomme|bekommen|kriegt|kriege|kriegen|hat|habe|überchunnt|überchume|bechunnt|chunnt|het)"
+    r"\s+(?:fast\s+|kaum\s+|gar\s+|chuum\s+)?(?:keine|kei|kai)\s+luft(?!\s+(?:mehr\s+)?(?:im|nach|bei|in\s+der)\b)"
+    r"|\batmet\s+(?:nicht\s+mehr|kaum)|\bkaum\s+luft\b"
+    r"|\b(?:fortes?|violentes?|soudaines?)\s+douleurs?\s+(?:à|dans)\s+la\s+poitrine|\bdouleur\s+thoracique"
+    r"|\b(?:il|elle|je)\s+(?:ne\s+)?respire\s+(?:mal|plus|difficilement)|\b(?:du\s+mal|de\s+la\s+peine)\s+à\s+respirer"
+    r"|\b(?:forti|fort[ei])\s+dolor[ei]\s+al\s+petto|\bdolore\s+(?:forte\s+)?al\s+petto"
+    r"|\bnon\s+respira(?:\s+bene)?\b|\brespira\s+(?:male|a\s+fatica)|\bfatica\s+a\s+respirare"
+    + _AKUT_ZUSATZ,
+    re.I,
+)
+
+
 @dataclass(frozen=True)
 class Treffer:
     art: str          # z.B. "ahv_nummer", "versichertennummer", "notfall"
@@ -138,7 +170,7 @@ def pruefe(text: str) -> Treffer | None:
 
     Reihenfolge: Notfall vor allem, dann konkrete Werte, dann Absichten.
     """
-    if _MUSTER_NOTFALL.search(text):
+    if _MUSTER_NOTFALL.search(text) or _MUSTER_NOTFALL_AKUT.search(text):
         return Treffer("notfall", "medizin")
     for art, _ in _MUSTER_WERTE:
         if any(a == art for a, _, _ in _wert_stellen(text)):
