@@ -4,90 +4,90 @@
     "bs": "Bi ere Rächnig vo {r} Frangge und ere Franchise vo {f} Frangge:",
     "zh": "Bi ere Rächnig vo {r} Franke und ere Franchise vo {f} Franke:",
     "be": "Bi nere Rächnig vo {r} Franke u nere Franchise vo {f} Franke:",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "start_bereits": {
     "de": "Bei einer Rechnung von {r} Franken, einer Franchise von {f} Franken, von der schon {f0} Franken angerechnet sind:",
     "bs": "Bi ere Rächnig vo {r} Frangge und ere Franchise vo {f} Frangge, wo scho {f0} Frangge dervo aagrächnet worde sin:",
     "zh": "Bi ere Rächnig vo {r} Franke und ere Franchise vo {f} Franke, wo scho {f0} Franke devo aagrächnet sind:",
     "be": "Bi nere Rächnig vo {r} Franke u nere Franchise vo {f} Franke, wo dervo scho {f0} Franke aagrächnet sy:",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "start_kind": {
     "de": "Bei einer Rechnung von {r} Franken für ein Kind, ohne Franchise:",
     "bs": "Bi ere Rächnig vo {r} Frangge für e Kind, ohni Franchise:",
     "zh": "Bi ere Rächnig vo {r} Franke für es Chind, ohni Franchise:",
     "be": "Bi nere Rächnig vo {r} Franke für nes Ching, ohni Franchise:",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "franchise": {
     "de": "Zuerst zahlen Sie {af} Franken selbst, das ist der noch offene Teil Ihrer Franchise.",
     "bs": "Zerscht zahle Si {af} Frangge sälber, das isch dr Rescht vo Ihrer Franchise.",
     "zh": "Zerscht zahled Si {af} Franke sälber, das isch de no offeni Teil vo Ihrere Franchise.",
     "be": "Zersch zahlet Dir {af} Franke säuber, das isch dr Räschte vo Öiere Franchise.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "franchise_ausgeschoepft": {
     "de": "Ihre Franchise ist schon ausgeschöpft, dafür fällt nichts mehr an.",
     "bs": "Ihri Franchise isch scho uffbruucht, drum kunnt do nüt me drzue.",
     "zh": "Ihri Franchise isch scho uufbruucht, defür chunt nüt meh dezue.",
     "be": "Öii Franchise isch scho ufbruucht, da chunnt nüt meh derzue.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "selbstbehalt": {
     "de": "Vom Rest, also {rest} Franken, zahlen Sie zehn Prozent Selbstbehalt, das sind {sb} Franken.",
     "bs": "Vom Rescht, also {rest} Frangge, zahle Si 10 Prozänt Selbstbehalt, das sin {sb} Frangge.",
     "zh": "Vom Räscht, also {rest} Franke, zahled Si 10 Prozänt Selbstbehalt, das sind {sb} Franke.",
     "be": "Vom Räschte, auso {rest} Franke, zahlet Dir 10 Prozänt Selbstbehalt, das sy {sb} Franke.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "selbstbehalt_ganze_rechnung": {
     "de": "Von der Rechnung, {rest} Franken, zahlen Sie zehn Prozent Selbstbehalt, das sind {sb} Franken.",
     "bs": "Vo dr Rächnig, {rest} Frangge, zahle Si 10 Prozänt Selbstbehalt, das sin {sb} Frangge.",
     "zh": "Vo de Rächnig, {rest} Franke, zahled Si 10 Prozänt Selbstbehalt, das sind {sb} Franke.",
     "be": "Vo dr Rächnig, {rest} Franke, zahlet Dir 10 Prozänt Selbstbehalt, das sy {sb} Franke.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "obergrenze": {
     "de": "Vom Rest, {rest} Franken, wären es zehn Prozent, aber der Selbstbehalt ist auf {max} Franken pro Jahr begrenzt. Sie zahlen deshalb noch {sb} Franken.",
     "bs": "Vom Rescht, {rest} Frangge, wärs 10 Prozänt, aber dr Selbstbehalt isch uff {max} Frangge pro Joor begränzt. Si zahle drum numme {sb} Frangge.",
     "zh": "Vom Räscht, {rest} Franke, wäred s 10 Prozänt, aber de Selbstbehalt isch uf {max} Franke pro Jahr begränzt. Si zahled drum no {sb} Franke.",
     "be": "Vom Räschte, {rest} Franke, wäre's 10 Prozänt, aber meh aus {max} Franke Selbstbehalt im Jahr müesst Dir nid zahle. Drum zahlet Dir nume no {sb} Franke.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "obergrenze_ganze_rechnung": {
     "de": "Von der Rechnung, {rest} Franken, wären es zehn Prozent, aber der Selbstbehalt ist auf {max} Franken pro Jahr begrenzt. Sie zahlen deshalb noch {sb} Franken.",
     "bs": "Vo dr Rächnig, {rest} Frangge, wärs 10 Prozänt, aber dr Selbstbehalt isch uff {max} Frangge pro Joor begränzt. Si zahle drum numme {sb} Frangge.",
     "zh": "Vo de Rächnig, {rest} Franke, wäred s 10 Prozänt, aber de Selbstbehalt isch uf {max} Franke pro Jahr begränzt. Si zahled drum no {sb} Franke.",
     "be": "Vo dr Rächnig, {rest} Franke, wäre's 10 Prozänt, aber meh aus {max} Franke Selbstbehalt im Jahr müesst Dir nid zahle. Drum zahlet Dir nume no {sb} Franke.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "kein_selbstbehalt": {
     "de": "Die ganze Rechnung fällt unter die Franchise, ein Selbstbehalt kommt noch nicht dazu.",
     "bs": "D ganzi Rächnig fallt under d Franchise, e Selbstbehalt kunnt no nit drzue.",
     "zh": "Di ganz Rächnig fallt under d Franchise, en Selbstbehalt chunt no nöd dezue.",
     "be": "Di ganzi Rächnig fallt unger d Franchise, Selbstbehalt chunnt no kene derzue.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "total": {
     "de": "Zusammen zahlen Sie {p} Franken, die Versicherung übernimmt {v} Franken.",
     "bs": "Zämme zahle Si {p} Frangge, d Versicherig ibernimmt {v} Frangge.",
     "zh": "Zäme zahled Si {p} Franke, d Versicherig übernimmt {v} Franke.",
     "be": "Aues zäme zahlet Dir {p} Franke, d Versicherig übernimmt {v} Franke.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "annahme": {
     "de": "Dabei gehe ich vom vereinfachten Grundmodell aus: Die Rechnung ist anerkannt, ohne Spitalbeitrag und ohne Sonderfälle.",
     "bs": "Dbii gang i vom vereifachte Grundmodell us: D Rächnig isch aagno, ohni Spitalbytrag und ohni Sonderfäll.",
     "zh": "Debii gang ich vom vereifachte Grundmodell uus: D Rächnig isch anerkännt, ohni Spitalbiitrag und ohni Sonderfäll.",
     "be": "Derby gahn i vom vereifachte Grundmodäu us: D Rächnig isch anerchennt, ohni Spitaubytrag u ohni Sonderfäu.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   },
   "kein_rat": {
     "de": "Dies ist eine allgemeine Information, keine verbindliche Beurteilung Ihrer Abrechnung.",
     "bs": "Das isch en allgemeini Information, kai verbindligi Beurteilig vo Ihrer Abrächnig.",
     "zh": "Das isch en allgemeini Information, kei verbindlichi Beurteilig vo Ihrere Abrächnig.",
     "be": "Das isch en augemeini Information, ke verbindlechi Beurteilig vo Öiere Abrächnig.",
-    "geprueft": ["bs", "zh", "be"]
+    "geprueft": ["bs", "zh"]
   }
 }
