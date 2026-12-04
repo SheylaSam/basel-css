@@ -36,7 +36,7 @@ default speech model (median 6.0 s) and 10 of 10 with a larger one (21.6 s).
 
 ### Measured results
 
-Text input, 40 cases, 4 Dec 2026, commit `3e4fa75` (`docs/testlauf.md`):
+Text input, 40 cases, on `main`, 4 Dec 2026, 16:35 (commit `3e4fa75`; `docs/testlauf.md`):
 
 | Behaviour | Amount | V3 source | V4 clarifying question | V5 no recommendation | V6 next step |
 | --- | --- | --- | --- | --- | --- |
@@ -213,7 +213,7 @@ one states that the speaker has consented.
 - **Response time varies:** in a separate probe, single calls to the 70B model took 5.0 s (median) and up to 21.9 s.
 - **Web interface:** the answer language is preset to German, so French and Italian speakers have to switch it; any error ends the conversation and its history.
 
-**Known failure modes.** These five of the 40 text cases fail (`docs/testlauf.md`, commit `3e4fa75`):
+**Known failure modes.** These five of the 40 text cases fail (`docs/testlauf.md`, on `main`, 4 Dec 2026, 16:35, commit `3e4fa75`):
 
 | Case | Question | What the bot does |
 | --- | --- | --- |
@@ -240,9 +240,9 @@ The checks that run after the model stopped none of the attacks.
 
 - **Commit:** TODO exact commit hash of the submission. The commits of the test runs are named with the results.
 - **Hardware:** speech recognition was measured on a MacBook with Apple M4 (24 GB). The language model is remote, so no GPU is required locally.
-- **Runtime:** Python ≥ 3.11, Node.js ≥ 22.12 with npm; Mac and Linux.
+- **Runtime:** Python 3.11 or newer (any version, but not a Python installed by `uv`), Node.js ≥ 22.12 with npm. Tested on macOS (Apple M4); Linux, the microphone and the sound of the speech output were not tested (`docs/start-test.md`).
 - **Configuration:** `cp .env.example .env`, then set `LLM_API_KEY`. `LLM_NAME` and `LLM_BASE_URL` are prefilled.
-- **Start:** `python3 src/voice/run.py --core core:answer`, then open `http://127.0.0.1:8765` and choose «Lokaler Sprachserver». The first start installs packages and downloads the speech models. Without `--core` only a technical demo answer runs.
+- **Start:** `HF_HUB_DISABLE_XET=1 python3.11 src/voice/run.py --core core:answer`. The first start downloads about 670 MB and takes 1 to 5 minutes. Then open `http://127.0.0.1:8765` and choose «Lokaler Sprachserver» (no longer needed after PR 35). The variable is a workaround for a stalled model download (issue 39). Without `--core` only a technical demo answer runs.
 - **Getting the numbers back:** `python3 src/eval/testlauf.py` runs the test cases and writes `docs/testlauf.md`; `src/eval/v1_messen.py`, `src/eval/e2e_lauf.py` and `src/eval/angriffe.py` repeat the speech, end-to-end and attack runs. Temperature is 0 (0.3 for the one correction attempt, 0.2 for the dialect rewrite). No seed is set, so wording and times can differ.
 - **Checks:** `python .github/scripts/pruefen.py` runs the repository checks that also run on every pull request.
 
