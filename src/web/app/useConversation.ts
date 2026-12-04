@@ -115,6 +115,7 @@ export function useConversation(mode: "mock" | "server", language: Language) {
             transcript: event.text,
             language: event.language,
             partial: event.type === "transcript.partial",
+            failed: false,
           });
           break;
         case "assistant.status":

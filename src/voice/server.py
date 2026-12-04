@@ -22,6 +22,11 @@ from .tts import PiperTTS
 MAX_AUDIO = 15_000_000
 MAX_WORK = 2
 SLOT_WAIT = 60
+# Total time one turn may wait for free model slots; well below the client's 120 s.
+TURN_WAIT_BUDGET = 45
+# Close sessions without user activity (heartbeat pongs do not count).
+IDLE_TIMEOUT = 600
+IDLE_CLOSE_CODE = 4000
 DEMO_TEXT = (
     "Dies ist eine Demo der Sprachoberfläche. Deine Aufnahme wurde empfangen. "
     "Die fachlichen Antworten sind hier noch nicht verbunden. "
@@ -61,14 +66,16 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
     app = web.Application(client_max_size=MAX_AUDIO, middlewares=[origin_check])
 
-    async def offload(function, *args, **kwargs):
+    async def offload(function, *args, _wait=SLOT_WAIT, **kwargs):
         # Keep permits until the actual thread ends; cancellation cannot spawn
         # unbounded inference threads. A new request waits for a permit that a
         # cancelled turn still holds instead of failing at once.
         # Disconnected results are never delivered.
+        # asyncio.timeout (3.11+) has no lost-permit race, unlike wait_for < 3.12.
         try:
-            await asyncio.wait_for(slots.acquire(), timeout=SLOT_WAIT)
-        except asyncio.TimeoutError:
+            async with asyncio.timeout(max(_wait, 0)):
+                await slots.acquire()
+        except TimeoutError:
             raise ValueError("Der Sprachserver ist ausgelastet. Bitte gleich erneut versuchen.") from None
         future = asyncio.create_task(asyncio.to_thread(function, *args, **kwargs))
         work.add(future)
@@ -99,7 +106,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
     async def websocket(request):
         if len(sessions) >= 8:
             raise web.HTTPServiceUnavailable(text="Zu viele Sitzungen.")
-        ws = web.WebSocketResponse(heartbeat=20, max_msg_size=MAX_AUDIO, receive_timeout=90)
+        ws = web.WebSocketResponse(heartbeat=20, max_msg_size=MAX_AUDIO, )
         await ws.prepare(request)
         sessions.add(ws)
         turn = 0
@@ -110,19 +117,35 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         recording = False
         started_at = 0.0
         task = None
+        watcher = None
+        last_activity = time.monotonic()
+
+        async def idle_watch():
+            while not ws.closed:
+                await asyncio.sleep(min(15, IDLE_TIMEOUT / 4))
+                busy = task is not None and not task.done()
+                if not busy and time.monotonic() - last_activity > IDLE_TIMEOUT:
+                    await ws.close(code=IDLE_CLOSE_CODE, message=b"idle")
+                    return
 
         async def emit(event, event_turn=None):
-            nonlocal event_id
+            nonlocal event_id, last_activity
+            last_activity = time.monotonic()
             if ws.closed or (event_turn is not None and event_turn != turn):
                 return
             event_id += 1
             await ws.send_json({"id": event_id, "turn": turn if event_turn is None else event_turn, "event": event})
 
         async def process(audio, current_turn):
+            deadline = time.monotonic() + TURN_WAIT_BUDGET
+
+            def remaining():
+                return deadline - time.monotonic()
+
             try:
                 await emit({"type": "assistant.status", "status": "thinking"}, current_turn)
                 if asr:
-                    transcript = await offload(asr.transcribe_bytes, audio)
+                    transcript = await offload(asr.transcribe_bytes, audio, _wait=remaining())
                     audio = b""
                     await emit({"type": "transcript.final", **{"text": transcript["text"], "language": transcript["sprache"]}}, current_turn)
                 elif answer:
@@ -135,7 +158,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     return
                 if answer:
                     response_language = transcript["sprache"] if preferred_language == "auto" else "de" if preferred_language == "de-CH" else preferred_language
-                    result = await offload(answer, transcript["text"], list(history),
+                    result = await offload(answer, transcript["text"], list(history), _wait=remaining(),
                                            sprache=response_language,
                                            dialekt=None)
                     if not isinstance(result, dict) or result.get("typ") not in VERHALTEN or not isinstance(result.get("text"), str) or not isinstance(result.get("quellen"), list):
@@ -145,7 +168,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     contacts = []
                     # Resolve IDs; never invent links or contact details.
                     response_language = result.get("sprache", response_language)
-                    catalog = await offload(source_loader, response_language) if result["quellen"] else []
+                    catalog = await offload(source_loader, response_language, _wait=remaining()) if result["quellen"] else []
                     by_id = {source["id"]: source for source in catalog}
                     for source_id in result["quellen"]:
                         source = by_id.get(source_id)
@@ -163,7 +186,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     text = DEMO_TEXT
                     await emit({"type": "assistant.text", "text": text, "sources": []}, current_turn)
                 if tts and response_language in {"de", "de-CH"}:
-                    wav = await offload(tts.synthesize, text)
+                    wav = await offload(tts.synthesize, text, _wait=remaining())
                     if current_turn != turn:
                         return
                     await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
@@ -171,19 +194,21 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             except asyncio.CancelledError:
                 pass
             except ValueError as error:
-                await emit({"type": "conversation.error", "message": str(error)}, current_turn)
+                await emit({"type": "conversation.error", "recoverable": True, "message": str(error)}, current_turn)
             except Exception:
-                await emit({"type": "conversation.error", "message": "Sprachverarbeitung fehlgeschlagen. Prüfe die lokalen Modelladapter und versuche es erneut."}, current_turn)
+                await emit({"type": "conversation.error", "recoverable": True, "message": "Sprachverarbeitung fehlgeschlagen. Prüfe die lokalen Modelladapter und versuche es erneut."}, current_turn)
 
         try:
+            watcher = asyncio.create_task(idle_watch())
             async for message in ws:
+                last_activity = time.monotonic()
                 if message.type == WSMsgType.BINARY:
                     if not recording:
                         continue
                     if len(chunks) + len(message.data) > MAX_AUDIO or time.monotonic() - started_at > 65:
                         recording = False
                         chunks.clear()
-                        await emit({"type": "conversation.error", "message": "Aufnahme zu lang oder zu gross. Bitte kürzer erneut aufnehmen."})
+                        await emit({"type": "conversation.error", "recoverable": True, "message": "Aufnahme zu lang oder zu gross. Bitte kürzer erneut aufnehmen."})
                     else:
                         chunks.extend(message.data)
                 elif message.type == WSMsgType.TEXT:
@@ -215,11 +240,11 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             audio = bytes(chunks)
                             chunks.clear()
                             if not audio:
-                                await emit({"type": "conversation.error", "message": "Die Aufnahme ist leer. Bitte erneut sprechen."})
+                                await emit({"type": "conversation.error", "recoverable": True, "message": "Die Aufnahme ist leer. Bitte erneut sprechen."})
                             else:
                                 task = asyncio.create_task(process(audio, turn))
                     except (ValueError, TypeError):
-                        await emit({"type": "conversation.error", "message": "Ungültiges Sprachereignis."})
+                        await emit({"type": "conversation.error", "recoverable": True, "message": "Ungültiges Sprachereignis."})
                 elif message.type == WSMsgType.ERROR:
                     break
         except (TimeoutError, ConnectionError):
@@ -230,6 +255,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             sessions.discard(ws)
             chunks.clear()
             history.clear()
+            if watcher:
+                watcher.cancel()
             if task:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)

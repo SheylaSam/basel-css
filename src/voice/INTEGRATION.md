@@ -91,16 +91,19 @@ Keine Dateien werden abgelegt. Maximal 15 MB pro Datei; Fehler als
 
 - Mikrofon wird ausschliesslich nach Nutzeraktion angefragt. Aufnahme endet nach
   60 Sekunden. Serverlimits: 15 MB Audio, 65 Sekunden laufende Aufnahme, acht
-  Verbindungen, höchstens zwei noch laufende Modellaufträge. Weitere Aufträge
-  warten bis zu 60 Sekunden auf einen freien Platz, erst dann kommt
-  «ausgelastet». Der Server pingt alle 20 Sekunden; antwortet der Browser nicht
-  mehr, schliesst er die Verbindung. Eine offene, aber stille Verbindung bleibt
-  bestehen (die Pongs zählen als Nachrichten). Kein stiller Reconnect, kein
-  unerwartetes erneutes Senden einer Aufnahme.
-- Fehler eines einzelnen Zugs (`conversation.error` vom Server, z.B. «Keine
-  Sprache erkannt» oder «ausgelastet») beenden das Gespräch nicht. Verbindung
-  und Verlauf bleiben, die nächste Frage kann direkt folgen. Nur ein Abbruch
-  der Verbindung beendet die Sitzung.
+  Verbindungen, höchstens zwei noch laufende Modellaufträge. Ein Zug wartet
+  insgesamt höchstens 45 Sekunden auf freie Plätze (über Erkennung, Core,
+  Quellen und Sprachausgabe zusammen), dann kommt «ausgelastet». Der Server
+  pingt alle 20 Sekunden; antwortet der Browser nicht mehr, schliesst er die
+  Verbindung. Nach 10 Minuten ohne Nutzerereignis und ohne laufenden Zug
+  schliesst der Server die Sitzung mit Code 4000; Pongs zählen dabei nicht.
+  Kein stiller Reconnect, kein unerwartetes erneutes Senden einer Aufnahme.
+- `conversation.error` trägt `recoverable`. Der Server setzt es bei Fehlern
+  eines einzelnen Zugs (z.B. «Keine Sprache erkannt» oder «ausgelastet») auf
+  `true`: Verbindung und Verlauf bleiben, die nächste Frage kann direkt folgen.
+  Fehlt das Feld, gilt `false` und die UI beendet die Sitzung. Läuft im Client
+  die 120-s-Frist ab, unterbricht er den Zug beim Server, bevor er den Fehler
+  anzeigt.
 - Unterbrechen stoppt lokal sofort und invalidiert die aktuelle Backendantwort.
   Laufende native Modellberechnung kann technisch noch enden; das Ergebnis wird
   nicht mehr gesendet. Modelllocks begrenzen parallele Zugriffe.
