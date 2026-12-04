@@ -67,6 +67,12 @@ function stop(code = 0) {
 process.on("SIGINT", () => stop(0));
 process.on("SIGTERM", () => stop(0));
 
+if (!existsSync(path.join(WEB, "node_modules", ".bin", "vite"))) {
+  log("dev", "Installiere die Frontend-Abhängigkeiten einmalig (npm ci) …");
+  const install = spawnSync("npm", ["ci"], { cwd: WEB, stdio: "inherit" });
+  if (install.status !== 0) process.exit(install.status ?? 1);
+}
+
 if (await portInUse(PORT)) {
   log("dev", `Auf Port ${PORT} läuft schon ein Sprachserver – wird mitbenutzt.`);
   log("dev", "Hinweis: Er läuft mit seinem eigenen Stand. Für neuen Servercode ihn beenden und npm run dev neu starten.");
@@ -103,4 +109,4 @@ run("web", path.join(WEB, "node_modules", ".bin", "vite"), ["--host", "127.0.0.1
   cwd: WEB,
   env: { ...process.env, FORCE_COLOR: "1" },
 });
-log("dev", "Portal: http://127.0.0.1:5180  ·  Ctrl+C beendet alles.");
+log("dev", "Oberfläche: http://127.0.0.1:5180  ·  Ctrl+C beendet alles.");

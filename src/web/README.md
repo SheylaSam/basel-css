@@ -29,7 +29,7 @@ python3 src/voice/run.py --ui-only
 Für die Entwicklung startet ein Befehl Sprachserver und Oberfläche zusammen:
 
 ```sh
-cd src/web && npm run dev
+npm run dev            # im Repo-Root oder in src/web
 # http://127.0.0.1:5180  ·  Ctrl+C beendet beides
 ```
 
