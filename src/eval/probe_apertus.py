@@ -1,16 +1,19 @@
 """Machbarkeitsprobe: ganzer Korpus im Prompt, strukturierte Ausgabe, echter Endpunkt.
 
 Aufruf aus dem Repo-Root:
-    python src/eval/probe_apertus.py verbindung     Modelle, ein kurzer Aufruf
-    python src/eval/probe_apertus.py korpus         Tokens und Kontextfenster
-    python src/eval/probe_apertus.py format         response_format
-    python src/eval/probe_apertus.py faelle         10 Fälle, 3 Läufe
-    python src/eval/probe_apertus.py auswerten      Tabellen aus den Rohdaten, ohne Netz
+    python src/eval/probe_apertus.py SCHRITT --roh /tmp/probe-1.jsonl
+
+    verbindung     Modelle, ein kurzer Aufruf
+    korpus         Tokens und Kontextfenster
+    format         response_format
+    faelle         10 Fälle, 3 Läufe
+    auswerten      Tabellen aus den Rohdaten, ohne Netz
 
 Messinstrument, nicht der Prompt von src/core. Nur Standardbibliothek. Liest
 LLM_NAME, LLM_BASE_URL und LLM_API_KEY aus der Umgebung, sonst aus .env. Der
 Schlüssel geht nur in den Authorization-Header und wird nirgends ausgegeben.
-Rohdaten liegen ausserhalb des Repos (Schalter --roh).
+Die Schritte einer Messung hängen an dieselbe Rohdatei an. Für jede neue Messung
+eine neue Datei ausserhalb des Repos nehmen, sonst zählt auswerten doppelt.
 """
 
 import argparse
@@ -19,7 +22,6 @@ import os
 import re
 import statistics
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -333,6 +335,15 @@ def auswerten(zeilen):
         if dauern:
             print(f"- Antwortzeit: Median {statistics.median(dauern):.1f} s, Maximum {max(dauern):.1f} s\n")
 
+    print("### Antwortzeit mit Schema, alle Modi zusammen\n")
+    for modell in dict.fromkeys(modell for modell, _ in gruppen):
+        dauern = [z["dauer"] for (m, modus), gruppe in gruppen.items() for z in gruppe
+                  if m == modell and modus in ("json_schema", "sortiert") and z["status"] == 200]
+        if dauern:
+            print(f"- {modell}: {len(dauern)} Aufrufe, Median {statistics.median(dauern):.1f} s,"
+                  f" Maximum {max(dauern):.1f} s, über 10 s: {sum(d > 10 for d in dauern)}")
+    print()
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -341,8 +352,8 @@ def main():
     p.add_argument("--modell", help="überschreibt LLM_NAME")
     p.add_argument("--modus", choices=["json_schema", "sortiert", "json_object", "anweisung"], default="json_schema")
     p.add_argument("--laeufe", type=int, default=3)
-    p.add_argument("--roh", type=Path, default=Path(tempfile.gettempdir()) / "apertus-probe.jsonl",
-                   help="Rohdaten, eine JSON-Zeile pro Aufruf")
+    p.add_argument("--roh", type=Path, required=True,
+                   help="Rohdaten, eine JSON-Zeile pro Aufruf; pro Messung eine neue Datei")
     a = p.parse_args()
 
     if a.schritt == "auswerten":

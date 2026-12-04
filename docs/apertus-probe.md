@@ -20,7 +20,7 @@ Grenze der Messung: Es sind nur die 10 bekannten Fälle, und der Prompt entstand
 | Frage | Befund |
 | --- | --- |
 | a. Passt der Korpus? | Ja. Rund 4'000 Tokens; das Fenster von 262'144 Tokens nennt der Endpunkt in einer Fehlermeldung (`max_model_len`), `/models` nennt es nicht. |
-| b. Strukturierte Ausgabe | `json_schema` und `json_object` werden unterstützt, das Schema wird erzwungen. Eine Liste erlaubter Quellen-IDs (`enum`) nimmt der Endpunkt ebenfalls an. Nur per Anweisung: 6 von 10 Antworten nicht direkt lesbar. |
+| b. Strukturierte Ausgabe | `json_schema` und `json_object` werden unterstützt, das Schema wird erzwungen. Eine Liste erlaubter Quellen-IDs (`enum`) nimmt der Endpunkt ebenfalls an. Nur per Anweisung: 6 von 10 Antworten nicht direkt als JSON gültig, mit Nachhilfe alle 10 lesbar. |
 | c. Verhalten und Quellen (70B) | `typ` 30/30 mit `a_typ`, 27/30 mit `typ` als letztem Feld. Keine erfundene ID in allen 100 Fall-Aufrufen. Hauptquelle genannt in 9 bzw. 10 von 30. |
 | d. Antwortzeit | 70B mit Schema: Median 5,0 s, Maximum 21,9 s (60 Aufrufe). 8B: Median 0,7 s, Maximum 1,4 s (30 Aufrufe). |
 | e. Stabilität | `typ` schwankte in keinem Fall über 3 Läufe, weder beim 70B noch beim 8B. Einzelne Quellen schwankten. |
@@ -126,6 +126,11 @@ Spalten: «Typ» zählt Läufe mit erwartetem `typ`. «Hauptquelle» zählt Läu
 - Hauptquelle genannt: 6/30; an erster Stelle: 6/30
 - Zahlen richtig entnommen: 30/30
 - Antwortzeit: Median 0.7 s, Maximum 1.4 s
+
+### Antwortzeit mit Schema, alle Modi zusammen
+
+- swiss-ai/Apertus-v1.5-70B: 60 Aufrufe, Median 5.0 s, Maximum 21.9 s, über 10 s: 13
+- swiss-ai/Apertus-v1.5-8B: 30 Aufrufe, Median 0.7 s, Maximum 1.4 s, über 10 s: 0
 
 ## Nicht geprüft
 
