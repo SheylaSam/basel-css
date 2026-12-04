@@ -74,7 +74,7 @@ AUFGABE = {
     "erklaerung": "Beantworte genau die gestellte Frage, verständlich und in einfachen Worten. Kläre Missverständnisse in der Frage freundlich auf. Keine Beispiele mit Beträgen, die nicht in der Frage oder den Quellen stehen.",
     "rechnung": "Erkläre den Rechenweg. Die folgenden Sätze sind vom System berechnet und korrekt. Übernimm jeden Betrag genau so und rechne NICHT selbst:\n{rechenweg}\nErwähne in einem Satz die Annahmen: {annahmen}",
     "rueckfrage": "Für eine persönliche Antwort fehlen Angaben: {fehlt}. Erkläre in ein bis zwei Sätzen, wovon der Betrag abhängt (mit Quelle), und stelle dann EINE gezielte Rückfrage nach den fehlenden Angaben. Biete an, alternativ ein allgemeines Beispiel durchzurechnen.",
-    "keine_empfehlung": "Die Person möchte eine Empfehlung. Gib KEINE Empfehlung und nenne keinen bestimmten Betrag als besser. Sage freundlich, dass du keine persönliche Empfehlung geben darfst, erkläre dann neutral die Faktoren für die Entscheidung (mit Quellen) und nenne einen nächsten Schritt (offizieller Prämienvergleich oder persönliche Beratung).",
+    "keine_empfehlung": "Die Person möchte eine Empfehlung. Gib KEINE Empfehlung und nenne keinen bestimmten Betrag als besser. Sage freundlich, dass du keine persönliche Empfehlung geben darfst, erkläre dann neutral die Faktoren für die Entscheidung (mit Quellen), ohne zu sagen, für wen sich welche Franchise lohnt und nenne einen nächsten Schritt (offizieller Prämienvergleich oder persönliche Beratung).",
 }
 
 FEHLT_NAME = {
@@ -175,6 +175,7 @@ _EMPFEHLUNG = re.compile(
     r"\b(da|weil) Sie\b[^.]{0,40}\b(selten|kaum|gesund|jung|wenig|oft|häufig)|in Ihrem Fall|für Sie (eher|besser|günstiger|sinnvoll)|"
     r"\bich (würde|empfehle)|empfehle ich|empfehlen wir|sollten Sie (eine |die )?(höhere|tiefere|hohe|tiefe)|"
     r"nehmen Sie (die|eine) (höhere|tiefere|hohe|tiefe|tiefste|höchste|Franchise)|wählen Sie (die|eine) (höhere|tiefere|hohe|tiefe|Franchise von)|"
+    r"lohnt sich\b[^.]{0,60}\beher für|convient (plutôt|surtout|davantage) aux?\b|conviene (piuttosto|soprattutto|di più) a\b|"
     r"je vous (recommande|conseille)|dans votre cas|vous devriez|le consiglio|nel suo caso|dovrebbe scegliere",
     re.I,
 )
@@ -304,9 +305,8 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     if not llm.konfiguriert():
         return _ohne_modell(r, None, [])
 
-    themen = list(r.themen)
-    if r.typ == "keine_empfehlung":
-        themen.append("franchise_wahl")
+    # Immer der ganze Korpus (rund 4'000 Tokens, docs/apertus-probe.md): der Router wählt Themen zu unzuverlässig.
+    themen: list[str] = []
     ids_prompt = quellen.fuer_themen(themen, s)
     system = SYSTEM_ANTWORT.format(sprache=SPRACHNAME[s], quellen=quellen.als_prompt(s, ohne_kontakte=True, ids=ids_prompt))
     nachrichten = [{"role": "system", "content": system}]
