@@ -51,6 +51,7 @@ ANNAHME_KURZ = {
     "it": "Parto dal modello di base semplificato: la fattura è riconosciuta, senza contributo ospedaliero né casi particolari.",
 }
 
+# Wer hier einen deutschen Satz ändert, zieht dialekt_saetze.json mit, sonst schreibt wieder Apertus um.
 GESPROCHEN = {
     "de": {
         "start": "Bei einer Rechnung von {r} Franken und einer Franchise von {f} Franken:",
