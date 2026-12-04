@@ -13,7 +13,7 @@ import re
 from . import llm
 
 DIALEKTE = {
-    "bs": "Baseldeutsch (moderne Form, z.B. «Rugge», «het», «mir hän»; nicht das traditionelle Baseldytsch)",
+    "bs": "Baseldeutsch (moderne Form, z.B. «Rugge», «het»; nicht das traditionelle Baseldytsch)",
     "zh": "Zürichdeutsch",
     "ag": "Aargauerdeutsch",
     "be": "Berndeutsch",
@@ -26,16 +26,20 @@ GEPRUEFT = {"bs", "zh", "ag"}
 
 # Wenige, verbreitete Formen pro Dialekt, nichts Folkloristisches. Die Formen
 # stammen nicht von Muttersprachlern und sind zu prüfen; die Messung steht in
-# docs/dialekt-messung.md (Aufgabe 4).
+# docs/dialekt-messung.md (Aufgabe 4). Bewusst ohne Form für «wir haben» und
+# ohne «es git»: In der Messung fügte das Modell «Wier hei …» in Sätze ein, in
+# denen das nicht stand, auch mit dem Verbot im Prompt. Formen aus Subjekt und
+# Verb ohne Gegenstück im Text bleiben darum draussen (auch nicht im Namen
+# in DIALEKTE).
 MERKMALE = {
-    "vs": "«wier hei» (wir haben), «nit» (nicht), «güet», «Hüs», «ds» als Artikel, Verben auf -u («zalu», «machu»), «schi» (sie). Höflichkeitsform «Ier».",
-    "be": "«mir hei» (wir haben), «nid» (nicht), «viu» (viel), «geng» (immer), «öppis», «es git». Höflichkeitsform «Dir» («Dir zahlet»).",
-    "bs": "«mir hän» (wir haben), «nit» (nicht), «öbbis», «kai», «het», «Rugge». Höflichkeitsform «Si».",
-    "zh": "«mir händ» (wir haben), «nöd» (nicht), «öppis», «gsi», «Huus», «Ziit». Höflichkeitsform «Si».",
-    "ag": "«mir händ» (wir haben), «ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
-    "lu": "«mer hend» (wir haben), «ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
-    "sg": "«mir hend» (wir haben), «nöd» (nicht), «öppis», «nüt». Höflichkeitsform «Si».",
-    "gr": "«mir hend» (wir haben), «nit» (nicht), «eppas», helle a-Laute («Abig»). Höflichkeitsform «Si».",
+    "vs": "«nit» (nicht), «güet», «Hüs», «ds» als Artikel, Verben auf -u («zalu», «machu»), «schi» (sie). Höflichkeitsform «Ier».",
+    "be": "«nid» (nicht), «viu» (viel), «geng» (immer), «öppis». Höflichkeitsform «Dir» («Dir zahlet»).",
+    "bs": "«nit» (nicht), «öbbis», «kai», «het», «Rugge». Höflichkeitsform «Si».",
+    "zh": "«nöd» (nicht), «öppis», «gsi», «Huus», «Ziit». Höflichkeitsform «Si».",
+    "ag": "«ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
+    "lu": "«ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
+    "sg": "«nöd» (nicht), «öppis», «nüt». Höflichkeitsform «Si».",
+    "gr": "«nit» (nicht), «eppas», helle a-Laute («Abig»). Höflichkeitsform «Si».",
 }
 
 FACHBEGRIFFE = ("Franchise", "Selbstbehalt", "Prämie", "Grundversicherung", "Kundenservice")
@@ -46,7 +50,8 @@ Regeln:
 - Zahlen als Ziffern lassen (z.B. 1'000, 370, 10 %).
 - Fachbegriffe unverändert: Franchise, Selbstbehalt, Prämie, Grundversicherung, Kundenservice-Center.
 - Nur Perfekt, kein Präteritum. Kein Genitiv. Relativsatz mit «wo». Verkleinerung auf -li. ss statt ß.
-- Typische Formen: {merkmale}
+- So klingen häufige Wörter in diesem Dialekt: {merkmale}
+- Diese Formen nur dort verwenden, wo das entsprechende hochdeutsche Wort im Text steht. Keine davon neu einfügen, Satzbau und Aussage bleiben wie im Ausgangstext.
 - Gib nur den umgeschriebenen Text zurück."""
 
 _ZAHL = re.compile(r"\d[\d'’]*(?:[.,]\d+)?")
