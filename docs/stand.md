@@ -51,6 +51,7 @@ Der CSCS-Endpunkt nimmt Audio an (`input_audio`, WAV). Apertus v1.5 70B, die 10 
 - Französisch (03, 04) und Frage 08 (Wallis) sind brauchbar transkribiert. Die übrigen Mundart-Aufnahmen sind grösstenteils erfunden, z.B. Frage 07: «zwischen andrew und alecko … höher oder tiefer einstufen» statt einer Frage zur Franchise.
 - Dialekt aus dem Audio: 10 von 10 Antworten «Zürichdeutsch», auch bei den französischen Aufnahmen. Eine automatische Dialekterkennung ist damit nicht belegt.
 - 8B transkribiert deutlich schlechter als 70B.
+- Mit Kontext im Prompt («ruft bei der CSS an, Frage zu Franchise …, erfinde nichts») klingen alle 8 Mundart-Transkripte plausibel, sind aber zum grossen Teil falsch: Frage 07 (Franchise-Empfehlung) wird zu «Rechnung erhalten, wie viel zahle ich», Frage 10 (Versichertennummer, Übergabe) zu einer Sachfrage, Frage 05 und 06 verlieren ihren Kern. Nur 01 und 09 treffen das Thema. Der Kontext verschiebt das Raten zu typischen Versicherungsfragen; die Schutzregeln (keine Empfehlung, Übergabe) greifen dann nicht.
 
 Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste.md` (lokal beim Reviewer, nicht im Repo).
 ## Offene Aufgaben (Sheyla)
