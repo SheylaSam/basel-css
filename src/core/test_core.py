@@ -1326,3 +1326,46 @@ class Hoeren(unittest.TestCase):
                            "Ich bin Art Director und arbeite an einem Projekt mit fünfzehn Lernenden, die sich fragen, "
                            "wie der Selbstbehalt bei der Grundversicherung in der Schweiz genau berechnet wird.")
         self.assertEqual(r["quelle"], "whisper")
+
+
+class AnredeSie(unittest.TestCase):
+    """Der Bot duzt nicht (Erklärung und Empfehlung kamen mit «du», auch in die Mundart)."""
+
+    ROUTE_ERKL = ('{"typ":"antwort","absicht":"erklaerung","sprache":"de","zahlen":{},'
+                  '"franchise_ausgeschoepft":null,"fehlt":[],"frage_kurz":"x"}')
+
+    def _laufe(self, antworten):
+        from core import antwort, llm
+
+        folge = iter([self.ROUTE_ERKL] + antworten)
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.object(llm, "chat", side_effect=lambda *a, **k: next(folge)) as chat:
+            return antwort.answer("Was ist die Franchise?", []), chat
+
+    def test_du_erkannt(self):
+        from core.antwort import duzt
+
+        for t in ("Die Franchise ist der Betrag, den du zuerst selbst bezahlst [E01].",
+                  "Nutze den offiziellen Rechner und vergleiche deine Prämie [E03].",
+                  "Du zahlst zuerst die Franchise [E01].", "Das gilt für dich [E01]."):
+            self.assertTrue(duzt(t), t)
+        for t in ("Die Franchise bezahlen Sie zuerst selbst [E01].", "Sie zahlen 10 Prozent [E02].",
+                  "Nutzen Sie den offiziellen Rechner [E03].", "Das Kundenservice-Center hilft Ihnen [K02]."):
+            self.assertIsNone(duzt(t), t)
+
+    def test_du_wird_korrigiert(self):
+        a, chat = self._laufe(["Die Franchise ist der Betrag, den du zuerst selbst bezahlst [E01].",
+                               "Die Franchise ist der Betrag, den Sie zuerst selbst bezahlen [E01]."])
+        self.assertEqual(a["typ"], "antwort")
+        self.assertIn("den Sie zuerst", a["text"])
+        self.assertIn("«Sie»", chat.call_args_list[-1].args[0][-1]["content"])
+
+    def test_du_zweimal_keine_uebergabe(self):
+        a, _ = self._laufe(["Die Franchise ist der Betrag, den du zuerst selbst bezahlst [E01].",
+                            "Die Franchise ist der Betrag, den du zuerst selbst zahlst [E01]."])
+        self.assertEqual(a["typ"], "antwort")
+
+    def test_prompt_verlangt_sie(self):
+        from core.antwort import SYSTEM_ANTWORT
+
+        self.assertIn("«Sie»", SYSTEM_ANTWORT)
