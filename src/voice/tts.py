@@ -15,8 +15,16 @@ def fuers_sprechen(text: str) -> str:
         return ", ".join(" ".join(ZIFFERN[int(c)] for c in gruppe) for gruppe in match.group(0).split())
 
     text = re.sub(r"\b0\d{2,3}(?: \d{2,3}){1,3}\b", telefon, text)  # 0844 277 277 digit by digit
+    def chf(match):
+        ganz = re.sub(r"['’.]", "", match.group(1))  # 1'000 / 1.000 -> 1000
+        dez = match.group(2)
+        if dez:
+            rappen = int(dez.ljust(2, "0"))  # «12.5» = 12 Franken 50
+            return f"{ganz} Franken" + (f" {rappen}" if rappen else "")
+        return f"{ganz} Franken"
+
+    text = re.sub(r"\bCHF\s*(\d{1,3}(?:['’.]\d{3})+|\d+)(?:[.,](\d{1,2})(?!\d))?", chf, text)
     text = re.sub(r"(?<=\d)['’](?=\d{3})", "", text)  # 1'000 -> 1000
-    text = re.sub(r"\bCHF\s*(\d+)", r"\1 Franken", text)
     text = re.sub(r"(\d)\s*%", r"\1 Prozent", text)
     return text
 
