@@ -228,6 +228,7 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         m = _RECHNUNG_ZAHL.search(tausender(text))
         if m and _norm(m.group(1)) != _norm(str(r.zahlen.get("franchise"))):
             r.zahlen["rechnung"] = float(_norm(m.group(1)))
+    _frueher_angerechnet(r, text, verlauf)
     hat_rechnung = r.zahlen.get("rechnung") is not None
     # Kinder: ohne genannte Franchise gilt keine (KVG Art. 64 Abs. 4, Q09).
     if r.kind and hat_rechnung and r.zahlen.get("franchise") is None and not r.franchise_ausgeschoepft:
@@ -316,6 +317,37 @@ _EMPFEHLUNG_FRANCHISE = re.compile(
     r"franchigia giusta|franchigia\b.{0,40}\bquella giusta",
     re.I,
 )
+# Weitere Rechnung im selben Jahr (Dialog D9): die frühere Rechnung zählt an Franchise und Selbstbehalt.
+_WEITERE_RECHNUNG = re.compile(
+    r"(im|in diesem) (selben|gleichen) (jahr|kalenderjahr)|noch eine\b|(weitere|zweite|nächste|andere|neue) rechnung|"
+    r"même année|autre facture|deuxième facture|nouvelle facture|encore une facture|"
+    r"stesso anno|altra fattura|seconda fattura|nuova fattura|ancora una fattura",
+    re.I,
+)
+
+
+def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
+    """Setzt franchise_bereits und selbstbehalt_bereits aus Rechnungen früherer Runden,
+    wenn die aktuelle Frage selbst eine weitere Rechnung im selben Jahr nennt."""
+    z = r.zahlen
+    if (z.get("rechnung") is None or z.get("franchise") is None or r.franchise_ausgeschoepft
+            or z.get("franchise_bereits") is not None or z.get("selbstbehalt_bereits") is not None
+            or not _WEITERE_RECHNUNG.search(text) or not _RECHNUNG_ZAHL.search(tausender(text))):
+        return
+    frueher = []
+    for n in verlauf:
+        if n.get("rolle") == "nutzer":
+            m = _RECHNUNG_ZAHL.search(tausender(n.get("text", "")))
+            if m:
+                frueher.append(float(_norm(m.group(1))))
+    if not frueher:
+        return
+    bisher, franchise = sum(frueher), float(z["franchise"])
+    obergrenze = 350.0 if r.kind else 700.0
+    z["franchise_bereits"] = min(franchise, bisher)
+    z["selbstbehalt_bereits"] = min(obergrenze, round(0.1 * max(0.0, bisher - franchise), 2))
+
+
 _KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
 _MED_ENTSCHEID = re.compile(
     r"zum arzt|zum doktor|in die praxis|tabletten|\bnehmen\b|einnehmen|dosis|dosierung|ibuprofen|paracetamol|dafalgan|reicht es|"
