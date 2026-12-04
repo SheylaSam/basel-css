@@ -1,8 +1,8 @@
 """Umschreiben einer geprüften hochdeutschen Antwort in Dialekt.
 
-Apertus schreibt um, der Code prüft, dass alle Zahlen, Fachbegriffe und
-Quellenmarken erhalten sind und die Länge passt. Schlägt die Prüfung fehl,
-gibt die Funktion None zurück und der Bot zeigt Hochdeutsch
+Apertus schreibt um, der Code prüft, dass alle Zahlen, Fachbegriffe, Eigennamen
+und Quellenmarken erhalten sind und Länge und Satzzahl passen. Schlägt die
+Prüfung fehl, gibt die Funktion None zurück und der Bot zeigt Hochdeutsch
 (docs/auslegeordnung.md, Abschnitt 8).
 """
 
@@ -44,6 +44,12 @@ MERKMALE = {
 
 FACHBEGRIFFE = ("Franchise", "Selbstbehalt", "Prämie", "Grundversicherung", "Kundenservice")
 
+# Namen von Stellen, Diensten, Produkten und Erlassen aus dem Korpus
+# (src/knowledge/quellen.de.json, Texte und Quellenbezeichnungen), die eine
+# Dialektfassung nie umschreiben darf. Messung: Die Walliser Fassung machte aus
+# «Priminfo» «Praminfo». Der Test prüft, dass jeder Name im Korpus steht.
+EIGENNAMEN = ("Priminfo", "CSS", "myCSS", "Multimed", "Kids Line", "BAG", "KVG", "KVV", "Fedlex")
+
 SYSTEM = """Du schreibst einen hochdeutschen Text in {dialekt} um, so wie man am Telefon spricht.
 Regeln:
 - Inhalt, Reihenfolge und alle Zahlen bleiben genau gleich. Nichts hinzufügen, nichts weglassen.
@@ -56,10 +62,18 @@ Regeln:
 
 _ZAHL = re.compile(r"\d[\d'’]*(?:[.,]\d+)?")
 _MARKE = re.compile(r"\[[A-Z]\d{2}\]")
+_SATZENDE = re.compile(r"[.!?]+(?=\s|$)")
 
 
 def _zahlen(text: str) -> list[str]:
     return sorted(z.replace("’", "'").replace(",", ".") for z in _ZAHL.findall(text))
+
+
+def _saetze(text: str) -> int:
+    # Satzende: . ! ? (auch mehrere), danach Leerraum oder Textende. Abkürzungen
+    # zählen mit. Schreibt die Fassung eine Abkürzung oder ein Satzzeichen anders
+    # (z.B. → zum Bischpiil, : → .), wird verworfen und es bleibt Hochdeutsch.
+    return len(_SATZENDE.findall(text))
 
 
 def system_prompt(dialekt: str) -> str:
@@ -89,5 +103,9 @@ def umschreiben(text: str, dialekt: str) -> str | None:
     if not 0.5 <= len(aus) / len(text) <= 1.8:
         return None
     if sorted(_MARKE.findall(aus)) != sorted(_MARKE.findall(text)):
+        return None
+    if any(aus.count(n) != text.count(n) for n in EIGENNAMEN if n in text):
+        return None
+    if _saetze(aus) != _saetze(text):
         return None
     return aus
