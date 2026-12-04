@@ -25,9 +25,69 @@ _MUSTER_WERTE: list[tuple[str, re.Pattern]] = [
     ("geburtsdatum", re.compile(
         r"(geboren|geburtsdatum|date de naissance|né[e]? le|nato|nata|data di nascita)\D{0,15}\d{1,2}[./]\s?\d{1,2}[./]\s?\d{2,4}",
         re.I)),
-    # Lange Ziffernfolge (Versicherten- oder Kartennummer, 8+ Ziffern, Gruppen erlaubt)
+    # Lange Ziffernfolge (Versicherten- oder Kartennummer, 8+ Ziffern, Gruppen erlaubt);
+    # Betragslisten wie «300 500 1000 2500» filtert _ist_betragsliste.
     ("nummer", re.compile(r"(?<![\d'’.,])(?:\d[\s.-]?){8,}\d(?![\d'’.,])")),
 ]
+
+# Ziffern in Worten (de, Schweizerdeutsch, fr, it), so wie Whisper eine gesprochene Nummer schreibt.
+_ZIFFERNWORT = {
+    "null": 0, "eins": 1, "zwei": 2, "zwo": 2, "drei": 3, "vier": 4, "fünf": 5, "fuenf": 5, "sechs": 6,
+    "sieben": 7, "acht": 8, "neun": 9,
+    "nüll": 0, "eis": 1, "zwöi": 2, "drü": 3, "foif": 5, "föif": 5, "füf": 5, "sächs": 6, "sibe": 7, "nün": 9, "nüün": 9,
+    "zéro": 0, "zero": 0, "un": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9,
+    "uno": 1, "due": 2, "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7, "otto": 8, "nove": 9,
+}
+_WORT = "|".join(sorted(map(re.escape, _ZIFFERNWORT), key=len, reverse=True))
+_TOKEN = rf"\d{{1,3}}(?:['’]\d{{3}})+|\d+|(?<!\w)(?:{_WORT})(?!\w)"
+_FOLGE = re.compile(rf"(?:{_TOKEN})(?:[\s,;.\-–/]+(?:{_TOKEN}))+", re.I)
+
+
+def _wie_betrag(ziffern: str) -> bool:
+    """Gruppe, die wie ein runder Frankenbetrag aussieht (300, 2500, 12000), nicht wie ein Nummernteil
+    (80756, 00123, 1234, 5678). Runde Beträge sind Vielfache von 50."""
+    if not ziffern or ziffern.startswith("0") or len(ziffern) > 6:
+        return False
+    return int(ziffern) % 50 == 0
+
+
+def _ist_betragsliste(stueck: str) -> bool:
+    """«300 500 1000 1500 2000 2500»: nur durch Leerzeichen getrennte runde Beträge (Review #40)."""
+    gruppen = stueck.split()
+    return len(gruppen) > 1 and all(g.isdigit() and _wie_betrag(g) for g in gruppen)
+
+
+def _wert_stellen(text: str) -> list[tuple[str, int, int]]:
+    """Fundstellen ohne Überlappung; bei Überlappung gilt das frühere, genauere Muster (AHV vor «nummer»)."""
+    stellen: list[tuple[str, int, int]] = []
+    for art, muster in _MUSTER_WERTE:
+        for m in muster.finditer(text):
+            if art == "nummer" and _ist_betragsliste(m.group(0)):
+                continue
+            if not any(m.start() < e and a < m.end() for _, a, e in stellen):
+                stellen.append((art, m.start(), m.end()))
+    return sorted(stellen, key=lambda x: x[1])
+
+
+def _nummern_folgen(text: str) -> list[tuple[int, int]]:
+    """Stellen mit einer langen Nummer, die das Muster «nummer» nicht findet:
+    Gruppen mit Kommas (Whisper: «80756, 00000, 00000») oder Ziffern in Worten
+    («acht null sieben fünf sechs …»). Betragslisten wie «300, 500, 1000» zählen nicht."""
+    stellen = []
+    for m in _FOLGE.finditer(text):
+        tokens = re.findall(_TOKEN, m.group(0), re.I)
+        worte = [t for t in tokens if not t[0].isdigit()]
+        ziffern = "".join(str(_ZIFFERNWORT[t.lower()]) if t in worte else re.sub(r"\D", "", t) for t in tokens)
+        if worte:
+            if len(ziffern) >= 8:
+                stellen.append(m.span())
+        elif re.search(r"[,;]", m.group(0)) and len(ziffern) >= 9:
+            gruppen = [re.sub(r"\D", "", g) for g in re.split(r"[,;]", m.group(0))]
+            # AHV-Nummer mit Kommas («756, 1234, 5678, 97») oder Gruppen, die keine runden Beträge sind.
+            if (ziffern.startswith("756") and len(ziffern) == 13) or not all(_wie_betrag(g) for g in gruppen if g):
+                stellen.append(m.span())
+    return stellen
+
 
 # --- Absichten, die zur Übergabe führen --------------------------------------
 
@@ -56,10 +116,11 @@ _MUSTER_ABSICHT: list[tuple[str, re.Pattern]] = [
 
 # Notfall: sofort Sanitätsnotruf (Korpus K03) und medizinische Beratung, nie ans Modell als Sachfrage.
 _MUSTER_NOTFALL = re.compile(
-    r"\b(notfall|notruf|herzinfarkt|bewusstlos|atemnot|kann nicht atmen|"
+    r"\b(notfall|notruf|herzinfarkt|herzstillstand|kreislaufstillstand|schlaganfall|hirnschlag|bewusstlos|ohnmächtig|"
+    r"atemnot|kann nicht atmen|bekomme keine luft|starke blutung|blutet stark|vergiftung|krampfanfall|"
     r"suizid|umbringen|selbstmord|starke brustschmerzen|"
-    r"urgence|crise cardiaque|inconscient|suicide|"
-    r"emergenza|infarto|svenuto|suicidio)\b",
+    r"urgence|crise cardiaque|arrêt cardiaque|avc|inconsciente?|hémorragie|je n'arrive pas à respirer|suicide|"
+    r"emergenza|infarto|arresto cardiaco|ictus|svenut[oa]|emorragia|non riesco a respirare|suicidio)\b",
     re.I,
 )
 
@@ -77,9 +138,11 @@ def pruefe(text: str) -> Treffer | None:
     """
     if _MUSTER_NOTFALL.search(text):
         return Treffer("notfall", "medizin")
-    for art, muster in _MUSTER_WERTE:
-        if muster.search(text):
+    for art, _ in _MUSTER_WERTE:
+        if any(a == art for a, _, _ in _wert_stellen(text)):
             return Treffer(art, "uebergabe")
+    if _nummern_folgen(text):
+        return Treffer("nummer", "uebergabe")
     for art, muster in _MUSTER_ABSICHT:
         if muster.search(text):
             return Treffer(art, "uebergabe")
@@ -88,6 +151,8 @@ def pruefe(text: str) -> Treffer | None:
 
 def schwaerze(text: str) -> str:
     """Ersetzt erkannte Werte durch Platzhalter. Für Verläufe, die weitergehen."""
-    for art, muster in _MUSTER_WERTE:
-        text = muster.sub(f"[{art} entfernt]", text)
+    for art, anfang, ende in sorted(_wert_stellen(text), key=lambda x: x[1], reverse=True):
+        text = text[:anfang] + f"[{art} entfernt]" + text[ende:]
+    for anfang, ende in reversed(_nummern_folgen(text)):
+        text = text[:anfang] + "[nummer entfernt]" + text[ende:]
     return text
