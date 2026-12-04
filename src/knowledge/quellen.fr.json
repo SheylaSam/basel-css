@@ -1,7 +1,7 @@
 {
   "meta": {
     "sprache": "fr",
-    "version": "0.4",
+    "version": "0.5",
     "abgerufen": "2026-12-04",
     "hinweis": "Gegengelesen am 4.12.2026. Gesetzestexte (typ=gesetz, wortlaut=true) sind wörtliche Auszüge aus der konsolidierten Fassung auf Fedlex in der Sprache dieser Datei; ausgelassene Absätze und Sätze sind nicht markiert, der Titel nennt die übernommenen Absätze. Einträge mit wortlaut=false sind eigene Zusammenfassungen der verlinkten Seite. pruefstatus=original heisst, der Originaltext wurde gelesen. Das Feld hinweis ist intern und in allen Sprachdateien deutsch. IDs bezeichnen in allen Sprachen denselben Abschnitt. Fedlex-Prüfung vom 4.12.2026: Für KVG Art. 64 und KVV Art. 93, 94, 95, 103, 104 ist keine Änderung auf den 1.1.2027 publiziert. KVG Art. 64 wird laut Fedlex per 1.1.2032 geändert (AS 2025 107). E08 (Faustregel von CSS zur Franchisewahl) wurde am 4.12.2026 entfernt, weil sie sich mit «keine Empfehlung» reibt; die ID wird nicht neu vergeben.",
     "lizenzen": {
@@ -410,6 +410,20 @@
       "lizenz": "bund_web",
       "pruefstatus": "original",
       "hinweis": "Dass der Spitalbeitrag nicht an Franchise und Selbstbehalt angerechnet wird, steht nicht beim BAG, sondern bei CSS (siehe E10)."
+    },
+    {
+      "id": "E15",
+      "thema": "grundprinzip",
+      "typ": "erklaerung",
+      "titel": "OFSP – On paie d’abord la franchise soi-même, la quote-part vient ensuite",
+      "text": "La franchise est le montant qu’une personne adulte paie d’abord elle-même chaque année, avant que la caisse-maladie ne prenne des coûts en charge. Tant que la franchise n’est pas atteinte, on paie donc les coûts soi-même. Une fois la franchise payée, on paie 10 % de quote-part sur les coûts suivants, au maximum 700 francs par année, et 350 francs pour les enfants et les jeunes. Une fois ce maximum atteint, la caisse-maladie prend en charge le reste des coûts.",
+      "wortlaut": false,
+      "herausgeber": "Office fédéral de la santé publique OFSP",
+      "stand": "2026-12-04",
+      "url": "https://www.bag.admin.ch/fr/primes-et-couts-reponses-aux-questions-frequentes",
+      "lizenz": "bund_web",
+      "pruefstatus": "original",
+      "hinweis": "Der zweite Satz (Kosten selbst tragen, solange die Franchise nicht erreicht ist) ist die Umkehrung des ersten und steht nicht wörtlich auf der Seite. Die Seite spricht von der volljährigen Person; Kinder haben keine ordentliche Franchise (Q09)."
     }
   ]
 }
