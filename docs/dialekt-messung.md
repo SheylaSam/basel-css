@@ -24,7 +24,7 @@ Weitere Befunde:
 
 Diese Zwischenläufe stehen nur in diesem Abschnitt. Ihre Rohdaten liegen nicht in den Tabellen unten.
 
-1. **PR 55 (`c0dc29b`, am 4.12.2026 gemergt, auf `main` inzwischen durch PR 59 abgelöst):** Die Walliser Fassung in Teil 2 beginnt mit «Wier hei e Rechnung vo 1'000 Franke» statt «Bei einer Rechnung». Die Form «wier hei» (wir haben) steht wörtlich in `MERKMALE["vs"]`. Das Modell hat sie eingefügt, und der Sinn ändert sich.
+1. **PR 55 (`c0dc29b`, am 4.12.2026 gemergt, die Formenlisten auf `main` inzwischen durch PR 59 geändert):** Die Walliser Fassung in Teil 2 beginnt mit «Wier hei e Rechnung vo 1'000 Franke» statt «Bei einer Rechnung». Die Form «wier hei» (wir haben) steht wörtlich in `MERKMALE["vs"]`. Das Modell hat sie eingefügt, und der Sinn ändert sich.
 2. **Erste Korrektur (`542550a`, die Anweisung «Keine davon neu einfügen …», die Formen selbst unverändert):** Die Form steht wieder drin, diesmal mitten im Satz, wo der Ausgangstext «Zuerst zahlen Sie» sagt: «Wier hei, dass Ihr zerscht 300 Franke selbst zahlt».
 3. **Form entfernt (`fa72601`):** An derselben Stelle steht «Zuerst zahlsch Sie 300 Franke selwer».
 4. **Formenzeile ohne Dialektnamen (`e3297a1`, Stand «Prompt-Korrektur» in den Tabellen; der Zwischenstand hatte den Namen in die Zeile gesetzt, beim Basler Namen samt dessen Beispielen):** An derselben Stelle steht «Zuerst machu ds Ier 300 Franke sälber». «wier hei» kommt nicht vor. Dafür steht «machu» (machen) aus der Walliser Formenliste da, wo der Ausgangstext «zahlen» sagt; erst die folgenden Sätze haben «zalu».
