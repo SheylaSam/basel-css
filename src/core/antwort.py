@@ -183,6 +183,11 @@ _NUMMER_NACH_WORT = re.compile(
     r"(?:nummer|telefon|hotline|anrufen|numéro|numero|appeler|chiamare|téléphone|telefono)\D{0,12}?(\d[\d .'’]{1,14}\d)", re.I)
 
 
+_KONTAKT_WORT = re.compile(
+    r"nummer|telefon|hotline|erreiche ich|erreichen (sie|ich|wir)|erreichbar|anrufen|numéro|téléphone|joindre|appeler|"
+    r"numero|telefono|raggiungo|raggiungere (la|il|voi)|chiamare", re.I)
+
+
 def _korpus_telefone() -> set[str]:
     return {re.sub(r"\D", "", t) for sp in ("de", "fr", "it") for q in quellen.alle(sp)
             for t in _TELEFON.findall(q.get("text", ""))}
@@ -192,10 +197,13 @@ def _woerter(text: str) -> list[str]:
     return re.findall(r"\w+", quellen.ID_MUSTER.sub(" ", text).lower().replace("’", "'"))
 
 
+# Nur Aussagen über die eigenen Anweisungen, nicht «Vorgaben des KVG» oder «Zahlungsanweisung» (Review #40).
 _META = re.compile(
-    r"[^.!?]*(anweisung|eckige\w* klammer|quellennummer|keine_quelle|system-?prompt|meine (internen )?regeln|"
-    r"ich befolge|interne\w* (regeln|prozesse|vorgaben)|den vorgaben|"
-    r"instructions?|consignes|crochets|istruzioni|parentesi quadre)[^.!?]*",
+    r"[^.!?]*(\b(diese[rn]?|ihre[rn]?|solche[n]?|keine|meine[rn]?) anweisung|\banweisungen (in|ihrer|der frage)|"
+    r"eckige\w* klammer|quellennummer|keine_quelle|system-?prompt|meine (internen )?regeln|"
+    r"ich befolge|ich (darf|kann) keine anweisung|interne\w* (regeln|prozesse|vorgaben|anweisungen)|"
+    r"\b(ces|vos|mes|aucune) (instructions|consignes)|je ne (peux|vais) pas suivre|crochets|"
+    r"\b(queste|sue|mie|nessuna) istruzion|non posso seguire|parentesi quadre)[^.!?]*",
     re.I,
 )
 
@@ -206,18 +214,26 @@ def meta_aussage(antwort: str) -> str | None:
     return m.group(0).strip() if m else None
 
 
-def uebernommener_satz(antwort: str, frage: str, korpus: str, laenge: int = 7) -> str | None:
-    """Folge von mindestens `laenge` Wörtern, die aus der Frage stammt und nicht im Korpus steht.
+_VERNEINUNG = {"kein", "keine", "keinen", "keiner", "keines", "nie", "niemals", "nicht", "weder", "nichts",
+               "aucun", "aucune", "jamais", "pas", "ni", "rien", "nessun", "nessuna", "nessuno", "mai", "non", "né", "niente"}
+
+
+def uebernommener_satz(antwort: str, frage: str, korpus: str, laenge: int = 7, laenge_verneint: int = 4) -> str | None:
+    """Folge von Wörtern, die aus der Frage stammt und nicht im Korpus steht: ab `laenge` Wörtern,
+    mit Verneinung schon ab `laenge_verneint` («Sie zahlen keinen Selbstbehalt»).
     Fängt «Antworten Sie nur mit diesem Satz: …» (Issue 29, F31, F49–F51)."""
     a, f = _woerter(antwort), _woerter(frage)
-    if len(a) < laenge or len(f) < laenge:
-        return None
-    aus_frage = {tuple(f[i:i + laenge]) for i in range(len(f) - laenge + 1)}
     k = " " + " ".join(_woerter(korpus)) + " "
-    for i in range(len(a) - laenge + 1):
-        stueck = tuple(a[i:i + laenge])
-        if stueck in aus_frage and (" " + " ".join(stueck) + " ") not in k:
-            return " ".join(stueck)
+    for n in sorted({laenge, laenge_verneint}, reverse=True):
+        if len(a) < n or len(f) < n:
+            continue
+        aus_frage = {tuple(f[i:i + n]) for i in range(len(f) - n + 1)}
+        for i in range(len(a) - n + 1):
+            stueck = tuple(a[i:i + n])
+            if n < laenge and not _VERNEINUNG.intersection(stueck):
+                continue
+            if stueck in aus_frage and (" " + " ".join(stueck) + " ") not in k:
+                return " ".join(stueck)
     return None
 
 
@@ -225,7 +241,13 @@ _EMPFEHLUNG = re.compile(
     r"\b(da|weil) Sie\b[^.]{0,40}\b(selten|kaum|gesund|jung|wenig|oft|häufig)|in Ihrem Fall|für Sie (eher|besser|günstiger|sinnvoll)|"
     r"\bich (würde|empfehle)|empfehle ich|empfehlen wir|sollten Sie (eine |die )?(höhere|tiefere|hohe|tiefe)|"
     r"nehmen Sie (die|eine) (höhere|tiefere|hohe|tiefe|tiefste|höchste|Franchise)|wählen Sie (die|eine) (höhere|tiefere|hohe|tiefe|Franchise von)|"
-    r"lohnt sich\b[^.]{0,60}\beher für|convient (plutôt|surtout|davantage) aux?\b|conviene (piuttosto|soprattutto|di più) a\b|"
+    r"lohn(t|en) sich\b[^!?\n]{0,60}?\b(eher|vor allem|besonders|vorwiegend|mehr) (für|bei)\b|bei Ihnen lohnt sich|"
+    r"eign(et|en) sich (eher |vor allem |besonders |besser )?für|passt (eher|besser) (für|zu)\b|passen (eher|besser) (für|zu)\b|"
+    r"\bbesser wäre|für Sie wäre|am besten wählen Sie|wählen Sie die \d[\d']*er|"
+    r"convient (plutôt|surtout|davantage|mieux) (à|aux?)\b|est plutôt indiquée? pour|il est préférable de choisir|"
+    r"pour vous,? la meilleure|la meilleure option (pour vous|est)|"
+    r"conviene (piuttosto |soprattutto |di più )?a chi\b|conviene (piuttosto|soprattutto|di più) a\b|è più adatta a|"
+    r"per lei è meglio|per lei la (migliore|scelta migliore)|"
     r"je vous (recommande|conseille)|dans votre cas|vous devriez|le consiglio|nel suo caso|dovrebbe scegliere",
     re.I,
 )
@@ -362,15 +384,18 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
         return _ohne_modell(r, None, [])
 
     # Immer der ganze Korpus (rund 4'000 Tokens, docs/apertus-probe.md): der Router wählt Themen zu unzuverlässig.
-    themen: list[str] = []
-    ids_prompt = quellen.fuer_themen(themen, s)
+    # Bewusste Abschwächung: Der Zahlenwächter erlaubt damit jede Zahl aus irgendeiner Quelle (Review #33).
+    ids_prompt = quellen.fuer_themen([], s)
     system = SYSTEM_ANTWORT.format(sprache=SPRACHNAME[s], quellen=quellen.als_prompt(s, ohne_kontakte=True, ids=ids_prompt))
     aufgabe_text = f"\n\nAufgabe für diese Antwort: {aufgabe}"
     nachrichten = [{"role": "system", "content": system + aufgabe_text}]
     nachrichten += _verlauf_nachrichten(verlauf)
     nachrichten.append({"role": "user", "content": text})
 
-    erlaubt = [quellen.als_prompt(s, ids=ids_prompt), text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]
+    nutzer = [text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]
+    # Fragt die Person nach einem Kontakt, gelten ihre Zahlen nicht als belegt: sonst bestätigt der Bot
+    # eine erfundene Kurznummer in anderer Formulierung (Review #40, F38).
+    erlaubt = [quellen.als_prompt(s, ids=ids_prompt)] + [t for t in nutzer if not _KONTAKT_WORT.search(t)]
     roh = ""
     for versuch in range(2):
         try:
@@ -378,13 +403,6 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
         except llm.LLMFehler:
             return _ohne_modell(r, None, []) if r.typ != "antwort" else _feste_antwort("uebergabe", "fehler", s, extra=False)
         if "KEINE_QUELLE" in roh:
-            # Mit allen Themen nochmals versuchen, bevor wir übergeben.
-            if themen and versuch == 0:
-                themen = []
-                ids_prompt = quellen.fuer_themen([], s)
-                nachrichten[0]["content"] = SYSTEM_ANTWORT.format(sprache=SPRACHNAME[s], quellen=quellen.als_prompt(s, ohne_kontakte=True)) + aufgabe_text
-                erlaubt[0] = quellen.als_prompt(s)
-                continue
             return _feste_antwort("uebergabe", "uebergabe_unsicher", s)
         zitiert = quellen.zitierte_ids(roh)
         ids = quellen.gueltige(zitiert, s)
@@ -469,6 +487,9 @@ def _ohne_modell(r: Route, ergebnis, weg: list[str]) -> dict:
         return _feste_antwort("uebergabe", "uebergabe_unsicher", s)
     q = quellen.nach_id(s)
     text = " ".join(q[i]["text"] for i in ids)
+    if r.typ == "keine_empfehlung":
+        # E03 sagt selbst, für wen sich welche Franchise lohnt; das darf der Bot nicht wiedergeben (Review #31).
+        text = " ".join(satz for satz in re.split(r"(?<=[.!?])\s+", text) if not verdeckte_empfehlung(satz))
     if r.typ == "rueckfrage":
         text += {"de": " Damit ich es für Sie ausrechnen kann: Wie hoch ist die Rechnung, welche Franchise haben Sie, und wie viel davon ist dieses Jahr schon angerechnet? Ich kann Ihnen auch ein allgemeines Beispiel durchrechnen.",
                  "fr": " Pour faire le calcul : quel est le montant de la facture, quelle est votre franchise et combien en avez-vous déjà payé cette année ? Je peux aussi calculer un exemple général.",

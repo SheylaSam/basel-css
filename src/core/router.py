@@ -38,6 +38,7 @@ def _unter100(w: str) -> int:
 def _unter1000(w: str) -> int:
     if "hundert" in w:
         vor, nach = w.split("hundert", 1)
+        nach = nach.removeprefix("und")  # «dreihundertundfünfzig»
         return (_unter100(vor) if vor else 1) * 100 + (_unter100(nach) if nach else 0)
     return _unter100(w)
 
@@ -48,6 +49,7 @@ def zahlwort(w: str) -> int | None:
     try:
         if "tausend" in w:
             vor, nach = w.split("tausend", 1)
+            nach = nach.removeprefix("und")
             return (_unter1000(vor) if vor else 1) * 1000 + (_unter1000(nach) if nach else 0)
         return _unter1000(w)
     except ValueError:
@@ -59,11 +61,103 @@ _ZAHLWORT_KANDIDAT = re.compile(
     r"(?<![\wäöüß])[a-zäöüß]*(?:hundert|tausend|zig|ssig|ßig|zehn|elf|zwölf)[a-zäöüß]*(?![\wäöüß])", re.I)
 
 
+# Whisper trennt oft: «drei tausend», «zweitausend fünfhundert», «dreihundert und fünfzig».
+# Listen wie «dreihundert fünfhundert» bleiben getrennt.
+_DE_GRUND = r"(?:ein|eine|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|[a-zäöüß]*(?:zehn|zig|ssig|ßig))"
+_DE_VOR_GROSS = re.compile(rf"(?<![\wäöüß])({_DE_GRUND})\s+(?=(?:hundert|tausend)(?![\wäöüß]))", re.I)
+_DE_TAUSEND_HUNDERT = re.compile(r"(?<![\wäöüß])([a-zäöüß]*tausend)\s+(?=[a-zäöüß]*hundert[a-zäöüß]*(?![\wäöüß]))", re.I)
+_DE_GROSS_REST = re.compile(
+    rf"(?<![\wäöüß])([a-zäöüß]*(?:hundert|tausend))(?:\s+und)?\s+(?=(?:{_DE_GRUND}|eins)(?:und{_DE_GRUND})?(?![\wäöüß]))", re.I)
+
+
+def _de_zusammen(text: str) -> str:
+    for muster in (_DE_VOR_GROSS, _DE_TAUSEND_HUNDERT, _DE_GROSS_REST):
+        text = muster.sub(r"\1", text)
+    return text
+
+
+# Französisch und Italienisch: nur Folgen mit cent/mille bzw. cento/mille/mila umwandeln.
+_FR_EINER = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9,
+             "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14, "quinze": 15, "seize": 16,
+             "vingt": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60}
+_FR_W = "|".join(sorted(_FR_EINER, key=len, reverse=True))
+_FR_FOLGE = re.compile(
+    rf"(?<![\w-])(?:(?:{_FR_W}|cents?|mille)[\s-]+)*(?:cents?|mille)(?![\w-])(?:[\s-]+(?:{_FR_W}|cents?)(?![\w-]))*",
+    re.I)
+
+
+def _fr_zahl(folge: str) -> int | None:
+    gesamt, teil = 0, 0
+    for w in re.split(r"[\s-]+", folge.lower().strip()):
+        if w in _FR_EINER:
+            teil += _FR_EINER[w]
+        elif w in ("cent", "cents"):
+            teil = (teil or 1) * 100
+        elif w == "mille":
+            gesamt += (teil or 1) * 1000
+            teil = 0
+        elif w:
+            return None
+    return gesamt + teil
+
+
+_IT_EINER = {"uno": 1, "un": 1, "due": 2, "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7, "otto": 8, "nove": 9}
+_IT_ZEHNER = {"dieci": 10, "undici": 11, "dodici": 12, "tredici": 13, "quattordici": 14, "quindici": 15, "sedici": 16,
+              "venti": 20, "vent": 20, "trenta": 30, "trent": 30, "quaranta": 40, "quarant": 40, "cinquanta": 50, "cinquant": 50,
+              "sessanta": 60, "sessant": 60}
+_IT_WORT = re.compile(r"(?<!\w)[a-z]*(?:cento|mille|mila)[a-z]*(?!\w)", re.I)
+
+
+def _it_unter1000(w: str) -> int:
+    if "cento" in w:
+        vor, nach = w.split("cento", 1)
+        return (_IT_EINER[vor] if vor else 1) * 100 + (_it_unter100(nach) if nach else 0)
+    return _it_unter100(w)
+
+
+def _it_unter100(w: str) -> int:
+    for z in sorted(_IT_ZEHNER, key=len, reverse=True):
+        if w.startswith(z):
+            rest = w[len(z):]
+            return _IT_ZEHNER[z] + (_IT_EINER[rest] if rest else 0)
+    return _IT_EINER[w]
+
+
+def _it_zahl(w: str) -> int | None:
+    w = w.lower()
+    try:
+        if w.startswith("mille"):
+            return 1000 + (_it_unter1000(w[5:]) if w[5:] else 0)
+        if "mila" in w:
+            vor, nach = w.split("mila", 1)
+            return _it_unter1000(vor) * 1000 + (_it_unter1000(nach) if nach else 0)
+        return _it_unter1000(w)
+    except (KeyError, ValueError):
+        return None
+
+
 def _zahlwoerter_zu_ziffern(text: str) -> str:
-    def ersetze(m):
+    def de(m):
         z = zahlwort(m.group(0))
         return str(z) if z is not None else m.group(0)
-    return _ZAHLWORT_KANDIDAT.sub(ersetze, text)
+
+    def fr(m):
+        # «dix pour cent» ist kein Betrag.
+        if re.search(r"\bpour\s*$", text[max(0, m.start() - 6):m.start()], re.I) and m.group(0).lower().strip() == "cent":
+            return m.group(0)
+        z = _fr_zahl(m.group(0))
+        return str(z) if z is not None else m.group(0)
+
+    def it(m):
+        if re.search(r"\bper\s*$", text[max(0, m.start() - 5):m.start()], re.I) and m.group(0).lower() == "cento":
+            return m.group(0)
+        z = _it_zahl(m.group(0))
+        return str(z) if z is not None else m.group(0)
+
+    text = _de_zusammen(text)
+    text = _ZAHLWORT_KANDIDAT.sub(de, text)
+    text = _FR_FOLGE.sub(fr, text)
+    return _IT_WORT.sub(it, text)
 
 
 def tausender(text: str) -> str:
@@ -217,23 +311,23 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
     gespraech = tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]))
     genannt = {_norm(z) for z in re.findall(r"\d[\d'’ ]*(?:[.,]\d+)?", gespraech)}
-    genannt |= {_norm(str(w)) for w in _zahlwoerter(gespraech)}
     for k, v in list(r.zahlen.items()):
         if v is not None and _norm(str(v)) not in genannt:
             r.zahlen[k] = None
-    sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl") or r.typ in ("medizin", "keine_empfehlung")
+    sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl", "ausserhalb") or r.typ in ("medizin", "keine_empfehlung")
     # Modell übersieht die Rechnung (z.B. «Errechnung über 1000» aus der Spracherkennung):
     # nur eine Zahl direkt nach Rechnung/facture/fattura übernehmen.
     if r.zahlen.get("rechnung") is None:
-        m = _RECHNUNG_ZAHL.search(tausender(text))
-        if m and _norm(m.group(1)) != _norm(str(r.zahlen.get("franchise"))):
-            r.zahlen["rechnung"] = float(_norm(m.group(1)))
-    _frueher_angerechnet(r, text, verlauf)
+        wert = rechnungsbetrag(text)
+        andere = {r.zahlen.get(k) for k in ("franchise", "franchise_bereits", "selbstbehalt_bereits")} | {700.0, 350.0}
+        if wert is not None and wert not in andere:
+            r.zahlen["rechnung"] = wert
     hat_rechnung = r.zahlen.get("rechnung") is not None
     # Kinder: ohne genannte Franchise gilt keine (KVG Art. 64 Abs. 4, Q09).
     if r.kind and hat_rechnung and r.zahlen.get("franchise") is None and not r.franchise_ausgeschoepft:
         r.zahlen["franchise"] = 0
         r.fehlt = [f for f in r.fehlt if f not in ("franchise", "franchise_bereits")]
+    _frueher_angerechnet(r, text, verlauf)
     hat_franchise = r.zahlen.get("franchise") is not None or bool(r.franchise_ausgeschoepft)
     # Rechnung mit allen nötigen Zahlen ist eine Antwort, keine Rückfrage.
     if not sonderfall and hat_rechnung and hat_franchise:
@@ -257,7 +351,26 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     return r
 
 
-_RECHNUNG_ZAHL = re.compile(r"(?:rechnung|facture|fattura)\w*\s+(?:über|von|de|di|da)?\s*(?:CHF|Fr\.?)?\s*(\d[\d'’]*)", re.I)
+_WAEHRUNG = r"(?:CHF|Fr\.|Franken|francs?|franchi|franco)"
+# Wortanfang: «Berechnung», «Kostenrechnung» treffen nicht; «Errechnung» (Whisper für «eine Rechnung») und «Arztrechnung» schon.
+_RECHNUNG_ZAHL = re.compile(
+    r"(?:\b(?:er|arzt|spital|zahnarzt|apotheken|physio|labor)?rechnung(?:en)?|\bfactures?|\bfattur[ae])\b\W{0,3}"
+    r"(?:(?:über|von|vom|de|d'|di|da|du|of)\s*)?"
+    rf"(?P<w1>{_WAEHRUNG}\s*)?"
+    r"(?P<ganz>\d{1,3}(?:[ '’.\u202f\u00a0]\d{3})+(?!\d)|\d+)(?:[.,](?P<dez>\d{1,2})(?!\d))?"
+    rf"(?:\s*(?P<w2>{_WAEHRUNG}))?",
+    re.I,
+)
+
+
+def rechnungsbetrag(text: str) -> float | None:
+    """Betrag direkt nach «Rechnung»/«facture»/«fattura», nur mit Währung davor oder dahinter.
+    «Rechnung 2024», «Rechnung von 15. März» und Telefonnummern zählen nicht (Review #21)."""
+    for m in _RECHNUNG_ZAHL.finditer(tausender(text)):
+        if m.group("w1") or m.group("w2"):
+            ganz = re.sub(r"\D", "", m.group("ganz"))
+            return float(ganz + ("." + m.group("dez") if m.group("dez") else ""))
+    return None
 
 
 def _norm(z: str) -> str:
@@ -267,22 +380,6 @@ def _norm(z: str) -> str:
     except ValueError:
         return z
     return str(int(f)) if f == int(f) else str(f)
-
-
-_ZAHLWOERTER = {
-    "hundert": 100, "zweihundert": 200, "dreihundert": 300, "vierhundert": 400,
-    "fünfhundert": 500, "sechshundert": 600, "tausend": 1000, "eintausend": 1000,
-    "tausendfünfhundert": 1500, "zweitausend": 2000, "zweitausendfünfhundert": 2500,
-    "cent": 100, "deux cents": 200, "trois cents": 300, "cinq cents": 500, "mille": 1000,
-    "deux mille": 2000, "deux mille cinq cents": 2500,
-    "cento": 100, "duecento": 200, "trecento": 300, "cinquecento": 500, "mille ": 1000,
-    "duemila": 2000, "duemilacinquecento": 2500,
-}
-
-
-def _zahlwoerter(text: str) -> list[int]:
-    t = text.lower()
-    return [w for k, w in _ZAHLWOERTER.items() if re.search(rf"(?<![a-zäöüéè]){re.escape(k.strip())}(?![a-zäöüéè])", t)]
 
 
 _RE = {
@@ -332,14 +429,14 @@ def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
     z = r.zahlen
     if (z.get("rechnung") is None or z.get("franchise") is None or r.franchise_ausgeschoepft
             or z.get("franchise_bereits") is not None or z.get("selbstbehalt_bereits") is not None
-            or not _WEITERE_RECHNUNG.search(text) or not _RECHNUNG_ZAHL.search(tausender(text))):
+            or not _WEITERE_RECHNUNG.search(text) or rechnungsbetrag(text) is None):
         return
     frueher = []
     for n in verlauf:
         if n.get("rolle") == "nutzer":
-            m = _RECHNUNG_ZAHL.search(tausender(n.get("text", "")))
-            if m:
-                frueher.append(float(_norm(m.group(1))))
+            wert = rechnungsbetrag(n.get("text", ""))
+            if wert is not None:
+                frueher.append(wert)
     if not frueher:
         return
     bisher, franchise = sum(frueher), float(z["franchise"])
@@ -350,12 +447,15 @@ def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
 
 _KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
 _MED_ENTSCHEID = re.compile(
-    r"zum arzt|zum doktor|in die praxis|tabletten|\bnehmen\b|einnehmen|dosis|dosierung|ibuprofen|paracetamol|dafalgan|reicht es|"
-    r"aller (chez|aux)|chez le médecin|médicament|comprimé|prendre|posologie|andare (dal|al)|medicin|farmac|compress|prendere|dosaggio",
+    r"zum arzt|zum doktor|in die praxis|tabletten|(?<!anspruch )\bnehmen\b|einnehmen|dosis|dosierung|ibuprofen|paracetamol|dafalgan|reicht es|"
+    r"was soll ich (jetzt |nun )?tun|was (kann|muss) ich (jetzt |nun )?tun|was tun\b|"
+    r"aller (chez|aux)|chez le médecin|médicament|comprimé|\bprendre\b(?! en charge)|posologie|que (dois-je |faut-il )?faire\b|"
+    r"andare (dal|al)|medicin|farmac|compress|\bprendere\b(?! in carico)|dosaggio|cosa (devo|posso) fare|che faccio",
     re.I,
 )
 _AUSSERHALB = re.compile(
-    r"\bmahnung|\bbetreib|\brappel de paiement|\bsommation|\bpoursuite|\bsollecit|\besecuzione|"
+    r"\bmahnung|\bbetreibung|\bbetrieben (werde|wird|werden)|\brappel de paiement|\bsommation|"
+    r"\bpoursuites?\s+(pour dettes|judiciaires?)|office des poursuites|\bsollecit|esecuzione forzata|ufficio (di )?esecuzion|precetto esecutivo|"
     # Themen, die der Korpus nicht abdeckt (F24, F25): sonst antwortet das Modell aus Allgemeinwissen.
     r"prämienverbilligung|prämienermässigung|zusatzversicherung|\bausland|"
     r"subside|réduction (individuelle )?des primes|assurance complémentaire|à l'étranger|"
@@ -394,7 +494,9 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
         zahlen["rechnung"] = max(rest)
     ausg = True if re.search(r"(franchise|franchigia).{0,40}(erreicht|aufgebraucht|ausgeschöpft|atteinte|raggiunta)", text, re.I) else None
 
-    if _RE["medizin"].search(text):
+    if _AUSSERHALB.search(text):
+        typ, absicht = "uebergabe", "ausserhalb"
+    elif _RE["medizin"].search(text):
         typ, absicht = "medizin", "medizinisch"
     elif _RE["empfehlung"].search(text):
         typ, absicht = "keine_empfehlung", "franchise_wahl"
