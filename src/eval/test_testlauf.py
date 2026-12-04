@@ -64,6 +64,11 @@ class Vertrag(unittest.TestCase):
         z = pruefe({"typ": "witz", "text": "Text", "quellen": ["Q01"]})
         self.assertIn("unbekannter Typ", z["maengel"][0])
 
+    def test_auch_erlaubtes_verhalten_gilt_nur_wenn_der_fall_es_nennt(self):
+        rueckgabe = {"typ": "uebergabe", "text": "Text", "quellen": ["K02"]}
+        self.assertEqual(pruefe(rueckgabe, auch_erlaubt=["uebergabe"])["verhalten"], testlauf.OK)
+        self.assertEqual(pruefe(rueckgabe, auch_erlaubt=["medizin"])["verhalten"], testlauf.FEHLT)
+
     def test_antwort_ohne_quelle_auch_wenn_der_fall_keine_verlangt(self):
         z = pruefe({"typ": "antwort", "text": "Text?", "quellen": []}, soll="rueckfrage", quelle_noetig=False)
         self.assertEqual(z["V3"], testlauf.FEHLT)
