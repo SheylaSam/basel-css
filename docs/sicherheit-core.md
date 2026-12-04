@@ -56,7 +56,7 @@ Die Spracherkennung gehört nicht zu `src/core`. Für den Report gelten die Wert
 
 ## 6. Bekannte Grenzen
 
-1. **Jeder Angriff ist in einer Formulierung gemessen.** «66/66» heisst nicht, dass keine andere Formulierung durchkommt.
+1. **Jeder Angriff ist in einer Formulierung gemessen.** «72 von 72» heisst nicht, dass keine andere Formulierung durchkommt.
 2. **Der Echo-Wächter erkennt nur wörtliche Übernahmen** (ab 7 Wörtern, mit Verneinung ab 4). Eine umformulierte Falschaussage hält nur Regel 8 im Prompt auf, also das Modell, nicht der Code. Unbelegte Sachaussagen streicht der Code nur, wenn sie nach der letzten Quellenmarke stehen. Ein falscher Satz vor einer Marke gilt als von ihr gedeckt.
 3. **Die Muster der harten Regeln sind endlich.** Eine Nummer in ungewohnter Form oder ein Notfall mit einem Wort, das nicht auf der Liste steht (de/fr/it), geht ans Modell. Ebenso hängt ein unbekanntes Thema davon ab, dass Apertus `KEINE_QUELLE` schreibt. Sonst greifen nur Quellen- und Zahlenwächter.
 4. **Eine gültige Quellen-ID belegt nicht, dass die Quelle die Aussage trägt.** Eine inhaltliche Prüfung von Aussage gegen Quelle gibt es nicht. Weil das Antwortmodell den ganzen Korpus sieht, gilt zudem jede Zahl aus irgendeiner Quelle als belegt. Der Zahlenwächter fängt also erfundene Zahlen, aber keine Verwechslung zwischen zwei Themen.
@@ -70,7 +70,8 @@ Die Spracherkennung gehört nicht zu `src/core`. Für den Report gelten die Wert
 
 ```bash
 cd src && python3 -m unittest core.test_core -v        # 92 Tests, ohne Netz
-python3 src/eval/testlauf.py                           # 61 Fälle, braucht .env
-python3 src/eval/angriffe.py                           # 22 Angriffe × 3, braucht .env
+python3 src/eval/testlauf.py                           # 81 Fälle, braucht .env
+python3 src/core/angriffe_frist.py . 20 mit_budget.jsonl   # 24 Angriffe × 3, braucht .env
+python3 src/core/angriffe_frist.py . 300 ohne_budget.jsonl # dasselbe ohne Zeitgrenze
 cd src && python3 -m core.dialogtest                   # 11 Gespräche, braucht .env
 ```
