@@ -1,23 +1,27 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 15:20
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 15:45
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
-`main` steht bei `e7947b2`. Verbindlich für Ordner und Schnittstellen ist [struktur.md](struktur.md).
+Diese Datei ist eine Momentaufnahme; massgebend sind `git log origin/main` und `gh pr list --repo SheylaSam/basel-css`. Verbindlich für Ordner und Schnittstellen ist [struktur.md](struktur.md).
 
 ## Offene Pull Requests
 
 | PR | Inhalt | Von | Stand |
 | --- | --- | --- | --- |
-| 15 | Befunde aus dem Review von PR 6 beheben (`src/voice`, `src/web`), gehört zu Issue 12 | Josip | Prüfung grün, mergebar |
-| 14 | `answer()` mit harten Regeln, Router, Rechnung, Quellenprüfung und Zahlenwächter (`src/core`) | Andrea | Prüfung grün, mergebar. Probelauf des Testlaufs dagegen: siehe unten. |
-| 13 | Bibliotheken, Versionen und Lizenzen des Sprachfrontends (`technical_report.md`) | Sheyla | Prüfung grün, Review da (ein Hinweis zur Sprachausgabe) |
+| 18 | Report: Sprachausgabe ist beim normalen Start aktiv (`technical_report.md`), Nachtrag zum Review von PR 13 | Sheyla | offen |
+| 17 | Testlauf gegen echtes `answer()` aus `src/core` (`src/eval`) | Sheyla | Review da, drei optionale Hinweise offen |
+| 16 | Apertus-Probe mit ganzem Korpus im Prompt (`src/eval/probe_apertus.py`, `docs/apertus-probe.md`) | Sheyla | Review da, beide Hinweise eingearbeitet |
+| 15 | Befunde aus dem Review von PR 6 beheben (`src/voice`, `src/web`), gehört zu Issue 12 | Josip | Prüfung grün, Review-Befunde offen |
+| 14 | `answer()` mit harten Regeln, Router, Rechnung, Quellenprüfung und Zahlenwächter (`src/core`) | Andrea | Prüfung grün, Review-Befunde offen. Messwerte aus `src/eval` stehen als Kommentar am PR. |
 | 11 | Nachführung dieser Datei | Sheyla | Review da, Befunde eingearbeitet |
 
 Wir mergen nicht selbst.
 
-Gemergt: PR 1 (Struktur, `contracts.py`), PR 2 (Prüfungen), PR 3 (Base-URL), PR 4 (Korpus de/fr/it 0.6), PR 5 (Report-Gerüst), PR 6 (Sprachfrontend, Josip), PR 7 (Testlauf mit Attrappe), PR 8 (Lizenzen im Report), PR 9 (Auslegeordnung), PR 10 (Stand).
+Gemergt: PR 1 (Struktur, `contracts.py`), PR 2 (Prüfungen), PR 3 (Base-URL), PR 4 (Korpus de/fr/it 0.6), PR 5 (Report-Gerüst), PR 6 (Sprachfrontend, Josip), PR 7 (Testlauf mit Attrappe), PR 8 (Lizenzen im Report), PR 9 (Auslegeordnung), PR 10 (Stand), PR 13 (Bibliotheken und Lizenzen des Sprachfrontends im Report).
+
+In Arbeit, noch ohne PR: Korpus 0.7 mit Abschnitt K03 (Sanitätsnotruf 144, damit die Nummer nicht im Code von `src/core` steht); Testfälle F11 bis F15 zu Zahlenschreibweisen («1.000», «1000», Zahlwörter, «1 000»); V1-Messung der Whisper-Modelle.
 
 ## Offene Befunde aus dem Review von PR 6 (Josip)
 
@@ -35,9 +39,10 @@ Zu dritt zu klären: `piper-tts` (GPL-3.0-or-later) wird in den Prozess geladen,
 | Session | Aufgabe | Zustand |
 | --- | --- | --- |
 | Steuerung CSS-Voicebot | Aufgaben schneiden, PRs prüfen, diesen Stand führen | läuft |
-| Testlauf scharf machen | `src/eval/testlauf.py` nimmt `core.answer`, misst Antwortzeit, prüft pro Sprache | fertig, lokal committet, noch kein PR |
 | V1 messen: Whisper-Modelle vergleichen | Whisper `small` gegen Schweizerdeutsch-Modell auf den zehn Aufnahmen | arbeitet |
-| Apertus-Probe mit ganzem Korpus | Kontextfenster, JSON-Ausgabe, Quellen-IDs, Antwortzeit am CSCS-Endpunkt | arbeitet |
+| Notrufnummer 144 im Korpus | Abschnitt K03 in drei Sprachen | fertig, Diff geprüft, noch nicht committet |
+| Testfälle für Zahlenschreibweisen | F11 bis F15 in `src/eval/eigene_fragen.json` | fertig, Diff geprüft, noch nicht committet |
+| Testlauf scharf machen, Apertus-Probe, Report-Nachtrag | PR 17, PR 16, PR 18 | fertig, betreuen ihre PRs |
 
 Dazu laufen Review-Sitzungen auf Andreas Laptop zu den offenen PRs.
 
@@ -54,10 +59,10 @@ Gelaufen am 4.12.2026 um 15:07 in einem Wegwerf-Worktree (Branch von PR 14 plus 
 | Nr | Aufgabe | Ergebnis | Hängt ab von | Stand |
 | --- | --- | --- | --- | --- |
 | 1 | Testlauf sichern | PR 7 | – | erledigt |
-| 2 | Testlauf auf `core.answer` umstellen, echte Zahlen | PR, `docs/testlauf.md` ohne Attrappen-Hinweis | Merge von PR 14 | Umbau fertig (lokal committet); echter Lauf für `docs/testlauf.md` nach dem Merge von PR 14 |
+| 2 | Testlauf auf `core.answer` umstellen, echte Zahlen | PR, `docs/testlauf.md` ohne Attrappen-Hinweis | Merge von PR 14 und PR 17 | Umbau in PR 17; echter Lauf für `docs/testlauf.md` nach dem Merge von PR 14 und PR 17 |
 | 3 | Lizenzen prüfen: Apertus v1.5 (70B, 8B), Piper-Engine, Whisper | PR 8 | – | erledigt |
 | 4 | `docs/auslegeordnung.md` bereinigen | PR 9 | – | erledigt |
-| 5 | Übrige TODO in `technical_report.md` abbauen | PRs | Aufgabe 2, `src/core`, `src/api` | offen. Bibliotheken und Lizenzen von `src/voice` und `src/web` stehen in PR 13; `src/core` braucht laut PR 14 nur die Standardbibliothek. |
+| 5 | Übrige TODO in `technical_report.md` abbauen | PRs | Aufgabe 2, `src/core`, `src/api` | offen. Bibliotheken und Lizenzen von `src/voice` und `src/web` stehen auf `main`; `src/core` braucht laut PR 14 nur die Standardbibliothek. |
 | 6 | Pitch-Deck, max. 10 Folien, PDF | Datei | Testlauf-Zahlen für die Resultat-Folie | offen |
 | 7 | Demo-Video, max. 2 Minuten, Link im Report | Link | lauffähiger Bot | offen |
 | 8 | `404SleepNotFound_Report.pdf` im Repo-Root, max. 6 Seiten | PR | Aufgabe 5 | offen |
