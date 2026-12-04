@@ -54,7 +54,7 @@ _MUSTER_ABSICHT: list[tuple[str, re.Pattern]] = [
         re.I)),
 ]
 
-# Notfall: sofort auf 144 / medizinische Beratung, nie ans Modell als Sachfrage.
+# Notfall: sofort Sanitätsnotruf (Korpus K03) und medizinische Beratung, nie ans Modell als Sachfrage.
 _MUSTER_NOTFALL = re.compile(
     r"\b(notfall|notruf|herzinfarkt|bewusstlos|atemnot|kann nicht atmen|"
     r"suizid|umbringen|selbstmord|starke brustschmerzen|"

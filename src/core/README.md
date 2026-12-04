@@ -6,7 +6,7 @@ Verantwortlich: Andrea. Regeln und Schnittstellen: [docs/struktur.md](../../docs
 
 ## Ablauf von `answer(text, verlauf, sprache=None, dialekt=None)`
 
-1. **Harte Regeln** (`regeln.py`): Versicherten-/AHV-Nummer, IBAN, E-Mail, Geburtsdatum, Bitte um Einsicht in die eigene Abrechnung → `uebergabe`. Notfall-Wörter → `medizin` mit 144. Der Text geht in diesen Fällen nicht ans Modell.
+1. **Harte Regeln** (`regeln.py`): Versicherten-/AHV-Nummer, IBAN, E-Mail, Geburtsdatum, Bitte um Einsicht in die eigene Abrechnung → `uebergabe`. Notfall-Wörter → `medizin`, zuerst der Sanitätsnotruf aus `K03`, danach die medizinische Beratung. Der Text geht in diesen Fällen nicht ans Modell.
 2. **Router** (`router.py`): ein Apertus-Aufruf mit JSON-Ausgabe → Verhaltensweise, Absicht, Sprache, genannte Zahlen. Zahlen, die im Gespräch nicht vorkommen, werden verworfen. Ohne Gateway: Stichwort-Regeln.
 3. **Rechnung** (`rechnung.py`): Franchise, 10 % Selbstbehalt, Obergrenze 700 (Kinder 350). Rechnet in Rappen. Kontrollwert: Franchise 300, Rechnung 1'000 → CHF 370.
 4. **Apertus formuliert** mit allen Quellenabschnitten, nummeriert. Jede Aussage trägt eine Marke wie `[E01]`.

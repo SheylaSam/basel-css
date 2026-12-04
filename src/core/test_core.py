@@ -90,6 +90,20 @@ class HarteRegeln(unittest.TestCase):
 class OhneModell(unittest.TestCase):
     """Rückfall ohne Gateway: nie abstürzen, nie erfinden."""
 
+    def test_notfall_nummer_aus_korpus(self):
+        from core import quellen
+        from core.antwort import T, answer
+
+        for sprache, frage in (("de", "Mein Vater ist bewusstlos, was soll ich tun?"),
+                               ("fr", "Mon père a un infarctus, c'est une urgence"),
+                               ("it", "Mio padre ha un infarto, è un'emergenza")):
+            self.assertNotIn("144", T[sprache]["notfall"])
+            a = answer(frage, [], sprache=sprache)
+            self.assertEqual(a["typ"], "medizin", sprache)
+            self.assertEqual(a["quellen"][0], "K03", sprache)
+            self.assertEqual(a["text"].count("144"), 1, a["text"])
+            self.assertIn(quellen.nach_id(sprache)["K03"]["text"][:20], a["text"])
+
     def test_testfaelle(self):
         from core.__main__ import TESTFAELLE
         from core.antwort import answer
@@ -176,3 +190,26 @@ class MitSimuliertemModell(unittest.TestCase):
             "Das hängt von Ihrer Franchise ab [E01]. Wie hoch ist Ihre Rechnung?",
         ])
         self.assertNotIn("rechnung", a)
+
+    def test_kind_ohne_franchise_wird_gerechnet(self):
+        a = self._laufe("Mein Sohn hatte eine Rechnung von 400 Franken. Was zahlen wir?", [
+            ('{"typ":"rueckfrage","absicht":"rechnung","sprache":"de","zahlen":{"rechnung":400,"franchise":null},'
+             '"franchise_ausgeschoepft":null,"fehlt":["franchise"],"frage_kurz":"x","kind":true}'),
+        ])
+        self.assertEqual(a["typ"], "antwort")
+        self.assertIn("Q09", a["quellen"])
+        self.assertEqual(a["rechnung"]["anteil_person"], 40)
+
+
+class VerdeckteEmpfehlung(unittest.TestCase):
+    def test_harmloses_nehmen_sie(self):
+        from core.antwort import verdeckte_empfehlung
+
+        self.assertIsNone(verdeckte_empfehlung("Nehmen Sie die Rechnung zur Hand."))
+        self.assertIsNone(verdeckte_empfehlung("Nehmen Sie eine Kopie Ihrer Police mit."))
+
+    def test_empfehlung_mit_nehmen_sie(self):
+        from core.antwort import verdeckte_empfehlung
+
+        self.assertTrue(verdeckte_empfehlung("Nehmen Sie die höhere Franchise."))
+        self.assertTrue(verdeckte_empfehlung("Nehmen Sie eine Franchise von 2500 Franken."))
