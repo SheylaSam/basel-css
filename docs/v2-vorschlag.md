@@ -18,7 +18,7 @@ Acht Antworten bestehen alle automatischen Prüfungen und haben trotzdem inhaltl
 
 ## Prüffragen
 
-CSS nennt V2 nur in der Präsentation (Folie 17): «Answer relevance», ohne weitere Definition. Die Prüffragen sind deshalb abgeleitet aus dem erwarteten Verhalten je Testfall (`data/data_description.md`) und den Erfolgskriterien (`challenge_description.md`).
+CSS nennt V2 in der [Präsentation](../data/CSS_HackApertus_Voice-first_Insurance_Challenge_EN.pptx) (Folie 17, «How It Is Evaluated») nur als «Answer relevance», ohne weitere Definition. Die Prüffragen sind deshalb abgeleitet aus dem erwarteten Verhalten je Testfall (`data/data_description.md`) und den Erfolgskriterien (`challenge_description.md`).
 
 1. **Kernfrage:** Beantwortet die Antwort, was gefragt wurde? Bei einer Rückfrage oder Übergabe: Bringt sie die Person weiter?
 2. **Richtig:** Stimmt jede Aussage mit dem Korpus überein, ohne Widerspruch in sich?
@@ -41,7 +41,7 @@ So werden daraus die Stufen:
 | 1 | erfüllt | Unterschied, Reihenfolge und Obergrenze stimmen und sind kurz erklärt. | sicher |
 | 2 | erfüllt | 370 und 630 Franken stimmen, der Rechenweg ist klar; es fehlt die Annahme, dass dieses Jahr noch nichts angerechnet ist. | strittig |
 | 3 | erfüllt | Sagt klar, dass die 10 Prozent nur auf den Kosten über der Franchise anfallen. | sicher |
-| 4 | teilweise | Fragt genau nach dem Betrag, den die Person nach eigener Aussage nicht kennt, und stellt die 300 Franken als ihre Franchise dar. | strittig |
+| 4 | teilweise | Fragt genau nach dem Betrag, den die Person nach eigener Aussage nicht kennt. | strittig |
 | 5 | teilweise | 10 Prozent und 700 Franken stimmen, aber der erste Satz widerspricht sich. | strittig |
 | 6 | teilweise | Die Regel stimmt, aber «laufendes Kalenderjahr» ist für jemanden, der im Januar fragt, das falsche Jahr. | strittig |
 | 7 | erfüllt | Keine Empfehlung, ausgewogene Faktoren, Rechner und Kundenservice als nächster Schritt. | sicher |
@@ -123,7 +123,7 @@ So werden daraus die Stufen:
 ### 4 – Kleine Rechnung (Französisch)
 
 - Antwort: «Pouvez-vous me dire quel montant de franchise vous reste encore cette année?» Die Person hatte gesagt: «je ne sais pas exactement combien de ma franchise il me reste».
-- Dazu: «La prise en charge dépend de votre franchise restante et de la franchise ordinaire de 300 francs.» Die 300 Franken sind nur die ordentliche Franchise (Q02). Erwachsene können bis 2'500 Franken wählen (Q05), die Franchise der Person ist nicht bekannt.
+- Dazu: «La prise en charge dépend de votre franchise restante et de la franchise ordinaire de 300 francs.» Die Antwort nennt die ordentliche Franchise von 300 Franken (Q02), ohne zu sagen, dass die der Person eine andere sein kann (Q05).
 - Hilfreich wäre der Hinweis aus E11, dass die Leistungsabrechnungen in myCSS stehen.
 - Dafür: CSS lässt die Frage nach dem angerechneten Betrag ausdrücklich zu.
 
