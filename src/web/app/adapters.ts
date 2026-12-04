@@ -53,7 +53,12 @@ function validateEvent(event: Record<string, unknown>): VoiceEvent {
               (entry.detail === undefined || strings(entry.detail))
             );
           }));
-      if (validList(event.sources) && validList(event.contacts))
+      if (
+        validList(event.sources) &&
+        validList(event.contacts) &&
+        (event.dialectText === undefined || strings(event.dialectText)) &&
+        (event.dialect === undefined || strings(event.dialect))
+      )
         return event as VoiceEvent;
       break;
     }
@@ -98,7 +103,7 @@ export class MockAdapter extends Events implements VoiceAdapter {
       capabilities: { mock: true, asr: false, tts: true, streaming: false },
     });
   }
-  startListening(_mimeType: string, speak: boolean) {
+  startListening(_mimeType: string, speak: boolean, _dialect?: string) {
     this.bytes = 0;
     this.speak = speak;
   }
@@ -112,7 +117,7 @@ export class MockAdapter extends Events implements VoiceAdapter {
       void this.respond(generation);
     }, 450);
   }
-  sendText(text: string) {
+  sendText(text: string, _dialect?: string) {
     const generation = ++this.generation;
     clearTimeout(this.timer);
     this.emit({ type: "assistant.status", status: "thinking" });
@@ -287,10 +292,16 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       throw new Error("Die Verbindung zum Sprachserver ist nicht bereit.");
     this.socket.send(JSON.stringify(value));
   }
-  startListening(mimeType: string, speak: boolean) {
+  startListening(mimeType: string, speak: boolean, dialect?: string) {
     this.turn++;
     this.pending = Promise.resolve();
-    this.send({ type: "audio.start", turn: this.turn, mimeType, speak });
+    this.send({
+      type: "audio.start",
+      turn: this.turn,
+      mimeType,
+      speak,
+      ...(dialect ? { dialect } : {}),
+    });
   }
   async sendAudioChunk(chunk: Blob) {
     const turn = this.turn;
@@ -331,11 +342,16 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
         this.emit({ type: "conversation.error", message: error.message }),
       );
   }
-  sendText(text: string) {
+  sendText(text: string, dialect?: string) {
     clearTimeout(this.turnTimer);
     this.turn++;
     this.pending = Promise.resolve();
-    this.send({ type: "text.query", turn: this.turn, text });
+    this.send({
+      type: "text.query",
+      turn: this.turn,
+      text,
+      ...(dialect ? { dialect } : {}),
+    });
     this.turnTimer = setTimeout(
       () =>
         this.emit({
