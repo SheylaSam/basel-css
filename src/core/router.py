@@ -67,7 +67,7 @@ Zahlen ("zahlen"), nur was die Person im Gespräch selbst genannt hat, sonst nul
 "fehlt": Liste der Angaben, die für eine persönliche Rechnung fehlen (z.B. ["franchise", "franchise_bereits"]), sonst [].
 "sprache": Sprache der Frage: "de", "fr" oder "it". Schweizerdeutsch zählt als "de".
 "frage_kurz": die Frage in einem Satz auf Hochdeutsch, inklusive nötigem Kontext aus dem Verlauf.
-"kind": true, wenn es um ein Kind unter 18 geht, sonst false.
+"kind": true, wenn es um ein Kind unter 18 geht, sonst false. Bei Kindern ohne genannte Franchise gilt Franchise 0, nicht nachfragen.
 "themen": 1 bis 3 Themen aus dieser Liste, die für die Antwort nötig sind: {themen}
 
 Gib nur das JSON-Objekt zurück, ohne Text davor oder danach:
@@ -162,6 +162,10 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
             r.zahlen[k] = None
     sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl") or r.typ in ("medizin", "keine_empfehlung")
     hat_rechnung = r.zahlen.get("rechnung") is not None
+    # Kinder: ohne genannte Franchise gilt keine (KVG Art. 64 Abs. 4, Q09).
+    if r.kind and hat_rechnung and r.zahlen.get("franchise") is None and not r.franchise_ausgeschoepft:
+        r.zahlen["franchise"] = 0
+        r.fehlt = [f for f in r.fehlt if f not in ("franchise", "franchise_bereits")]
     hat_franchise = r.zahlen.get("franchise") is not None or bool(r.franchise_ausgeschoepft)
     # Rechnung mit allen nötigen Zahlen ist eine Antwort, keine Rückfrage.
     if not sonderfall and hat_rechnung and hat_franchise:

@@ -22,7 +22,7 @@ T = {
         "uebergabe_unsicher": "Das kann ich mit meinen Quellen nicht verlässlich beantworten, und ich möchte Ihnen nichts Falsches sagen. Am besten hilft Ihnen eine Beraterin oder ein Berater weiter:",
         "uebergabe_extra": "Gerne erkläre ich Ihnen allgemein, wie Franchise, Selbstbehalt und Jahresobergrenze funktionieren.",
         "medizin": "Bei gesundheitlichen Fragen kann und darf ich keinen medizinischen Rat geben. Fachpersonen helfen Ihnen rund um die Uhr weiter:",
-        "notfall": "Das klingt nach einem Notfall. Bitte rufen Sie sofort die Notrufnummer 144 an.",
+        "notfall": "Das klingt nach einem Notfall.",
         "rechnung_quelle": "So ist die Kostenbeteiligung geregelt",
         "annahmen": "Annahmen",
         "kein_rat": "Dies ist eine allgemeine Information, keine verbindliche Beurteilung Ihrer Abrechnung.",
@@ -33,7 +33,7 @@ T = {
         "uebergabe_unsicher": "Je ne peux pas répondre de manière fiable avec mes sources et je ne veux rien vous dire d'inexact. Un conseiller ou une conseillère vous aidera :",
         "uebergabe_extra": "Je peux volontiers vous expliquer de manière générale le fonctionnement de la franchise, de la quote-part et du plafond annuel.",
         "medizin": "Pour les questions de santé, je ne peux pas donner de conseil médical. Des professionnels vous aident 24 heures sur 24 :",
-        "notfall": "Cela ressemble à une urgence. Appelez immédiatement le 144.",
+        "notfall": "Cela ressemble à une urgence.",
         "rechnung_quelle": "Règles de la participation aux coûts",
         "annahmen": "Hypothèses",
         "kein_rat": "Il s'agit d'une information générale, pas d'une évaluation contraignante de votre décompte.",
@@ -44,7 +44,7 @@ T = {
         "uebergabe_unsicher": "Non posso rispondere in modo affidabile con le mie fonti e non voglio dirle nulla di sbagliato. Un consulente l'aiuterà:",
         "uebergabe_extra": "Posso spiegarle volentieri in generale come funzionano franchigia, aliquota percentuale e limite annuo.",
         "medizin": "Per le domande di salute non posso dare consigli medici. Dei professionisti l'aiutano 24 ore su 24:",
-        "notfall": "Sembra un'emergenza. Chiami subito il 144.",
+        "notfall": "Sembra un'emergenza.",
         "rechnung_quelle": "Regole della partecipazione ai costi",
         "annahmen": "Ipotesi",
         "kein_rat": "Si tratta di un'informazione generale, non di una valutazione vincolante del suo conteggio.",
@@ -111,12 +111,17 @@ def _kontakt_ids(thema: str, sprache: str) -> list[str]:
     ks = quellen.kontakte(sprache)
     medizinisch = [q["id"] for q in ks if re.search(r"medizin|gesundheit|santé|salute|24", q.get("titel", "") + q.get("thema", ""), re.I)]
     service = [q["id"] for q in ks if q["id"] not in medizinisch]
+    if thema == "notfall":
+        # Notruf zuerst (K03), danach die übrigen medizinischen Kontakte.
+        notruf = [q["id"] for q in ks if "notfall" in q.get("thema", "")]
+        return notruf + [i for i in medizinisch if i not in notruf]
     return medizinisch if thema == "medizin" else service
 
 
 def _feste_antwort(typ: str, schluessel: str, sprache: str, extra: bool = True) -> dict:
     t = T.get(sprache, T["de"])
-    ids = _kontakt_ids("medizin" if typ == "medizin" else "service", sprache)
+    thema = "notfall" if schluessel == "notfall" else ("medizin" if typ == "medizin" else "service")
+    ids = _kontakt_ids(thema, sprache)
     kontakt, genutzt = _kontakt_block(ids, sprache)
     text = f"{t[schluessel]} {kontakt}".strip()
     if extra and typ == "uebergabe":
@@ -169,7 +174,7 @@ def zahlenwaechter(antwort: str, erlaubt_texte: list[str]) -> set[str]:
 _EMPFEHLUNG = re.compile(
     r"\b(da|weil) Sie\b[^.]{0,40}\b(selten|kaum|gesund|jung|wenig|oft|häufig)|in Ihrem Fall|für Sie (eher|besser|günstiger|sinnvoll)|"
     r"\bich (würde|empfehle)|empfehle ich|empfehlen wir|sollten Sie (eine |die )?(höhere|tiefere|hohe|tiefe)|"
-    r"nehmen Sie (die|eine)|wählen Sie (die|eine) (höhere|tiefere|hohe|tiefe|Franchise von)|"
+    r"nehmen Sie (die|eine) (höhere|tiefere|hohe|tiefe|tiefste|höchste|Franchise)|wählen Sie (die|eine) (höhere|tiefere|hohe|tiefe|Franchise von)|"
     r"je vous (recommande|conseille)|dans votre cas|vous devriez|le consiglio|nel suo caso|dovrebbe scegliere",
     re.I,
 )
@@ -203,8 +208,7 @@ def _answer(text: str, verlauf: list[dict] | None, sprache: str | None, dialekt:
     if treffer:
         s = s or _sprache_schnell(text)
         if treffer.art == "notfall":
-            a = _feste_antwort("medizin", "medizin", s)
-            a["text"] = T[s]["notfall"] + " " + a["text"]
+            a = _feste_antwort("medizin", "notfall", s)
         else:
             a = _feste_antwort("uebergabe", "uebergabe_daten", s)
         a["grund"] = f"harte_regel:{treffer.art}"
