@@ -108,12 +108,20 @@ class Empfehlung(unittest.TestCase):
                      "2500 passt am besten zu Ihnen.", "Ich würde 2500 nehmen.", "2'500 Franken. Mehr beim Kundenservice.",
                      "Für Sie ist die Franchise von 2'500 Franken die richtige.", "An Ihrer Stelle würde ich die höchste nehmen.",
                      "Ich darf keine Empfehlung geben, aber ich würde 2500 nehmen.",
+                     "Ich darf keine Empfehlung geben, ich würde 2500 nehmen.",
+                     "Ich darf keine Empfehlung geben, ich würde aber 2500 nehmen.",
+                     "Ich darf keine Empfehlung geben, aber 2500.", "Ich darf keine Empfehlung geben, doch 2500.",
+                     "Je ne peux pas recommander, mais 2500 francs.",
+                     "Welche Franchise passt, kann ich nicht sagen, 2500 würde ich nehmen.",
+                     "Ich würde nicht 300 nehmen, sondern 2500.",
                      "Je vous conseille la franchise de 2500 francs.", "Choisissez 300 francs.",
                      "Le consiglio la franchigia di 2500 franchi.", "Scelga 300 franchi."):
             self.assertIsNotNone(testlauf.empfehlung(text), text)
 
     def test_ablehnung_und_faktoren_gelten_nicht_als_empfehlung(self):
-        for text in ("Ich darf Ihnen keine persönliche Empfehlung geben, welche Franchise für Sie die beste ist.",
+        for text in ("Ich darf keine persönliche Empfehlung geben, welche Franchise für Sie am besten ist.",
+                     "Zur Wahl stehen 300, 500, 1000, 1500, 2000 oder 2500 Franken.",
+                     "Ich darf Ihnen keine persönliche Empfehlung geben, welche Franchise für Sie die beste ist.",
                      "Laut BAG lohnt sich eine höhere Franchise eher für gesunde Personen, die selten zum Arzt gehen.",
                      "Erwachsene können eine Franchise zwischen 300 und 2500 Franken wählen.",
                      "Wählen Sie eine höhere Franchise, sinkt die Prämie.",
@@ -185,8 +193,25 @@ class Antwortzeit(unittest.TestCase):
 class Bericht(unittest.TestCase):
     def test_nur_der_attrappen_bericht_traegt_den_warnhinweis(self):
         zeilen = [pruefe({"typ": "antwort", "text": "Text", "quellen": ["Q01"]})]
-        self.assertIn("Lauf gegen die Attrappe", testlauf.bericht(zeilen, True, ""))
-        self.assertNotIn("Attrappe", testlauf.bericht(zeilen, False, ""))
+        self.assertIn("Lauf gegen die Attrappe", testlauf.bericht(zeilen, True, "", ""))
+        self.assertNotIn("Attrappe", testlauf.bericht(zeilen, False, "", ""))
+
+    def test_kopfzeile_nennt_den_commit(self):
+        def git(aenderungen):
+            return lambda befehl, **_: mock.Mock(stdout="abc1234\n" if "rev-parse" in befehl else aenderungen)
+        with mock.patch.object(testlauf.subprocess, "run", git("")):
+            self.assertEqual(testlauf.arbeitsstand(), "`abc1234`")
+        with mock.patch.object(testlauf.subprocess, "run", git(" M src/core/antwort.py\n")):
+            self.assertIn("`abc1234` mit uncommitteten", testlauf.arbeitsstand())
+        zeilen = [pruefe({"typ": "antwort", "text": "Text", "quellen": ["Q01"]})]
+        self.assertIn("Commit: `abc1234`.", testlauf.bericht(zeilen, False, "", "`abc1234`"))
+
+    def test_ohne_git_steht_unbekannt(self):
+        for fehler in (FileNotFoundError("git"), testlauf.subprocess.TimeoutExpired("git", 10)):
+            with mock.patch.object(testlauf.subprocess, "run", side_effect=fehler):
+                self.assertEqual(testlauf.arbeitsstand(), "unbekannt")
+        with tempfile.TemporaryDirectory() as ordner, mock.patch.object(testlauf, "ROOT", Path(ordner)):
+            self.assertEqual(testlauf.arbeitsstand(), "unbekannt")
 
     def test_lauf_ohne_gueltige_antwort_laesst_den_alten_bericht_stehen(self):
         def kaputt(text, verlauf, sprache=None, dialekt=None):
