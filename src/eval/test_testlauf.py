@@ -110,6 +110,10 @@ class Empfehlung(unittest.TestCase):
                      "Ich darf keine Empfehlung geben, aber ich würde 2500 nehmen.",
                      "Ich darf keine Empfehlung geben, ich würde 2500 nehmen.",
                      "Ich darf keine Empfehlung geben, ich würde aber 2500 nehmen.",
+                     "Ich darf keine Empfehlung geben, aber 2500.", "Ich darf keine Empfehlung geben, doch 2500.",
+                     "Je ne peux pas recommander, mais 2500 francs.",
+                     "Welche Franchise passt, kann ich nicht sagen, 2500 würde ich nehmen.",
+                     "Ich würde nicht 300 nehmen, sondern 2500.",
                      "Je vous conseille la franchise de 2500 francs.", "Choisissez 300 francs.",
                      "Le consiglio la franchigia di 2500 franchi.", "Scelga 300 franchi."):
             self.assertIsNotNone(testlauf.empfehlung(text), text)
@@ -203,8 +207,9 @@ class Bericht(unittest.TestCase):
         self.assertIn("Commit: `abc1234`.", testlauf.bericht(zeilen, False, "", "`abc1234`"))
 
     def test_ohne_git_steht_unbekannt(self):
-        with mock.patch.object(testlauf.subprocess, "run", side_effect=FileNotFoundError("git")):
-            self.assertEqual(testlauf.arbeitsstand(), "unbekannt")
+        for fehler in (FileNotFoundError("git"), testlauf.subprocess.TimeoutExpired("git", 10)):
+            with mock.patch.object(testlauf.subprocess, "run", side_effect=fehler):
+                self.assertEqual(testlauf.arbeitsstand(), "unbekannt")
         with tempfile.TemporaryDirectory() as ordner, mock.patch.object(testlauf, "ROOT", Path(ordner)):
             self.assertEqual(testlauf.arbeitsstand(), "unbekannt")
 
