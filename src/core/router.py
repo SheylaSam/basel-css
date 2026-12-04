@@ -317,6 +317,17 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl", "ausserhalb") or r.typ in ("medizin", "keine_empfehlung")
     # Modell übersieht die Rechnung (z.B. «Errechnung über 1000» aus der Spracherkennung):
     # nur eine Zahl direkt nach Rechnung/facture/fattura übernehmen.
+    # Router setzt eine einmal genannte Zahl als Rechnung und Franchise (D3: «Und wenn meine Franchise 2500 wäre?»).
+    z = r.zahlen
+    if (z.get("rechnung") is not None and z.get("rechnung") == z.get("franchise")
+            and len([x for x in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", tausender(text)) if _norm(x) == _norm(str(z["rechnung"]))]) < 2):
+        z["rechnung"] = None
+    # Folgefrage mit anderer Franchise zur selben Rechnung: Rechnung aus dem Verlauf, gerechnet wird im Code.
+    if (z.get("rechnung") is None and z.get("franchise") is not None and _FOLGEFRAGE.search(text)
+            and rechnungsbetrag(text) is None):
+        frueher = [w for w in (rechnungsbetrag(n.get("text", "")) for n in verlauf if n.get("rolle") == "nutzer") if w is not None]
+        if frueher:
+            z["rechnung"] = frueher[-1]
     if r.zahlen.get("rechnung") is None:
         wert = rechnungsbetrag(text)
         andere = {r.zahlen.get(k) for k in ("franchise", "franchise_bereits", "selbstbehalt_bereits")} | {700.0, 350.0}
@@ -421,6 +432,10 @@ _WEITERE_RECHNUNG = re.compile(
     r"stesso anno|altra fattura|seconda fattura|nuova fattura|ancora una fattura",
     re.I,
 )
+
+
+# Folgefrage zur selben Rechnung mit anderen Annahmen.
+_FOLGEFRAGE = re.compile(r"^\W*(und )?(wenn|was wäre,? wenn|angenommen)\b|^\W*(et )?si\b|^\W*(e )?se\b|^\W*(und )?falls\b", re.I)
 
 
 def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
