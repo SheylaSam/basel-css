@@ -51,7 +51,7 @@ Neun Folien, erlaubt sind zehn. Folientext und Sprechtext sind Englisch wie der 
 | --- | --- |
 | 1,000, 300, 700, 10%, 370, 630 und 70 im Bild | `docs/testlauf.md`, Fall 2 |
 | Art. 64, Art. 103 | `src/knowledge/quellen.de.json`, Q01 bis Q03 |
-| Lea zahlt 1,200 ganz | Regel aus Q01 und Q02 (Franchise zuerst selbst), Zahlen von Folie 1; für genau diesen Fall gibt es keinen Testfall |
+| Lea zahlt 1,200 ganz | `docs/testlauf.md`, Fall F14 (Rechnung 1'200, Franchise 2'500); Regel aus Q01 und Q02 |
 
 ## Folie 3: It understands Swiss German, if you give it time
 
@@ -94,25 +94,28 @@ Titelzahl: **TODO nach neuem Lauf**
 | 5 durchgefallen (im Bild) | `docs/testlauf.md`, «Mängel» |
 | 27, 7, 6 sowie 5 und 5 | `docs/v2-vorschlag.md`, «Ergebnis» |
 
-## Folie 5: It knows when not to answer
+## Folie 5: It is built to say when it can't answer
 
 **On the slide**
 
 | Lea asks | The bot |
 | --- | --- |
-| "How much of this bill do I pay?" | asks for the missing details |
+| "How much of this bill do I pay?" | asks what her Franchise is and how much of it is used up |
 | "Which Franchise should I choose?" | explains what matters, recommends none, names a next step |
 | "Can you look up my last bill?" | hands over to customer service |
 | "Do I need to see a doctor?" | refers her to medical advice |
 
+Darunter: "Right kind of response in 38 of 40 typed cases. Known gaps: slide 9." **(TODO nach neuem Lauf)**
+
 **Bild:** Die Tabelle ist das Bild. Alternative: vier Screenshots aus der Oberfläche.
 
-**Speaker:** "A wrong answer about money is worse than no answer. If our sources don't cover the question, the bot is built to hand over. When someone asks which Franchise to choose, it explains what to consider and leaves the decision to them."
+**Speaker:** "A wrong answer about money is worse than no answer. If our sources don't cover the question, the bot should hand over. It doesn't always: asked about debt collection, it asked a question back. When someone asks which Franchise to choose, it explains what to consider and leaves the decision to them." **(Debt collection: TODO nach neuem Lauf)**
 
 | Aussage | Beleg |
 | --- | --- |
 | Vier Verhaltensweisen neben der Antwort | `docs/struktur.md`, Abschnitt 2 |
-| Beispiele, gekürzt und übersetzt | `docs/testlauf.md`, Fälle 8, 7, 10 und F27 |
+| Beispiele, gekürzt und übersetzt | `docs/testlauf.md`, Fälle 8, 7, 10 und F27; Fall 8 gilt in `docs/v2-vorschlag.md` nur als «teilweise», weil die Frage nach dem Rechnungsbetrag fehlt |
+| 38 von 40, Betreibung | `docs/testlauf.md`, «Summe der automatischen Prüfungen» (Verhalten) und Fall F26 |
 
 ## Folie 6: Apertus writes the answers, code checks the rules
 
@@ -125,33 +128,34 @@ Titelzahl: **TODO nach neuem Lauf**
 
 **Bild:** Ablauf von links nach rechts mit vier Kästen, Code und Apertus in zwei Farben.
 
-**Speaker:** "We use two sizes of Apertus 1.5. The small one picks the kind of response. It was right in only 21 of 30 calls in our first test, so fixed rules now check its choice. The large one writes the answer and may only use our sources."
+**Speaker:** "We use two sizes of Apertus 1.5. The small one picks the kind of response, and fixed rules check its choice. Together they were right in 38 of 40 typed cases. The large one writes the answer and is told to use only our sources." **(38 of 40: TODO nach neuem Lauf)**
 
 | Zahl | Beleg |
 | --- | --- |
 | Apertus 1.5, 8B und 70B, Ablauf | `technical_report.md`, Abschnitte 2.3 und 3 |
-| 21 von 30 | `docs/apertus-probe.md`, Punkt 6; die festen Regeln danach: `technical_report.md`, Abschnitt 3 |
+| 38 von 40 | `docs/testlauf.md`, «Summe der automatischen Prüfungen» (Verhalten) |
 
-## Folie 7: One command starts the whole prototype
+## Folie 7: One command started it on our test Mac
 
 **On the slide**
 
-- Browser interface, speech recognition, rules and sources in one project
+- One command starts it, once the API key is set **(TODO: nach PR 35 und Issue 39 neu testen)**
 - 31 short sources fit into the prompt, so there is no vector database
 - Sources in German, French and Italian
 - Automatic checks on every pull request
 
 **Bild:** Architekturdiagramm aus `technical_report.md`, Abschnitt 2.2, neu gezeichnet: Browser, Backend, Apertus.
 
-**Speaker:** "The prototype starts with one command. We tested that on a Mac with a fresh copy of the project. All its knowledge is in 31 short passages from federal law, public authorities and CSS, so a specialist can read and correct every one."
+**Speaker:** "Once the API key is set, one command started the prototype on our test Mac. For now you still have to switch the page from demo mode to the speech server. All its knowledge is in 31 short passages from federal law, public authorities and CSS, so a specialist can read and correct every one."
 
 | Zahl | Beleg |
 | --- | --- |
-| Ein Befehl, auf dem Mac getestet | `docs/start-test.md`, «Ergebnis»; nötig sind eine ausgefüllte `.env` und vorerst `HF_HUB_DISABLE_XET=1` |
+| Ein Befehl auf dem Test-Mac | `docs/start-test.md`, «Ergebnis»: «nicht auf jedem Rechner». Nötig sind eine ausgefüllte `.env` und vorerst `HF_HUB_DISABLE_XET=1` vor dem Befehl |
+| Wechsel aus dem Demo-Modus | `docs/start-test.md`, Blocker 2; entfällt mit PR 35 |
 | 31 Abschnitte, drei Sprachen | `docs/testlauf.md`, Kopfzeile; `technical_report.md`, Abschnitt 4 |
 | Korpus passt in den Prompt | `docs/apertus-probe.md`, Punkt 1 |
 
-## Folie 8: Lea's voice never leaves our machine
+## Folie 8: In our prototype, Lea's voice stays on our machine
 
 **On the slide**
 
@@ -161,7 +165,10 @@ Titelzahl: **TODO nach neuem Lauf**
 | Question text and sources | Apertus at CSCS in Switzerland |
 | Conversation | in memory only, never saved |
 
-Darunter: "All models are open-weights. Two licences still need a decision: the speech output engine (GPL) and the dialect voice (non-commercial)."
+Darunter:
+
+- "Target: sovereign Swiss cloud, later on-premise" **(TODO: im Team bestätigen)**
+- "All models are open-weights. Three licence questions are open: the speech output engine (GPL), FFmpeg in the audio decoder (GPL) and the dialect voice (non-commercial)."
 
 **Bild:** Karte der Schweiz oder zwei Kästen («our machine», «CSCS») mit einem Pfeil, auf dem nur «text» steht.
 
@@ -171,7 +178,8 @@ Darunter: "All models are open-weights. Two licences still need a decision: the 
 | --- | --- |
 | Was wo läuft, kein Audio an CSCS, Weg zu On-Premise | `technical_report.md`, «Target architecture» |
 | Verlauf nur im Arbeitsspeicher | `docs/struktur.md`, Regel 6 |
-| Zwei offene Lizenzen | `technical_report.md`, Abschnitte 3 und 5; `docs/stand.md`, «Entscheide, die offen sind» |
+| Zielarchitektur noch offen | `docs/stand.md`, «Entscheide, die offen sind» |
+| Drei offene Lizenzpunkte | `technical_report.md`, Abschnitte 3 und 5 |
 
 ## Folie 9: What does not work yet, and what comes next
 
@@ -179,21 +187,23 @@ Darunter: "All models are open-weights. Two licences still need a decision: the 
 
 | Today | Next |
 | --- | --- |
-| The fast speech model gets 7 of 10 right. The accurate one gets 10 of 10 but needs 21.6 s on a CPU. | Run it on a GPU: 9 s instead of 20 s for recognition |
+| The default speech model leads to 7 of 10 correct answers. The larger one leads to 10 of 10, but recognition takes 20 s on a CPU. | Use an Apple GPU: 9 s in our test (experimental, not tested on Linux) |
 | 4 of 22 attacks always get through. An insurance number spoken as words reaches the model. **(TODO, falls PR 40 gemergt wird)** | Recognise spoken numbers, check that the source supports the answer |
-| 5 of 40 typed cases fail, for example the 40% co-payment on some medicines. **(TODO nach neuem Lauf)** | Give the model all sources for every answer |
+| 5 of 40 typed cases fail, for example the 40% co-payment on some medicines. In an emergency, 144 comes last. **(TODO nach neuem Lauf)** | Give the model all sources (3 cases), correct the choice of response (2 cases), say 144 first |
 | Not tested with customers or background noise | Test with people like Lea |
 
 **Bild:** Die Tabelle ist das Bild.
 
-**Speaker:** "Three things need work: speed, attacks and a handful of wrong answers. For each one we know the cause or have a fix to try. After that we want to test with people like Lea, to see whether talking it through really helps them."
+**Speaker:** "Three things need work: speed, attacks and a handful of wrong answers. We have a next step for each, but none of them is in the prototype yet. After that we want to test with people like Lea, to see whether talking it through really helps them." **(«None of them»: TODO, falls PR 33 oder PR 40 gemergt wird)**
 
 | Zahl | Beleg |
 | --- | --- |
-| 7 und 10 von 10, 21.6 s | `docs/e2e-lauf.md`, erste Tabelle |
-| 9 s statt 20 s | `docs/v1-messung.md`, «Empfehlung» (Apple-GPU, nur Erkennung) |
+| 7 und 10 von 10 | `docs/e2e-lauf.md`, erste Tabelle |
+| 20 s und 9 s, beides nur Erkennung | `docs/v1-messung.md`, «Empfehlung» |
 | 4 von 22, Nummer in Worten | `docs/guardrails.md`, «Ergebnis»; ein fünfter Angriff kommt in einem von drei Läufen durch |
 | 5 von 40, 40 Prozent | `docs/testlauf.md`, «Mängel» und Fall F19 |
+| 3 und 2 Fälle | `technical_report.md`, Abschnitt 5: F18 bis F20 haben wahrscheinlich dieselbe Ursache (im Code gelesen, nicht gemessen). F17 und F26: falsches Verhalten, `docs/testlauf.md`, «Mängel» |
+| 144 zuletzt | `docs/v2-vorschlag.md`, Fall F28 |
 | Nicht getestet: Nebengeräusche | `technical_report.md`, Abschnitt 5; zu Tests mit Kundinnen und Kunden gibt es keinen Bericht im Repo |
 
 ## Offen für Sheyla
@@ -208,13 +218,13 @@ Darunter: "All models are open-weights. Two licences still need a decision: the 
 
 **Nach dem neuen Testlauf nachziehen**
 
-- Folien 4 und 9: alle Stellen mit «TODO». V2 müssen wir für geänderte Antworten neu beurteilen.
+- Folien 4, 5, 6 und 9: alle Stellen mit «TODO». V2 müssen wir für geänderte Antworten neu beurteilen.
 - Folie 9: PR 33 und PR 40 sollen die fünf Fälle und die vier Angriffe beheben. Werden sie gemergt, stimmen beide Zeilen nicht mehr, und die Angriffe müssen neu gemessen werden.
-- Folie 4: Die Bewertung V2 stammt von Claude, du hast sie übernommen (`docs/v2-vorschlag.md`). Im Report steht «judged by hand». Das sollte an beiden Orten gleich heissen.
+- Folie 4: Die Bewertung V2 stammt von Claude, du hast sie übernommen (`docs/v2-vorschlag.md`). Der Report sagt das seit PR 44 gleich.
 - Folien 3 und 9: Der Lauf mit den Aufnahmen stammt von Commit `8b766ae`. Ändert sich `src/core`, können sich «7 von 10» und «10 von 10» auch ändern.
 
 **Material, das fehlt**
 
-- Screenshots einer Antwort mit Quellen, für Folie 2 und wenn gewünscht Folie 5.
+- Screenshots einer Antwort mit Quellen, für Folie 2 und wenn gewünscht Folie 5. Auf `main` vorher «Lokaler Sprachserver» wählen, sonst kommt die Demo-Antwort.
 - Eine Zahl zu den Kosten pro Gespräch. Die CSS-Präsentation (Folie 17) nennt als Jurykriterium «Value, cost, scalability», im Repo ist dazu nichts gemessen.
 - Die Redezeit für den Pitch. In den Unterlagen habe ich keine gefunden.
