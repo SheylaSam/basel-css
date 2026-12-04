@@ -44,7 +44,7 @@ MERKMALE = {
 
 FACHBEGRIFFE = ("Franchise", "Selbstbehalt", "Prämie", "Grundversicherung", "Kundenservice")
 
-# Namen von Stellen, Diensten und Produkten aus dem Korpus
+# Namen von Stellen, Diensten, Produkten und Erlassen aus dem Korpus
 # (src/knowledge/quellen.de.json, Texte und Quellenbezeichnungen), die eine
 # Dialektfassung nie umschreiben darf. Messung: Die Walliser Fassung machte aus
 # «Priminfo» «Praminfo». Der Test prüft, dass jeder Name im Korpus steht.
@@ -71,7 +71,8 @@ def _zahlen(text: str) -> list[str]:
 
 def _saetze(text: str) -> int:
     # Satzende: . ! ? (auch mehrere), danach Leerraum oder Textende. Abkürzungen
-    # zählen mit; das schadet nicht, weil beide Fassungen gleich gezählt werden.
+    # zählen mit. Schreibt die Fassung eine Abkürzung oder ein Satzzeichen anders
+    # (z.B. → zum Bischpiil, : → .), wird verworfen und es bleibt Hochdeutsch.
     return len(_SATZENDE.findall(text))
 
 
