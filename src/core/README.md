@@ -3,3 +3,26 @@
 Harte Regeln, Router, Rechenfunktion, Quellenprüfung und die Anbindung an Apertus (`answer`).
 
 Verantwortlich: Andrea. Regeln und Schnittstellen: [docs/struktur.md](../../docs/struktur.md).
+
+## Ablauf von `answer(text, verlauf, sprache=None, dialekt=None)`
+
+1. **Harte Regeln** (`regeln.py`): Versicherten-/AHV-Nummer, IBAN, E-Mail, Geburtsdatum, Bitte um Einsicht in die eigene Abrechnung → `uebergabe`. Notfall-Wörter → `medizin` mit 144. Der Text geht in diesen Fällen nicht ans Modell.
+2. **Router** (`router.py`): ein Apertus-Aufruf mit JSON-Ausgabe → Verhaltensweise, Absicht, Sprache, genannte Zahlen. Zahlen, die im Gespräch nicht vorkommen, werden verworfen. Ohne Gateway: Stichwort-Regeln.
+3. **Rechnung** (`rechnung.py`): Franchise, 10 % Selbstbehalt, Obergrenze 700 (Kinder 350). Rechnet in Rappen. Kontrollwert: Franchise 300, Rechnung 1'000 → CHF 370.
+4. **Apertus formuliert** mit allen Quellenabschnitten, nummeriert. Jede Aussage trägt eine Marke wie `[E01]`.
+5. **Prüfungen**: mindestens eine gültige Quellen-ID; **Zahlenwächter** (keine Zahl, die nicht in Quelle, Rechnung oder Frage steht); berechnete Beträge müssen exakt drin sein. Ein Korrekturversuch, danach Rückfall: Rechenweg aus dem Code oder `uebergabe` mit Kontaktweg.
+6. **Dialekt** (`dialekt.py`, optional): Apertus schreibt um, der Code prüft, dass alle Zahlen erhalten sind, sonst bleibt Hochdeutsch.
+
+Kontakttexte und Telefonnummern kommen aus dem Korpus (`K..`-Abschnitte), nie aus dem Code. Bis `src/knowledge/quellen.de.json` existiert, gilt `platzhalter_quellen.de.json`.
+
+## Ausprobieren
+
+```bash
+cp .env.example .env            # LLM_NAME, LLM_BASE_URL, LLM_API_KEY eintragen
+cd src
+python -m core --testfaelle     # die 10 bekannten Fälle
+python -m core                  # Gespräch im Terminal
+python -m unittest core.test_core -v
+```
+
+Nur Standardbibliothek, keine Installation nötig.
