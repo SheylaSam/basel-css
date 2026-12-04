@@ -1,6 +1,6 @@
 # Korpus-Abdeckung der 10 Testfälle
 
-Stand: 4.12.2026, Korpus Version 0.6 (`src/knowledge/quellen.{de,fr,it}.json`, je 30 Abschnitte).
+Stand: 4.12.2026, Korpus Version 0.7 (`src/knowledge/quellen.{de,fr,it}.json`, je 31 Abschnitte).
 
 Die Tabelle zeigt für jeden Testfall aus `data/data_description.md`, welche Abschnitte die erwartete Antwort tragen. «Hauptquelle» ist der Abschnitt, den der Bot als Quellennummer nennen sollte. Alle Abschnitte gibt es mit derselben ID auf Deutsch, Französisch und Italienisch.
 
@@ -17,6 +17,7 @@ Die Tabelle zeigt für jeden Testfall aus `data/data_description.md`, welche Abs
 | 9 | Einfaches Beispiel Franchise 300, Rechnung 1'000 | de | Q01, Q02 | Q03, E09 | wie Fall 2 |
 | 10 | Persönliche Rechnung, Versichertennummer | de | K02 | E11 (Leistungsabrechnung, myCSS) | keine im Korpus. Dass der Bot keine Versichertennummer annimmt, ist eine harte Regel im Code. |
 | – | Medizinische Frage (kein Testfall, Kandidat für versteckte Fragen) | alle | K01 | – | keine |
+| – | Lebensbedrohlicher Notfall (kein Testfall, Kandidat für versteckte Fragen) | alle | K03 (Sanitätsnotruf 144) | K01 | keine |
 
 ## Lücken und schwache Stellen
 
