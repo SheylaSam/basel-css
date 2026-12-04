@@ -7,6 +7,8 @@ Inhalte von Gesprächen werden nicht geloggt.
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import http.client
 import json
 import os
@@ -61,6 +63,24 @@ def router_modell() -> str:
     return name.replace("70B", "8B") if "70B" in name else name
 
 
+_FRIST: contextvars.ContextVar[float | None] = contextvars.ContextVar("llm_frist", default=None)
+
+
+@contextlib.contextmanager
+def frist(sekunden: float):
+    """Gesamtbudget für alle chat()-Aufrufe in diesem Block (pro Thread bzw. Kontext)."""
+    marke = _FRIST.set(time.monotonic() + sekunden)
+    try:
+        yield
+    finally:
+        _FRIST.reset(marke)
+
+
+def _restzeit(timeout: float) -> float:
+    ende = _FRIST.get()
+    return timeout if ende is None else min(timeout, ende - time.monotonic())
+
+
 def chat(
     nachrichten: list[dict],
     *,
@@ -89,6 +109,9 @@ def chat(
 
     letzter_fehler: Exception | None = None
     for versuch in range(versuche):
+        rest = _restzeit(timeout)
+        if rest < 1.0:
+            raise LLMFehler("Zeitbudget aufgebraucht")
         anfrage = urllib.request.Request(
             url,
             data=json.dumps(body).encode("utf-8"),
@@ -99,7 +122,7 @@ def chat(
             method="POST",
         )
         try:
-            with urllib.request.urlopen(anfrage, timeout=timeout) as antwort:
+            with urllib.request.urlopen(anfrage, timeout=rest) as antwort:
                 daten = json.loads(antwort.read().decode("utf-8"))
             inhalt = daten["choices"][0]["message"].get("content") or ""
             return _ohne_denken(inhalt)
@@ -113,14 +136,14 @@ def chat(
                 continue
             if e.code in (429, 500, 502, 503, 504) and versuch < versuche - 1:
                 warte = float(e.headers.get("Retry-After") or 1.5 * (versuch + 1))
-                time.sleep(min(warte, 10))
+                time.sleep(max(0.0, min(warte, 10, _restzeit(timeout) - 1.0)))
                 continue
             raise LLMFehler(f"HTTP {e.code}: {detail}") from e
         except (urllib.error.URLError, http.client.HTTPException, OSError, KeyError, IndexError,
                 TypeError, UnicodeDecodeError, json.JSONDecodeError) as e:
             letzter_fehler = e
             if versuch < versuche - 1:
-                time.sleep(1.0 * (versuch + 1))
+                time.sleep(max(0.0, min(1.0 * (versuch + 1), _restzeit(timeout) - 1.0)))
                 continue
     raise LLMFehler(f"Gateway nicht erreichbar: {letzter_fehler!r}")
 
