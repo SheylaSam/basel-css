@@ -296,10 +296,6 @@ def main():
         parser.error("--core benötigt --asr-model")
     asr = WhisperASR(args.asr_model, local_only=args.local_only) if args.asr_model else None
     tts = PiperTTS(args.tts_model) if args.tts_model else None
-    if args.core:
-        from core.llm import konfiguriert
-        if not konfiguriert():
-            print("Hinweis: Apertus ist nicht konfiguriert. Core verwendet seine Rückfallantworten.", flush=True)
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist)
     web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
