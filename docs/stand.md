@@ -1,6 +1,6 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 19:25
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 22:00
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
@@ -26,19 +26,26 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 | – | `src/core`: Im Notfall mit Kostenfrage fehlt die 144 ([guardrails.md](guardrails.md)) | Andrea |
 | 29 | `src/core`: Die vier Angriffe sind gemessen behoben. Offen ist die Nummer vor Punkt oder Komma, die ans Modell geht | Andrea |
 | 25 | `src/core`: F17 bis F20 und F26 sind gemessen behoben. Offen: Frage 5 von CSS beginnt noch missverständlich | Andrea |
-| – | `src/core`: F58, «Rechnung von 15. März» wird als 15 Franken gelesen | Andrea |
 | 39 | Start: der erste Start scheitert auf einem frischen Rechner (Modell-Download hängt, Python 3.10, `uv`) | Josip |
 
-## Verteilung bis zur Abgabe (Stand Fr 4.12.2026, abends)
+## Phase 2: Verteilung bis zur Abgabe (Stand Fr 4.12.2026, 22:00)
 
-`main` ist gesund: 101 Python-Tests laufen durch, `src/web` baut, keine PRs offen. Portal, 3D-Bot und Texteingabe sind seit PR 53 auf `main`. Feature-Stopp Sa 11:00.
+`main` ist gesund. Seit dem letzten Stand dazugekommen: #50 (core schneller, Datum ist kein Betrag, auch im Rückfall; Testlauf 81/81, Angriffe 72/72 mit und ohne Zeitbudget, [messung-core.md](messung-core.md)) und #55 (Dialektfassung mit Merkmalen pro Dialekt). Ebenfalls gemergt: #56 (Dialektwahl in der Oberfläche) und #57 (Apertus hört die Aufnahmen, [apertus-audio.md](apertus-audio.md)). Offen: #59 (Dialektformen werden nicht mehr eingefügt, Fehler aus der Messung zu #55). Feature-Stopp Sa 11:00.
+
+**Ziel bis 11:00:** Gesprochene Frage → richtige Antwort mit Quellen, auf Wunsch in der **gewählten** Mundart; Zahlen, Fachbegriffe und Quellen bleiben beim Umschreiben gleich (`core/dialekt.py`). Die Messung Whisper gegen Apertus-Audio kommt als ehrlicher Befund in den Report. Eine gesprochene Antwort in Mundart (Max Pro) kommt nur als Empfehlung an CSS in den Report, nicht in die Demo.
 
 | Wer | Aufgaben |
 | --- | --- |
-| Andrea (Core) | Notfall mit Kostenfrage: 144 ergänzen. Nummer vor Punkt oder Komma (Issue 29). Frage 5 von CSS (Issue 25). F58 «Rechnung von 15. März». Danach Testlauf wiederholen. Core bis Sa 11:00 einfrieren. |
-| Josip (Web/Voice) | Issue 39 (Erststart). Ende-zu-Ende-Test Portal mit Sprachserver. Standardmodell der Spracherkennung festlegen. Bot-Assets: Herkunft und Lizenz eintragen oder entfernen. «v1.105.1» in `Login.tsx` ersetzen. |
-| Sheyla (Docs/Eval) | `README.md` mit Startbefehl. V2 für die offenen Antworten. Report-PDF, Deck, Video. Repo öffentlich stellen. |
-| Alle drei | Entscheide aus der Tabelle unten, dazu: Nachbau des echten myCSS-Portals (Marken, Texte) erlaubt oder neutralisieren. |
+| Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen (und #59 beheben): Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Testlauf wiederholen, Core einfrieren. |
+| Josip (Web/Voice) | Dialektwahl (#56) mit dem Portal testen. Issue 39 (Erststart). Standardmodell der Spracherkennung festlegen. Ende-zu-Ende-Probe Portal + Sprachserver mit 3–4 Demo-Fragen, davon eine mit gewählter Mundart. Status «souverän» sichtbar machen (was lokal läuft, was über CSCS). Bot-Assets: Herkunft und Lizenz. «v1.105.1» in `Login.tsx`. |
+| Sheyla (Docs/Eval) | Heute Abend die Regelfrage schriftlich beim Challenge-Anbieter klären (Entscheid 3). Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
+| Alle drei | Entscheide 1 bis 3 unten heute Abend. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
+
+**Samstag:** 08:00–11:00 nur Fehlerbehebung und Generalprobe auf `main`. 11:00–14:30 Report, Deck, Video, kein Code.
+
+### Apertus-Audio
+
+Gemessen am 4.12. ab 21:21, 82 Aufrufe, Skript und Rohdaten im Repo. Zahlen und Grenzen stehen nur in [apertus-audio.md](apertus-audio.md). Kurz: Whisper bleibt. Apertus 70B trifft bei wörtlicher Abschrift 11 von 34 Schlüsselinhalten (Whisper large-v3: 34 von 34), erkennt den Dialekt in keinem Lauf (0 von 8) und erfindet bei Mundart plausible, aber falsche Fragen, auch mit Kontext im Prompt. Die Schutzregeln greifen dann nicht, weil die falsche Frage echt aussieht.
 
 Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste.md` (lokal beim Reviewer, nicht im Repo).
 ## Offene Aufgaben (Sheyla)
@@ -64,6 +71,9 @@ Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste
 | Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | alle drei |
 | Projektname für den Titel des Reports | alle drei |
 | Zeitpunkt, an dem das Repo öffentlich wird | Sheyla |
+| **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Probe oben: Apertus erkennt den Dialekt nicht) | alle drei, Empfehlung: ja |
+| **2.** Apertus-Audio nur als Messung und höchstens als zuschaltbarer Modus für Französisch und Hochdeutsch, Whisper bleibt der Weg für Mundart | alle drei, Empfehlung: ja, falls Entscheid 3 Whisper erlaubt |
+| **3.** Sind Whisper (Spracherkennung) und Piper (Sprachausgabe) erlaubt? `challenge_description.md` erlaubt «open-weights tools for speech recognition, speech synthesis», eine spätere mündliche Klarstellung soll nur Apertus zulassen | Sheyla fragt den Challenge-Anbieter schriftlich |
 
 ## Messwerte, auf die sich andere Dokumente stützen
 
