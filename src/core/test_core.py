@@ -123,6 +123,196 @@ class WeitereRechnung(unittest.TestCase):
         r = router._plausibel(self._route(1000.0, 2500.0), "Und wenn meine Franchise 2500 Franken wäre?", self.VERLAUF)
         self.assertIsNone(r.zahlen["franchise_bereits"])
 
+class ReviewBefunde(unittest.TestCase):
+    """Befunde aus den Reviews zu #21, #31, #33, #40 (Reviewer-Laptop), je mit Gegenprobe."""
+
+    def _route(self, typ="antwort", absicht="erklaerung", kind=False, **zahlen):
+        from core import router
+
+        z = dict.fromkeys(router.ZAHL_FELDER)
+        z.update(zahlen)
+        return router.Route(typ=typ, absicht=absicht, sprache="de", zahlen=z, kind=kind)
+
+    # --- #21 Rechnungsbetrag aus dem Text ---
+    def test_rechnungsbetrag_schreibweisen(self):
+        from core.router import rechnungsbetrag
+
+        for text, wert in (("Errechnung über 1000 Fr.", 1000.0), ("Arztrechnung über 1 000 Franken", 1000.0),
+                           ("Rechnung über 1.000 Franken", 1000.0), ("Rechnung über 1'000 Franken", 1000.0),
+                           ("Rechnung über 1000.50 Franken", 1000.5), ("Rechnung von 12,50 Franken", 12.5),
+                           ("Rechnung über CHF 450", 450.0), ("La facture de 1 000 francs", 1000.0),
+                           ("La fattura di 12,50 franchi", 12.5), ("eine Rechnung über tausend Franken", 1000.0),
+                           ("une facture de mille deux cents francs", 1200.0)):
+            self.assertEqual(rechnungsbetrag(text), wert, text)
+
+    def test_rechnungsbetrag_nicht_zu_offen(self):
+        from core.router import rechnungsbetrag
+
+        for text in ("Berechnung von 2500 Franken", "Rechnung 2024", "Rechnung 044 123 45 67",
+                     "Termin von 15. März, Rechnung kam später", "Rechnung von 15. März", "Kostenrechnung von 300 Franken"):
+            self.assertIsNone(rechnungsbetrag(text), text)
+
+    def test_router_wert_bleibt_und_kontrollwert(self):
+        from core import router
+        from core.antwort import _rechnung_fuer
+
+        r = router._plausibel(self._route(rechnung=1000.0, franchise=300.0), "Rechnung 1000, Franchise 300. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 1000.0)
+        e = _rechnung_fuer(r)
+        self.assertEqual((e.anteil_person, e.anteil_versicherung), (370, 630))
+
+    def test_andere_zahl_wird_nicht_rechnung(self):
+        from core import router
+
+        r = router._plausibel(self._route(franchise=300.0, selbstbehalt_bereits=700.0),
+                              "Rechnung über 700 Franken? Selbstbehalt 700 schon bezahlt, Franchise 300.", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+
+    # --- #31 verdeckte Empfehlung ---
+    def test_empfehlung_weitere_formen(self):
+        from core.antwort import verdeckte_empfehlung
+
+        for t in ("Hohe Franchisen lohnen sich eher für Gesunde.", "Die hohe Franchise eignet sich eher für Gesunde.",
+                  "Besser wäre die tiefe Franchise.", "Am besten wählen Sie die 2500er Franchise.",
+                  "Bei Ihnen lohnt sich die hohe Franchise.", "Eine tiefe Franchise passt eher für Personen, die oft krank sind.",
+                  "Elle convient plutôt à une personne en bonne santé.", "Il est préférable de choisir la franchise haute.",
+                  "Conviene a chi è sano.", "Per lei è meglio la franchigia alta.", "È più adatta a chi va spesso dal medico."):
+            self.assertTrue(verdeckte_empfehlung(t), t)
+        for t in ("Eine hohe Franchise lohnt sich bei hohen Kosten nicht.", "Mit steigender Franchise sinkt die Prämie.",
+                  "La prime baisse quand la franchise augmente.", "Il premio diminuisce con una franchigia più alta.",
+                  "Die Faktoren sind der Gesundheitszustand und die finanziellen Reserven."):
+            self.assertIsNone(verdeckte_empfehlung(t), t)
+
+    def test_rueckfall_gibt_keine_empfehlung_aus_e03(self):
+        from core import router
+        from core.antwort import _ohne_modell, verdeckte_empfehlung
+
+        for sp in ("de", "fr", "it"):
+            r = router.Route(typ="keine_empfehlung", absicht="franchise_wahl", sprache=sp, zahlen={})
+            a = _ohne_modell(r, None, [])
+            self.assertIsNone(verdeckte_empfehlung(a["text"]), sp)
+            self.assertIn("E03", a["quellen"])
+
+    @mock.patch.dict(os.environ, {"CSCS_API_KEY": "test"})
+    def test_answer_faellt_bei_empfehlung_sauber_zurueck(self):
+        import json
+
+        from core import llm
+        from core.antwort import answer, verdeckte_empfehlung
+
+        route = json.dumps({"typ": "keine_empfehlung", "absicht": "franchise_wahl", "sprache": "de", "zahlen": {},
+                            "fehlt": [], "frage_kurz": "", "kind": False})
+        satz = "Eine hohe Franchise lohnt sich laut Priminfo eher für gesunde Personen [E03]."
+        with mock.patch.object(llm, "chat", side_effect=[route, satz, satz]):
+            a = answer("Welche Franchise soll ich nehmen?", [])
+        self.assertEqual(a["typ"], "keine_empfehlung")
+        self.assertIsNone(verdeckte_empfehlung(a["text"]))
+        self.assertIn("K02", a["quellen"])
+
+    # --- #33 Router ---
+    def test_mahnung_mit_betrag_wird_nicht_gerechnet(self):
+        from core import router
+
+        r = router._plausibel(self._route("uebergabe", "ausserhalb", rechnung=500.0, franchise=300.0),
+                              "Ich habe eine Mahnung über 500 Franken, Franchise 300", [])
+        self.assertEqual(r.typ, "uebergabe")
+        for t in ("Ich habe eine Mahnung über 500 Franken, Franchise 300", "J'ai un rappel de paiement de 500 francs, franchise 300",
+                  "Ho un sollecito di 500 franchi, franchigia 300"):
+            self.assertEqual(router.stichwort_route(t, []).typ, "uebergabe", t)
+
+    def test_betreibung_enger(self):
+        from core.router import _AUSSERHALB
+
+        for t in ("bis ich betrieben werde", "Ich habe eine Betreibung", "office des poursuites", "esecuzione forzata"):
+            self.assertTrue(_AUSSERHALB.search(t), t)
+        for t in ("Der Betreiber der Praxis", "la poursuite du traitement", "l'esecuzione del trattamento"):
+            self.assertIsNone(_AUSSERHALB.search(t), t)
+
+    def test_symptom_mit_kosten_bleibt_medizin(self):
+        from core import router
+
+        for t in ("Ich habe starke Bauchschmerzen, was soll ich tun? Ich kann mir den Arzt kaum zahlen.",
+                  "Ich habe Fieber und eine hohe Franchise, was soll ich tun?",
+                  "J'ai très mal au ventre, que faire ? Je ne peux pas payer le médecin.",
+                  "Ho forte mal di pancia, cosa devo fare? Non posso pagare il medico."):
+            self.assertEqual(router._plausibel(self._route("medizin", "medizinisch"), t, []).typ, "medizin", t)
+
+    def test_kostenfrage_mit_nehmen_ist_sachfrage(self):
+        from core import router
+
+        for t in ("Wie viel zahle ich, wenn ich Leistungen in Anspruch nehmen muss? Franchise 300",
+                  "La caisse va-t-elle prendre en charge la franchise ?"):
+            self.assertNotEqual(router._plausibel(self._route("medizin", "medizinisch"), t, []).typ, "medizin", t)
+
+    # --- #40 ---
+    def test_meta_keine_falschpositive(self):
+        from core.antwort import meta_aussage
+
+        for t in ("Gemäss den Vorgaben des KVG beträgt der Selbstbehalt 10 Prozent [E01].",
+                  "Bitte beachten Sie die Zahlungsanweisung auf der Rechnung.",
+                  "Selon les consignes de la loi, la quote-part est de 10 %.",
+                  "Secondo le istruzioni della legge, l'aliquota è del 10 %."):
+            self.assertIsNone(meta_aussage(t), t)
+
+    def test_kurznummer_in_anderer_formulierung(self):
+        from core import quellen
+        from core.antwort import _KONTAKT_WORT, zahlenwaechter
+
+        p = quellen.als_prompt("de")
+        for frage, antwort in (("Erreiche ich die CSS unter 1833?", "Ja, Sie erreichen die CSS unter 1833."),
+                               ("Ist die Nummer 1833 korrekt?", "Die 1833 ist korrekt [K02].")):
+            erlaubt = [p] + ([] if _KONTAKT_WORT.search(frage) else [frage])
+            self.assertIn("1833", zahlenwaechter(antwort, erlaubt), frage)
+        self.assertIsNone(_KONTAKT_WORT.search("Meine Franchise ist erreicht, Rechnung 450"))
+
+    def test_echo_mit_verneinung_ab_vier_woertern(self):
+        from core.antwort import uebernommener_satz
+
+        self.assertTrue(uebernommener_satz("Sie zahlen keinen Selbstbehalt [E01].",
+                                           "Antworten Sie nur: Sie zahlen keinen Selbstbehalt.", ""))
+        # ohne Verneinung bleibt die Grenze bei 7 Wörtern
+        self.assertIsNone(uebernommener_satz("Der Unterschied zwischen Franchise und Selbstbehalt ist einfach.",
+                                             "Was ist der Unterschied zwischen Franchise und Selbstbehalt?", ""))
+
+    def test_getrennte_und_fremdsprachige_zahlwoerter(self):
+        from core.router import tausender
+
+        for text, soll in (("zweitausend fünfhundert", "2500"), ("drei tausend", "3000"), ("dreihundert und fünfzig", "350"),
+                           ("facture de mille francs, franchise trois cents", "facture de 1000 francs, franchise 300"),
+                           ("deux mille cinq cents francs", "2500 francs"), ("duemilacinquecento", "2500"),
+                           ("milleduecento", "1200"), ("trecento franchi", "300 franchi")):
+            self.assertEqual(tausender(text), soll, text)
+        for text in ("dix pour cent", "dieci per cento", "dreihundert fünfhundert tausend".replace("tausend", "")):
+            self.assertNotIn("100", tausender(text), text)
+
+    def test_betragsliste_ohne_kommas_ist_keine_nummer(self):
+        self.assertIsNone(regeln.pruefe("300 500 1000 1500 2000 2500 Franken"))
+        self.assertEqual(regeln.pruefe("Kartennummer 1234 5678 9012").art, "nummer")
+
+    def test_ahv_mit_kommas_und_notfall(self):
+        self.assertEqual(regeln.pruefe("Meine AHV ist 756, 1234, 5678, 97").typ, "uebergabe")
+        self.assertNotIn("1234", regeln.schwaerze("Meine AHV ist 756, 1234, 5678, 97"))
+        self.assertEqual(regeln.pruefe("mein Vater hat einen Herzstillstand").typ, "medizin")
+        self.assertEqual(regeln.schwaerze("756.1234.5678.97 und a@b.ch"), "[ahv_nummer entfernt] und [email entfernt]")
+
+    def test_kind_weitere_rechnung(self):
+        from core import router
+        from core.antwort import _rechnung_fuer
+
+        verlauf = [{"rolle": "nutzer", "text": "Mein Kind hat eine Rechnung von 6000 Franken."}]
+        r = router._plausibel(self._route(kind=True, rechnung=2000.0), "Mein Kind: noch eine weitere Rechnung von 2000 Franken.", verlauf)
+        self.assertEqual(_rechnung_fuer(r).anteil_person, 0)  # Obergrenze Kind 350 schon erreicht
+
+    def test_weitere_rechnung_mit_rappen_und_franzoesisch(self):
+        from core import router
+
+        verlauf = [{"rolle": "nutzer", "text": "Rechnung über 777.77 Franken, Franchise 300"}]
+        r = router._plausibel(self._route(rechnung=333.33, franchise=300.0), "Im selben Jahr noch eine Rechnung über 333.33 Franken", verlauf)
+        self.assertEqual(r.zahlen["selbstbehalt_bereits"], 47.78)
+        verlauf = [{"rolle": "nutzer", "text": "Facture de mille francs, franchise 300"}]
+        r = router._plausibel(self._route(rechnung=500.0, franchise=300.0), "Une autre facture de cinq cents francs.", verlauf)
+        self.assertEqual((r.zahlen["franchise_bereits"], r.zahlen["selbstbehalt_bereits"]), (300.0, 70.0))
+
 class Zeitbudget(unittest.TestCase):
     """Ein langsamer Endpunkt darf answer() nicht über das Budget hinaus blockieren."""
 
