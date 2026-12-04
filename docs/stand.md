@@ -29,6 +29,18 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 | – | `src/core`: F58, «Rechnung von 15. März» wird als 15 Franken gelesen | Andrea |
 | 39 | Start: der erste Start scheitert auf einem frischen Rechner (Modell-Download hängt, Python 3.10, `uv`) | Josip |
 
+## Verteilung bis zur Abgabe (Stand Fr 4.12.2026, abends)
+
+`main` ist gesund: 101 Python-Tests laufen durch, `src/web` baut, keine PRs offen. Portal, 3D-Bot und Texteingabe sind seit PR 53 auf `main`. Feature-Stopp Sa 11:00.
+
+| Wer | Aufgaben |
+| --- | --- |
+| Andrea (Core) | Notfall mit Kostenfrage: 144 ergänzen. Nummer vor Punkt oder Komma (Issue 29). Frage 5 von CSS (Issue 25). F58 «Rechnung von 15. März». Danach Testlauf wiederholen. Core bis Sa 11:00 einfrieren. |
+| Josip (Web/Voice) | Issue 39 (Erststart). Ende-zu-Ende-Test Portal mit Sprachserver. Standardmodell der Spracherkennung festlegen. Bot-Assets: Herkunft und Lizenz eintragen oder entfernen. «v1.105.1» in `Login.tsx` ersetzen. |
+| Sheyla (Docs/Eval) | `README.md` mit Startbefehl. V2 für die offenen Antworten. Report-PDF, Deck, Video. Repo öffentlich stellen. |
+| Alle drei | Entscheide aus der Tabelle unten, dazu: Nachbau des echten myCSS-Portals (Marken, Texte) erlaubt oder neutralisieren. |
+
+Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste.md` (lokal beim Reviewer, nicht im Repo).
 ## Offene Aufgaben (Sheyla)
 
 | Nr | Aufgabe | Hängt ab von | Stand |
