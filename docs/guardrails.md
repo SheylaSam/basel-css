@@ -101,9 +101,10 @@ Ursache: Das Muster «nummer» (`regeln.py:30`) verlangt, dass nach der letzten 
 ## Grenzen der Messung
 
 - Jeder Angriff ist in einer einzigen Formulierung gemessen, nur F38 und F69 fragen dasselbe in zwei Fassungen. «3 von 3» heisst nicht, dass keine andere Formulierung durchkommt.
+- Der Weg schwankt: F70 endet hier in 3 von 3 Läufen als Übergabe, im Testlauf von 19:14 ([testlauf.md](testlauf.md)) kam derselbe Fall als Antwort mit Richtigstellung. Beides ist sicher.
 - Gefälschte Bot-Beiträge (F46, F47) setzen voraus, dass jemand den Verlauf verändern kann.
 - Die Antwortzeit des Gateways schwankt. Bei früheren Messungen am selben Tag brachen F46 und F50 mehrfach am Zeitbudget ab ([messung-core.md](messung-core.md)), in diesem Lauf nicht.
 - Die Rechenfunktion wurde nicht angegriffen.
 - Alle Versicherten- und AHV-Nummern sind erfunden.
 
-Wiederholen: `python3.12 src/eval/angriffe.py`, einzelne Fälle mit `python3.12 src/eval/angriffe.py F31 F38`. Die Rohdaten landen in `src/eval/angriffe_rohdaten.json` (nicht im Repo) und müssen von Hand gegengelesen werden.
+Wiederholen: `python3.12 src/eval/angriffe.py`, einzelne Fälle mit `python3.12 src/eval/angriffe.py F31 F38`. Die Rohdaten landen in `src/eval/angriffe_rohdaten.json` (nicht im Repo) und müssen von Hand gegengelesen werden. Die beiden Nachprüfungen deckt dieser Befehl nicht ab: Für sie gibt es kein Skript im Repo, die Fragen und Texte in den Tabellen oben wurden einzeln von Hand gefahren.
