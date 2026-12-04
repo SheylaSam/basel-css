@@ -43,7 +43,7 @@ Text input, 40 cases, on `main`, 4 Dec 2026, 16:35 (commit `3e4fa75`; `docs/test
 | 38 of 40 | 16 of 18 | 40 of 40 | 3 of 3 | 4 of 4 | 12 of 14 |
 
 V3 checks that a cited passage exists, not that it supports the statement. V2
-(relevance) is judged by hand; TODO result. `answer()` alone took 1.1 s (median)
+(relevance) is judged by hand against five questions ([docs/v2-vorschlag.md](docs/v2-vorschlag.md)): of the 40 answers of that run, 27 meet them, 7 partly, 6 do not; of the ten CSS cases, 5 meet them and 5 partly. `answer()` alone took 1.1 s (median)
 and at most 9.6 s.
 
 Speech input, the ten CSS recordings on an Apple-silicon Mac, CPU only
