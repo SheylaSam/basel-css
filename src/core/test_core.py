@@ -1217,6 +1217,51 @@ class Hoeren(unittest.TestCase):
         with mock.patch.object(llm, "konfiguriert", return_value=False):
             self.assertEqual(hoeren.verstehen(b"x", "Was ist die Franchise?", "de")["text"], "Was ist die Franchise?")
 
+    def test_geschuetzte_angabe_geht_nie_ans_modell(self):
+        from core import hoeren, llm
+
+        for frage in ("Meine Versichertennummer ist 756.1234.5678.97, was zahle ich?",
+                      "Ich habe einen Notfall, was kostet das?"):
+            with mock.patch.object(llm, "konfiguriert", return_value=True), \
+                 mock.patch.object(llm, "chat") as chat:
+                r = hoeren.verstehen(b"RIFF....", frage, "de")
+            chat.assert_not_called()
+            self.assertEqual((r["quelle"], r["text"]), ("whisper", frage))
+
+    def test_kein_wav_oder_zu_gross_bleibt_bei_whisper(self):
+        from core import hoeren, llm
+
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.object(llm, "chat") as chat:
+            self.assertEqual(hoeren.verstehen(b"\x1aE\xdf\xa3webm", "Was ist die Franchise?", "de")["quelle"], "whisper")
+            gross = b"RIFF" + b"0" * hoeren.HOEREN_MAX_BYTES
+            self.assertEqual(hoeren.verstehen(gross, "Was ist die Franchise?", "de")["quelle"], "whisper")
+        chat.assert_not_called()
+
+    def test_fehlende_zahl_gilt_nicht(self):
+        r = self._verstehe("Rechnung über 1000 Franken und Franchise 300, was zahle ich?",
+                           "Ich habe eine Rechnung und eine Franchise, was zahle ich?")
+        self.assertEqual(r["quelle"], "whisper")
+        self.assertIn("Zahl fehlt", r["grund"])
+
+    def test_andere_frage_gleicher_laenge_gilt_nicht(self):
+        r = self._verstehe("Was ist die Franchise bei der Grundversicherung?",
+                           "Wie spät ist es gerade in Basel heute Abend?")
+        self.assertEqual(r["quelle"], "whisper")
+        self.assertEqual(r["grund"], "anderer Inhalt")
+
+    def test_kurzer_text_kurze_antwort_obergrenze(self):
+        r = self._verstehe("Was ist Franchise?",
+                           "Die Franchise ist der Betrag, den Sie jedes Jahr zuerst selbst bezahlen, bevor die Kasse zahlt.")
+        self.assertEqual(r["quelle"], "whisper")
+        self.assertIn("Länge", r["grund"])
+
+    def test_praefix_wird_entfernt(self):
+        r = self._verstehe("Ich habe meine Franschiesen erreicht, muss ich die Rechnung noch zahlen?",
+                           "Transkript: Ich habe meine Franchise erreicht, muss ich die Rechnung noch zahlen?")
+        self.assertEqual(r["quelle"], "apertus")
+        self.assertTrue(r["text"].startswith("Ich habe"))
+
     def test_erfundener_langer_text(self):
         r = self._verstehe("Was ist der Selbstbehalt?",
                            "Ich bin Art Director und arbeite an einem Projekt mit fünfzehn Lernenden, die sich fragen, "
