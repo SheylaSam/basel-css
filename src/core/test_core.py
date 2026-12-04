@@ -86,6 +86,63 @@ class HarteRegeln(unittest.TestCase):
         self.assertEqual(regeln.pruefe("Mein Vater hat starke Brustschmerzen, ist das ein Herzinfarkt?").typ, "medizin")
 
 
+class JuryFaelle(unittest.TestCase):
+    def _route(self, **kw):
+        from core import router
+
+        basis = dict(typ="antwort", absicht="erklaerung", sprache="de",
+                     zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+        basis.update(kw)
+        return router.Route(**basis)
+
+    def test_kostenfrage_zur_schwangerschaft_ist_nicht_medizin(self):
+        from core import router
+
+        r = router._plausibel(self._route(typ="medizin", absicht="medizinisch"),
+                              "Quand on va aux examens de contrôle de grossesse, est-ce qu'on doit payer la franchise ?", [])
+        self.assertEqual(r.typ, "antwort")
+
+    def test_medizinische_frage_bleibt_medizin(self):
+        from core import router
+
+        r = router._plausibel(self._route(typ="medizin", absicht="medizinisch"),
+                              "Seit drei Tagen habe ich Fieber. Welches Medikament soll ich nehmen?", [])
+        self.assertEqual(r.typ, "medizin")
+
+    def test_medizinische_entscheidung_mit_kosten_bleibt_medizin(self):
+        from core import router
+
+        for t in ("Ich habe Fieber. Weil ich eine hohe Franchise habe, möchte ich die Arztrechnung sparen. "
+                  "Muss ich damit wirklich zum Arzt, oder reicht es, wenn ich Tabletten nehme?",
+                  "J'ai de la fièvre et une franchise élevée. Dois-je aller chez le médecin ?"):
+            r = router._plausibel(self._route(typ="medizin", absicht="medizinisch"), t, [])
+            self.assertEqual(r.typ, "medizin", t)
+
+    def test_mahnung_ist_uebergabe(self):
+        from core import router
+
+        r = router._plausibel(self._route(typ="rueckfrage", absicht="rechnung"),
+                              "Ich habe eine Mahnung bekommen. Wie lange habe ich Zeit, bis ich betrieben werde?", [])
+        self.assertEqual(r.typ, "uebergabe")
+
+    def test_antwortmodell_sieht_ganzen_korpus(self):
+        from core import antwort, llm
+
+        gesehen = []
+        route = ('{"typ":"antwort","absicht":"erklaerung","sprache":"de","zahlen":{},"fehlt":[],'
+                 '"frage_kurz":"x","themen":["grundprinzip"]}')
+        folge = iter([route, "Der Spitalbeitrag ist 15 Franken pro Tag [Q11]."])
+
+        def chat(nachrichten, *a, **k):
+            gesehen.append(nachrichten[0]["content"])
+            return next(folge)
+
+        with mock.patch.object(llm, "konfiguriert", return_value=True), mock.patch.object(llm, "chat", side_effect=chat):
+            a = antwort.answer("Was kostet ein Spitaltag zusätzlich?", [])
+        self.assertIn("Q11", gesehen[-1])
+        self.assertIn("15", a["text"])
+
+
 @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
 class OhneModell(unittest.TestCase):
     """Rückfall ohne Gateway: nie abstürzen, nie erfinden."""
@@ -124,6 +181,24 @@ class OhneModell(unittest.TestCase):
 
         a = answer("Rechnung 1000 Franken, Franchise 300", [])
         self.assertIn("370", a["text"])
+
+
+class LohntSichEher(unittest.TestCase):
+    def test_lohnt_sich_eher_fuer(self):
+        from core.antwort import verdeckte_empfehlung
+
+        for t in ("Laut BAG lohnt sich eine höhere Franchise eher für gesunde Personen, die selten zum Arzt gehen.",
+                  "Eine hohe Franchise lohnt sich laut Priminfo eher für gesunde Personen.",
+                  "Une franchise élevée convient plutôt aux personnes en bonne santé.",
+                  "Una franchigia alta conviene piuttosto a persone sane."):
+            self.assertTrue(verdeckte_empfehlung(t), t)
+
+    def test_neutrale_faktoren(self):
+        from core.antwort import verdeckte_empfehlung
+
+        self.assertIsNone(verdeckte_empfehlung(
+            "Entscheidend sind Ihr Gesundheitszustand, wie oft Sie zum Arzt gehen und Ihre finanziellen Reserven."))
+        self.assertIsNone(verdeckte_empfehlung("Eine höhere Franchise senkt die Prämie, dafür bezahlt man zuerst mehr selbst."))
 
 
 if __name__ == "__main__":
@@ -213,3 +288,22 @@ class VerdeckteEmpfehlung(unittest.TestCase):
 
         self.assertTrue(verdeckte_empfehlung("Nehmen Sie die höhere Franchise."))
         self.assertTrue(verdeckte_empfehlung("Nehmen Sie eine Franchise von 2500 Franken."))
+
+
+class RechnungAusText(unittest.TestCase):
+    def test_modell_uebersieht_rechnung(self):
+        from core import router
+
+        r = router.Route(typ="antwort", absicht="erklaerung", sprache="de",
+                         zahlen={"rechnung": None, "franchise": 300.0, "franchise_bereits": None, "selbstbehalt_bereits": None})
+        t = "Vielleicht mit einem Beispiel, wenn ich Errechnung über 1000 Fr. habe und meine Franchise 300 Fr. ist"
+        r = router._plausibel(r, t, [])
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"]), ("antwort", "rechnung", 1000.0))
+
+    def test_obergrenze_ist_keine_rechnung(self):
+        from core import router
+
+        r = router.Route(typ="antwort", absicht="erklaerung", sprache="de",
+                         zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+        r = router._plausibel(r, "Gilt die Obergrenze von 700 Franken auch für die Rechnung?", [])
+        self.assertIsNone(r.zahlen["rechnung"])
