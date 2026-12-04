@@ -458,10 +458,15 @@ def _mit_dialekt(a: dict, dialekt: str | None, sprache: str) -> dict:
     """Hängt die Dialektfassung an, falls verlangt und geprüft; sonst bleibt Hochdeutsch."""
     if not dialekt or sprache != "de" or not a.get("text"):
         return a
+    d = None
+    try:
+        from .dialekt_saetze import nachschlagen
+        d = nachschlagen(a["text"], dialekt)
+    except Exception:  # noqa: BLE001  Fehler in den festen Sätzen: Apertus schreibt um
+        pass
     try:
         from .dialekt import umschreiben
-        from .dialekt_datenbank import nachschlagen
-        d = nachschlagen(a["text"], dialekt) or umschreiben(a["text"], dialekt)
+        d = d or umschreiben(a["text"], dialekt)
         if d:
             a["text_dialekt"] = d
             a["dialekt"] = dialekt
