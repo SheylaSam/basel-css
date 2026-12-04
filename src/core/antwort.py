@@ -223,10 +223,16 @@ def verdeckte_empfehlung(text: str) -> str | None:
 
 # --- Hauptfunktion -----------------------------------------------------------
 
+# Gesamtbudget für alle Modellaufrufe einer Antwort. Danach greifen die Rückfälle ohne Modell
+# (Stichwort-Router, geprüfte feste Antwort mit Kontaktweg), statt den Anrufer warten zu lassen.
+ANTWORT_FRIST = 20.0
+
+
 def answer(text: str, verlauf: list[dict] | None = None, sprache: str | None = None, dialekt: str | None = None) -> dict:
     """Siehe src/contracts.py. Stürzt nie ab: Im Fehlerfall Übergabe mit Kontaktweg."""
     try:
-        return _answer(text, verlauf, sprache, dialekt)
+        with llm.frist(ANTWORT_FRIST):
+            return _answer(text, verlauf, sprache, dialekt)
     except Exception:  # noqa: BLE001  ein Absturz darf den Anruf nicht beenden
         s = sprache if sprache in ("de", "fr", "it") else "de"
         a = _feste_antwort("uebergabe", "fehler", s, extra=False)
