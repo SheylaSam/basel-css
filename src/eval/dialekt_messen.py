@@ -55,7 +55,8 @@ BEGRIFFE = ("Franchise", "Selbstbehalt", "Prämie", "Grundversicherung", "Kunden
 # Warum keine Fassung entstand. None: answer() hat umschreiben() gar nicht aufgerufen,
 # z.B. bei einer festen Antwort nach einer harten Regel.
 GRUENDE = {"Zeitbudget": "Zeitbudget von answer() aufgebraucht", "Gateway": "Gateway-Fehler",
-           "verworfen": "von umschreiben() verworfen", None: "umschreiben() nicht aufgerufen"}
+           "verworfen": "von umschreiben() verworfen", "Ausnahme": "Ausnahme in umschreiben()",
+           None: "umschreiben() nicht aufgerufen"}
 
 GRENZE = "Ein Modell beurteilt hier die Ausgabe desselben Modells. Das ersetzt kein Urteil von Muttersprachlern."
 
@@ -194,6 +195,34 @@ def commit_von(src):
     return commit + ("+lokal" if git("status", "--porcelain", "--", "core") else "")
 
 
+def beobachter(original, llm, schritte):
+    """umschreiben() mit Zeit und Grund, falls keine Fassung herauskommt; hängt je Aufruf
+    {"sekunden", "grund"} an schritte an. llm ist das Modul core.llm des gemessenen Stands."""
+
+    def beobachtet(text, code):
+        fehler = []
+        chat = llm.chat
+
+        def chat_merkt(*args, **kwargs):
+            try:
+                return chat(*args, **kwargs)
+            except llm.LLMFehler as e:
+                fehler.append("Zeitbudget" if "Zeitbudget" in str(e) else "Gateway")
+                raise
+
+        start, grund = time.monotonic(), "Ausnahme"
+        try:
+            with patch.object(llm, "chat", chat_merkt):
+                aus = original(text, code)
+            grund = "ok" if aus else (fehler[-1] if fehler else "verworfen")
+            return aus
+        finally:
+            # Auch eine andere Ausnahme als LLMFehler wird festgehalten, answer() fängt sie ab.
+            schritte.append({"sekunden": time.monotonic() - start, "grund": grund})
+
+    return beobachtet
+
+
 def miss(src):
     """core aus src laden und alle drei Teile gegen den echten Endpunkt messen."""
     sys.path.insert(0, str(src))
@@ -206,26 +235,7 @@ def miss(src):
         sys.exit("LLM_NAME, LLM_BASE_URL oder LLM_API_KEY fehlt.")
 
     schritte = []
-    original = dialekt.umschreiben
-
-    def beobachtet(text, code):
-        """umschreiben() mit Zeit und Grund, falls keine Fassung herauskommt."""
-        fehler = []
-        chat = llm.chat
-
-        def chat_merkt(*args, **kwargs):
-            try:
-                return chat(*args, **kwargs)
-            except llm.LLMFehler as e:
-                fehler.append("Zeitbudget" if "Zeitbudget" in str(e) else "Gateway")
-                raise
-
-        start = time.monotonic()
-        with patch.object(llm, "chat", chat_merkt):
-            aus = original(text, code)
-        schritte.append({"sekunden": time.monotonic() - start,
-                         "grund": "ok" if aus else (fehler[-1] if fehler else "verworfen")})
-        return aus
+    beobachtet = beobachter(dialekt.umschreiben, llm, schritte)
 
     faelle = json.loads((EVAL / "testfaelle.json").read_text(encoding="utf-8"))
     kopf = {"commit": commit_von(src), "datum": f"{datetime.now():%d.%m.%Y %H:%M}", "modell": llm.modellname()}
@@ -263,21 +273,29 @@ def _paare(fassungen):
             for i, a in enumerate(da) for b in da[i + 1:]}
 
 
+def _je_dialekt(e):
+    """Median des Abstands jeder Fassung zu den übrigen vorhandenen Fassungen: {code: wert oder None}."""
+    paare = _paare(e["teil2"]["fassungen"])
+    return {c: _median([d for (a, b), d in paare.items() if c in (a, b)]) for c in e["teil2"]["fassungen"]}
+
+
 def _kennzahlen(e):
     t1 = e["teil1"]
     mit = [z for z in t1 if z["text_dialekt"]]
     fassungen = e["teil2"]["fassungen"]
     paare = _paare(fassungen)
-    proben = [z for z in e["teil3"] if z["fassung"] != KONTROLLE]
+    urteile = {z["fassung"]: z.get("urteil") for z in e["teil3"]}
     return {
         "vorhanden": f"{len(mit)} von {len(t1)}",
         "zahlen": f"{sum(zahlen_gleich(z['text'], z['text_dialekt']) for z in mit)} von {len(mit)}",
         "begriffe": f"{sum(begriffe_gleich(z['text'], z['text_dialekt']) for z in mit)} von {len(mit)}",
         "schritt": _sek(_median(z["sekunden_dialekt"] for z in t1)),
+        "schritt_n": sum(z["sekunden_dialekt"] is not None for z in t1),
         "teil2": f"{sum(bool(f['text']) for f in fassungen.values())} von {len(fassungen)}",
         "null": sum(d == 0 for d in paare.values()),
         "paar_median": "–" if not paare else f"{statistics.median(paare.values()):.2f}",
-        "blind": f"{sum(z.get('urteil') == NAMEN.get(z['fassung']) for z in proben)} von {len(proben)}",
+        # Nenner: alle angefragten Fassungen. Eine fehlende Fassung gilt als nicht erkannt.
+        "blind": f"{sum(urteile.get(c) == NAMEN.get(c) for c in fassungen)} von {len(fassungen)}",
     }
 
 
@@ -299,7 +317,8 @@ def _teil1(e):
               if gruende else ""),
            f"- Zahlen gleich: {k['zahlen']}. Begriffe gleich: {k['begriffe']}.",
            f"- Zeit pro Aufruf (Median): mit Dialekt {_sek(_median(z['sekunden_mit'] for z in t1))}, "
-           f"ohne {_sek(_median(z['sekunden_ohne'] for z in t1))}. Dialektschritt allein: Median {k['schritt']}, "
+           f"ohne {_sek(_median(z['sekunden_ohne'] for z in t1))}. Dialektschritt allein (nur Aufrufe, in denen answer() "
+           f"umschreiben() aufrief, {k['schritt_n']} von {len(t1)}): Median {k['schritt']}, "
            f"höchstens {_sek(max((z['sekunden_dialekt'] for z in t1 if z['sekunden_dialekt'] is not None), default=None))}.",
            ""]
     zeilen = []
@@ -360,7 +379,6 @@ def _teil2(e):
 
 
 def _teil3(e):
-    proben = [z for z in e["teil3"] if z["fassung"] != KONTROLLE]
     kontrolle = [z for z in e["teil3"] if z["fassung"] == KONTROLLE]
     aus = ["#### Teil 3: Blindprobe", "",
            f"Apertus (`{e.get('modell') or 'LLM_NAME'}`) bekommt jede Fassung aus Teil 2 ohne Angabe des Dialekts "
@@ -370,10 +388,16 @@ def _teil3(e):
     for z in kontrolle:
         aus += [f"- Kontrolle Hochdeutsch: erkannt als {z.get('urteil') or 'Fehler: ' + str(z.get('fehler'))}"]
     aus += [""]
-    zeilen = [[f"{NAMEN.get(z['fassung'], KONTROLLE_NAME)} (`{z['fassung']}`)",
-               z.get("urteil") or f"Fehler: {z.get('fehler')}",
-               _ja(z.get("urteil") == NAMEN.get(z["fassung"], KONTROLLE_NAME)), _sek(z.get("sekunden"))]
-              for z in e["teil3"]]
+    geprueft = {z["fassung"]: z for z in e["teil3"]}
+    zeilen = []
+    for c in [*e["teil2"]["fassungen"], KONTROLLE]:
+        z = geprueft.get(c)
+        name = f"{NAMEN.get(c, KONTROLLE_NAME)} (`{c}`)"
+        if z is None:
+            zeilen.append([name, "keine Fassung, nicht erkannt", "nein", "–"])
+            continue
+        zeilen.append([name, z.get("urteil") or f"Fehler: {z.get('fehler')}",
+                       _ja(z.get("urteil") == NAMEN.get(c, KONTROLLE_NAME)), _sek(z.get("sekunden"))])
     return aus + tabelle(["Fassung", "Urteil Apertus", "richtig", "Zeit"], zeilen)
 
 
@@ -401,6 +425,12 @@ def bericht(roh):
     aus += tabelle(["Etikett", "Commit", "Gemessen am", "Teil 1: Dialektfassung", "Zahlen gleich",
                     "Begriffe gleich", "Dialektschritt (Median)", "Teil 2: Fassungen", "Paare mit Abstand 0",
                     "Abstand zwischen Dialekten (Median)", "Blindprobe richtig"], zeilen)
+    aus += ["Abstand je Dialekt zu den übrigen Fassungen aus Teil 2 (Median über die Zeile der Matrix):", ""]
+    je = {etikett: _je_dialekt(e) for etikett, e in roh.items()}
+    codes = list(dict.fromkeys(c for werte in je.values() for c in werte))
+    aus += tabelle(["Dialekt", *roh],
+                   [[f"{NAMEN.get(c, c)} (`{c}`)",
+                     *("–" if je[t].get(c) is None else f"{je[t][c]:.2f}" for t in roh)] for c in codes])
     for etikett, e in roh.items():
         aus += [f"### {etikett} (`{e['commit']}`)", "",
                 f"Gemessen am {e['datum']} mit `core` aus Commit `{e['commit']}`, Modell `{e.get('modell')}`.", ""]
