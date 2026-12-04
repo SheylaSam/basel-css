@@ -1,13 +1,14 @@
 {
   "meta": {
     "sprache": "de",
-    "version": "0.1-entwurf",
+    "version": "0.2-entwurf",
     "abgerufen": "2026-12-04",
-    "hinweis": "Entwurf, noch nicht gegengelesen. Gesetzestexte sind wörtlich aus der konsolidierten Fassung auf Fedlex übernommen. Einträge mit wortlaut=false sind eigene Zusammenfassungen.",
+    "hinweis": "Entwurf, noch nicht gegengelesen. Gesetzestexte (typ=gesetz) sind wörtlich aus der konsolidierten Fassung auf Fedlex übernommen. Einträge mit wortlaut=false sind eigene Zusammenfassungen. Das Feld pruefstatus sagt, ob der Originaltext gelesen wurde oder nur eine maschinelle Zusammenfassung der Seite.",
     "lizenzen": {
       "bundesrecht": "Amtlicher Erlasstext des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Massgebend ist die Veröffentlichung in der Amtlichen Sammlung.",
       "css": "Inhalt von css.ch, urheberrechtlich geschützt. Hier nur in eigenen Worten zusammengefasst und verlinkt.",
-      "synthetisch": "Synthetisches Beispiel aus dem Challenge-Repository, keine echten Personen oder Daten."
+      "synthetisch": "Synthetisches Beispiel aus dem Challenge-Repository, keine echten Personen oder Daten.",
+      "bund_web": "Inhalt von bag.admin.ch bzw. priminfo.admin.ch. Laut admin.ch/Rechtliches braucht jede Reproduktion die schriftliche Zustimmung. Hier nur in eigenen Worten zusammengefasst und verlinkt."
     }
   },
   "quellen": [
@@ -22,7 +23,8 @@
       "erlass": "Bundesgesetz über die Krankenversicherung (KVG), SR 832.10",
       "stand": "2026-07-01",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q02",
@@ -35,7 +37,8 @@
       "erlass": "Verordnung über die Krankenversicherung (KVV), SR 832.102",
       "stand": "2026-10-22",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q03",
@@ -48,7 +51,8 @@
       "erlass": "Verordnung über die Krankenversicherung (KVV), SR 832.102",
       "stand": "2026-10-22",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q04",
@@ -61,7 +65,8 @@
       "erlass": "Verordnung über die Krankenversicherung (KVV), SR 832.102",
       "stand": "2026-10-22",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q05",
@@ -74,7 +79,8 @@
       "erlass": "Verordnung über die Krankenversicherung (KVV), SR 832.102",
       "stand": "2026-10-22",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_93",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q06",
@@ -87,7 +93,8 @@
       "erlass": "Verordnung über die Krankenversicherung (KVV), SR 832.102",
       "stand": "2026-10-22",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_94",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q07",
@@ -100,7 +107,8 @@
       "erlass": "Bundesgesetz über die Krankenversicherung (KVG), SR 832.10",
       "stand": "2026-07-01",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_7",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q08",
@@ -113,7 +121,8 @@
       "erlass": "Verordnung über die Krankenversicherung (KVV), SR 832.102",
       "stand": "2026-10-22",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_95",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q09",
@@ -126,7 +135,8 @@
       "erlass": "Bundesgesetz über die Krankenversicherung (KVG), SR 832.10",
       "stand": "2026-07-01",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q10",
@@ -139,7 +149,8 @@
       "erlass": "Bundesgesetz über die Krankenversicherung (KVG), SR 832.10",
       "stand": "2026-07-01",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q11",
@@ -152,7 +163,8 @@
       "erlass": "Verordnung über die Krankenversicherung (KVV), SR 832.102",
       "stand": "2026-10-22",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_104",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q12",
@@ -165,7 +177,8 @@
       "erlass": "Verordnung über die Krankenversicherung (KVV), SR 832.102",
       "stand": "2026-10-22",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "Q13",
@@ -178,7 +191,8 @@
       "erlass": "Bundesgesetz über die Krankenversicherung (KVG), SR 832.10",
       "stand": "2026-07-01",
       "url": "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
-      "lizenz": "bundesrecht"
+      "lizenz": "bundesrecht",
+      "pruefstatus": "original"
     },
     {
       "id": "K01",
@@ -190,7 +204,8 @@
       "herausgeber": "CSS",
       "stand": "2026-12-04",
       "url": "https://www.css.ch/de/privatkunden/meine-gesundheit/beratung/medizinischer-rat-24h.html",
-      "lizenz": "css"
+      "lizenz": "css",
+      "pruefstatus": "zusammenfassung"
     },
     {
       "id": "K02",
@@ -202,7 +217,8 @@
       "herausgeber": "CSS",
       "stand": "2026-12-04",
       "url": "https://www.css.ch/de/privatkunden/meine-gesundheit/beratung/medizinischer-rat-24h.html",
-      "lizenz": "css"
+      "lizenz": "css",
+      "pruefstatus": "zusammenfassung"
     },
     {
       "id": "B01",
@@ -214,7 +230,194 @@
       "herausgeber": "CSS, Challenge-Repository",
       "stand": "2026-11-15",
       "url": "data/synthetic_leistungsabrechnung_v2.pdf",
-      "lizenz": "synthetisch"
+      "lizenz": "synthetisch",
+      "pruefstatus": "original"
+    },
+    {
+      "id": "E01",
+      "thema": "grundprinzip",
+      "typ": "erklaerung",
+      "titel": "BAG – Franchise zuerst, dann 10 Prozent Selbstbehalt",
+      "text": "Die Kostenbeteiligung besteht aus einem festen Jahresbetrag, der Franchise, und aus dem Selbstbehalt von 10 Prozent der Kosten, die über der Franchise liegen. Mit der ordentlichen Franchise von 300 Franken beträgt die höchste Kostenbeteiligung für Erwachsene 1000 Franken pro Kalenderjahr, nämlich 300 Franken Franchise plus höchstens 700 Franken Selbstbehalt. Kinder zahlen keine Franchise, ihr Selbstbehalt ist auf 350 Franken begrenzt.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit BAG",
+      "stand": "2026-12-04",
+      "url": "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+      "lizenz": "bund_web",
+      "pruefstatus": "zusammenfassung"
+    },
+    {
+      "id": "E02",
+      "thema": "kalenderjahr",
+      "typ": "erklaerung",
+      "titel": "BAG/Priminfo – Zuordnung zum Kalenderjahr und Jahreswechsel",
+      "text": "Eine Behandlung wird dem Kalenderjahr zugerechnet, in dem sie stattgefunden hat. Wann die Rechnung gestellt oder abgerechnet wird, spielt dafür keine Rolle. Die Franchise gilt pro Kalenderjahr und beginnt am 1. Januar neu. Eine Behandlung, die über den Jahreswechsel dauert, kann die Franchise deshalb zweimal hintereinander auslösen.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit BAG (Priminfo)",
+      "stand": "2026-12-04",
+      "url": "https://www.priminfo.admin.ch/de/faq",
+      "lizenz": "bund_web",
+      "pruefstatus": "zusammenfassung"
+    },
+    {
+      "id": "E03",
+      "thema": "franchise_wahl",
+      "typ": "erklaerung",
+      "titel": "Priminfo – Welche Faktoren bei der Wahl der Franchise zählen",
+      "text": "Mit steigender Franchise sinkt die Prämie. Eine hohe Franchise lohnt sich laut Priminfo eher für gesunde Personen, die selten zum Arzt gehen und genug Erspartes haben, um im Ernstfall die höhere Kostenbeteiligung zu tragen. Eine tiefe Franchise passt eher für Personen, die oft oder regelmässig in Behandlung sind. Die Faktoren sind also: der Gesundheitszustand, wie häufig man Behandlungen braucht, und die finanziellen Reserven.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit BAG (Priminfo)",
+      "stand": "2026-12-04",
+      "url": "https://www.priminfo.admin.ch/de/sparen/grundversicherung",
+      "lizenz": "bund_web",
+      "pruefstatus": "zusammenfassung",
+      "hinweis": "Allgemeine Entscheidungsfaktoren. Der Bot leitet daraus keine persönliche Empfehlung ab."
+    },
+    {
+      "id": "E04",
+      "thema": "franchise_wahl",
+      "typ": "erklaerung",
+      "titel": "BAG – Höhere Franchise heisst höheres finanzielles Risiko",
+      "text": "Erwachsene können eine Franchise zwischen 300 und 2500 Franken wählen. Eine höhere Franchise senkt die Prämie, dafür bezahlt man bei einer Behandlung zuerst mehr selbst. Das BAG weist darauf hin, dass man den gewählten Betrag im Krankheitsfall auch aufbringen können muss. Auch Leistungen nach einem Unfall unterliegen der Kostenbeteiligung.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit BAG",
+      "stand": "2026-12-04",
+      "url": "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen",
+      "lizenz": "bund_web",
+      "pruefstatus": "zusammenfassung"
+    },
+    {
+      "id": "E05",
+      "thema": "franchise_wahl",
+      "typ": "erklaerung",
+      "titel": "Priminfo – Höchstrabatt pro Jahr je Franchise",
+      "text": "Der Prämienrabatt für eine höhere Franchise ist gesetzlich begrenzt. Für Erwachsene beträgt der Höchstrabatt pro Jahr: bei Franchise 500 Franken 140 Franken, bei 1000 Franken 490 Franken, bei 1500 Franken 840 Franken, bei 2000 Franken 1190 Franken, bei 2500 Franken 1540 Franken. Der tatsächliche Rabatt hängt von Versicherer, Wohnort und Modell ab.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit BAG (Priminfo)",
+      "stand": "2026-12-04",
+      "url": "https://www.priminfo.admin.ch/de/sparen/grundversicherung",
+      "lizenz": "bund_web",
+      "pruefstatus": "zusammenfassung"
+    },
+    {
+      "id": "E06",
+      "thema": "franchise_wahl",
+      "typ": "erklaerung",
+      "titel": "Priminfo – Franchisenrechner als nächster Schritt",
+      "text": "Der Franchisenrechner des Bundes vergleicht die jährlichen Gesamtkosten für jede Franchise. Man gibt Wohnort, Geburtsjahr, Krankenkasse, Modell, Unfalldeckung und die erwarteten Gesundheitskosten ein. Der Rechner ist anonym und werbefrei.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit BAG (Priminfo)",
+      "stand": "2026-12-04",
+      "url": "https://www.priminfo.admin.ch/de/sparen/franchisenrechner",
+      "lizenz": "bund_web",
+      "pruefstatus": "zusammenfassung"
+    },
+    {
+      "id": "E07",
+      "thema": "franchise_wahl",
+      "typ": "erklaerung",
+      "titel": "CSS – Franchise ändern: Fristen und Meldewege",
+      "text": "Bei CSS kann die Franchise jedes Jahr angepasst werden, unabhängig von der Krankengeschichte. Die neue Franchise gilt ab 1. Januar. Wer die Franchise senken will, meldet das bis zum letzten Arbeitstag im November. Wer sie erhöhen will, meldet das bis zum letzten Arbeitstag im Dezember. Meldewege sind das Online-Formular, myCSS oder das Kundenservice-Center unter 0844 277 277.",
+      "wortlaut": false,
+      "herausgeber": "CSS",
+      "stand": "2026-12-04",
+      "url": "https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen/versicherung-anpassen/franchise-aendern.html",
+      "lizenz": "css",
+      "pruefstatus": "zusammenfassung",
+      "hinweis": "Die Quellen nennen die Fristen leicht unterschiedlich: BAG schreibt 30. November bzw. empfiehlt Mitte Dezember, eine andere CSS-Seite nennt 30. November und 31. Dezember. Für verbindliche Daten ans Kundenservice-Center verweisen."
+    },
+    {
+      "id": "E08",
+      "thema": "franchise_wahl",
+      "typ": "erklaerung",
+      "titel": "CSS – Faustregel und Reserve",
+      "text": "CSS nennt als allgemeine Faustregel: Wer mit jährlichen Krankheitskosten unter 2000 Franken rechnet, fährt mit der Franchise von 2500 Franken günstiger, bei höheren Kosten mit der Franchise von 300 Franken. Wer die höchste Franchise wählt, sollte laut CSS eine Reserve von mindestens 3200 Franken haben.",
+      "wortlaut": false,
+      "herausgeber": "CSS",
+      "stand": "2026-12-04",
+      "url": "https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen/versicherung-anpassen/franchise-aendern.html",
+      "lizenz": "css",
+      "pruefstatus": "zusammenfassung",
+      "hinweis": "Veröffentlichte allgemeine Faustregel von CSS. Nur als solche zitieren, nicht als persönliche Empfehlung formulieren."
+    },
+    {
+      "id": "E09",
+      "thema": "rechenbeispiel",
+      "typ": "erklaerung",
+      "titel": "CSS – Rechenbeispiel mit Franchise 300 Franken",
+      "text": "Beispiel für eine erwachsene Person mit Franchise 300 Franken, die im Jahr noch keine Kosten hatte: Die Arztrechnung beträgt 450 Franken. Davon gehen zuerst 300 Franken an die Franchise. Es bleiben 150 Franken. Davon bezahlt die Person 10 Prozent Selbstbehalt, also 15 Franken. Die Kostenbeteiligung beträgt insgesamt 315 Franken, die Versicherung übernimmt 135 Franken.",
+      "wortlaut": false,
+      "herausgeber": "CSS",
+      "stand": "2024-01-01",
+      "url": "https://www.css.ch/content/dam/css/de/documents/privatkunden/richtig-versichert/96_d_berechnung_kostenbeteiligung.pdf",
+      "lizenz": "css",
+      "pruefstatus": "original",
+      "hinweis": "Der Betrag von 135 Franken ist aus dem Beispiel berechnet (450 minus 315), er steht nicht ausdrücklich in der Quelle."
+    },
+    {
+      "id": "E10",
+      "thema": "kalenderjahr",
+      "typ": "erklaerung",
+      "titel": "CSS – Behandlungsdatum und Reihenfolge der Rechnungen",
+      "text": "Massgebend für Franchise und Selbstbehalt ist das Behandlungsdatum. CSS rechnet in der Reihenfolge ab, in der die Rechnungen eingehen. Der Selbstbehalt beträgt 10 Prozent der Kosten über der Franchise, höchstens 700 Franken pro Jahr für Erwachsene und 350 Franken für Kinder bis zum vollendeten 18. Altersjahr.",
+      "wortlaut": false,
+      "herausgeber": "CSS",
+      "stand": "2024-01-01",
+      "url": "https://www.css.ch/content/dam/css/de/documents/privatkunden/richtig-versichert/96_d_berechnung_kostenbeteiligung.pdf",
+      "lizenz": "css",
+      "pruefstatus": "original"
+    },
+    {
+      "id": "E11",
+      "thema": "leistungsabrechnung",
+      "typ": "erklaerung",
+      "titel": "CSS – Was die Leistungsabrechnung zeigt",
+      "text": "Die Leistungsabrechnung zeigt, wer welche Kosten trägt: was man selbst bezahlt, was CSS übernimmt und welche Kosten nicht versichert sind. Sie weist Franchise und Selbstbehalt aus, zusammen ergeben sie die Kostenbeteiligung. In myCSS sind die Leistungsabrechnungen der letzten fünf Jahre einsehbar, dazu der bisher bezahlte Selbstbehalt in der Jahresübersicht.",
+      "wortlaut": false,
+      "herausgeber": "CSS",
+      "stand": "2026-12-04",
+      "url": "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/rechnung-zahlung.html",
+      "lizenz": "css",
+      "pruefstatus": "zusammenfassung"
+    },
+    {
+      "id": "E12",
+      "thema": "jahresobergrenze",
+      "typ": "erklaerung",
+      "titel": "CSS – Tieferer Höchstbetrag im Modell Multimed",
+      "text": "Der Höchstbetrag des Selbstbehalts beträgt für Erwachsene 700 Franken pro Kalenderjahr. Im CSS-Modell Multimed liegt er bei 400 Franken. Für Kinder beträgt er 350 Franken.",
+      "wortlaut": false,
+      "herausgeber": "CSS",
+      "stand": "2026-12-04",
+      "url": "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html",
+      "lizenz": "css",
+      "pruefstatus": "zusammenfassung"
+    },
+    {
+      "id": "E13",
+      "thema": "ausnahmen",
+      "typ": "erklaerung",
+      "titel": "BAG – Höherer Selbstbehalt bei bestimmten Medikamenten",
+      "text": "Für bestimmte Arzneimittel gilt ein Selbstbehalt von 40 statt 10 Prozent, wenn es ein austauschbares, günstigeres Präparat gibt. Es bleibt bei 10 Prozent, wenn das Originalpräparat aus medizinischen Gründen ausdrücklich verordnet wird.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit BAG",
+      "stand": "2026-12-04",
+      "url": "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte",
+      "lizenz": "bund_web",
+      "pruefstatus": "zusammenfassung"
+    },
+    {
+      "id": "E14",
+      "thema": "spital",
+      "typ": "erklaerung",
+      "titel": "BAG – Franchise und Selbstbehalt gelten auch im Spital",
+      "text": "Franchise und Selbstbehalt gelten für ambulante und für stationäre Behandlungen, solange sie im Kalenderjahr noch nicht ausgeschöpft sind. Der Spitalbeitrag von 15 Franken pro Tag kommt zusätzlich dazu und wird nicht an Franchise oder Selbstbehalt angerechnet.",
+      "wortlaut": false,
+      "herausgeber": "Bundesamt für Gesundheit BAG",
+      "stand": "2026-12-04",
+      "url": "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+      "lizenz": "bund_web",
+      "pruefstatus": "zusammenfassung"
     }
   ]
 }
