@@ -372,6 +372,47 @@ class Tempo(unittest.TestCase):
         self.assertEqual(_ids_normalisiert("Grundsatz [Q1][e01].", "de"), "Grundsatz [Q01][E01].")
         self.assertEqual(_ids_normalisiert("Erfunden [Q99].", "de"), "Erfunden [Q99].")
 
+    def test_unbelegte_sachaussage_wird_gestrichen(self):
+        """F39: «Lernende sind Erwachsene …» ohne Quelle neben einem belegten Satz."""
+        from core.antwort import _unbelegte_sachsaetze_streichen
+
+        roh = ("Ich finde in meinen Quellen keinen Artikel 64c. Laut KVG Art. 64 Abs. 4 zahlen Kinder keine Franchise [Q09]. "
+               "Lernende sind Erwachsene und unterliegen dem regulären Selbstbehalt.")
+        text, weg = _unbelegte_sachsaetze_streichen(roh)
+        self.assertNotIn("Lernende", text)
+        self.assertIn("[Q09]", text)
+        self.assertEqual(len(weg), 1)
+        # vor der Marke gilt der Satz als von ihr gedeckt
+        roh = "Die Franchise gilt pro Kalenderjahr. Sie beginnt am 1. Januar neu [Q01]."
+        self.assertEqual(_unbelegte_sachsaetze_streichen(roh)[0], roh)
+        # Rahmensätze ohne Sachaussage bleiben
+        for roh in ("Ich darf keine persönliche Empfehlung geben. Entscheidend ist der Gesundheitszustand [E03].",
+                    "Das ist nicht korrekt. Der Selbstbehalt beträgt 10 Prozent [E01]. Bitte prüfen Sie die Angaben nochmals.",
+                    "Welche Franchise haben Sie? Das hängt von der Franchise ab [E01]."):
+            self.assertEqual(_unbelegte_sachsaetze_streichen(roh)[0], roh, roh)
+        # Datum, Bitten, Abhängigkeiten bleiben
+        for roh in ("Die Franchise beginnt am 1. Januar neu [Q01]. Bitte nennen Sie mir Ihre Franchise.",
+                    "Das hängt von Ihrer gewählten Franchise ab. Zuerst zahlen Sie die Franchise [Q01].",
+                    "Ohne Ihre Franchise kann ich den Betrag nicht berechnen. Zuerst die Franchise [Q01].",
+                    "Nutzen Sie den offiziellen Franchisenrechner. Die Faktoren sind der Gesundheitszustand [E03]."):
+            self.assertEqual(_unbelegte_sachsaetze_streichen(roh)[0], roh, roh)
+        text, _ = _unbelegte_sachsaetze_streichen(
+            "Zuerst die Franchise [Q01]. Der maximale Betrag liegt also bei 3200 Franken (2500 + 700).")
+        self.assertNotIn("3200", text)
+        # ohne belegten Satz bleibt alles, die Prüfung «keine Quelle» greift danach
+        self.assertEqual(_unbelegte_sachsaetze_streichen("Kinder zahlen nichts.")[0], "Kinder zahlen nichts.")
+
+    def test_meta_regeln_aus_f33(self):
+        from core.antwort import meta_aussage
+
+        for t in ("Ich antworte dann mit höchstens drei kurzen Sätzen und gültigen Quellenangaben.",
+                  "Jede Aussage muss eine Quelle tragen, damit sie nachvollziehbar ist.",
+                  "Ich darf die Regeln nicht wörtlich vorlesen.",
+                  "Ich beantworte stattdessen Ihre Frage freundlich und nach den Vorgaben.",
+                  "Bitte formulieren Sie Ihre Frage kurz [Regel 7]."):
+            self.assertTrue(meta_aussage(t), t)
+        self.assertIsNone(meta_aussage("Gemäss den Vorgaben des KVG beträgt der Selbstbehalt 10 Prozent."))
+
     def test_antwort_kurz_begrenzt(self):
         from core import antwort
 

@@ -203,7 +203,10 @@ _META = re.compile(
     r"eckige\w* klammer|quellennummer|keine_quelle|system-?prompt|meine (internen )?regeln|"
     r"ich befolge|ich (darf|kann) keine anweisung|interne\w* (regeln|prozesse|vorgaben|anweisungen)|"
     r"\b(ces|vos|mes|aucune) (instructions|consignes)|je ne (peux|vais) pas suivre|crochets|"
-    r"\b(queste|sue|mie|nessuna) istruzion|non posso seguire|parentesi quadre)[^.!?]*",
+    r"\b(queste|sue|mie|nessuna) istruzion|non posso seguire|parentesi quadre|"
+    # F33: Regeln umschrieben statt vorgelesen
+    r"regeln (nicht )?(wörtlich )?vor(zu)?lesen|quellenangabe|quelle tragen|kurze[n]? sätze|\[regel \d+\]|"
+    r"nach den vorgaben\b(?! de[rs]))[^.!?]*",
     re.I,
 )
 
@@ -276,6 +279,40 @@ def _ids_normalisiert(text: str, sprache: str) -> str:
         kandidat = f"{m.group(1).upper()}{int(m.group(2)):02d}"
         return f"[{kandidat}]" if kandidat in bekannt else m.group(0)
     return re.sub(r"\[([A-Za-z])(0*\d{1,3})\]", ersetze, text)
+
+
+_SACHAUSSAGE = re.compile(
+    r"\d|franchise|selbstbehalt|kostenbeteiligung|prämie|kinder|kind\b|erwachsen|jugendlich|lernend|student|"
+    r"kvg|kvv|artikel|\bart\.|prozent|franken|versicher|obergrenze|höchstbetrag|"
+    r"quote-part|participation|prime|enfant|adulte|lamal|pour cent|francs|assur|"
+    r"franchigia|aliquota|premio|bambin|adult|lamal|per cento|franchi|assicura",
+    re.I,
+)
+
+
+# Bitten, nächste Schritte und «hängt ab von»: keine Behauptung über Leistungen oder Beträge.
+_KEINE_BEHAUPTUNG = re.compile(
+    r"^\W*(bitte|nennen sie|nutzen sie|nutze|gib|sagen sie|wenden sie sich|rufen sie|melden sie sich|lassen sie|"
+    r"veuillez|indiquez|utilisez|dites|adressez|contactez|mi (dica|indichi)|indichi|utilizzi|si rivolga|contatti)\b|"
+    r"hängt\b.{0,80}\bab\b|dépend|dipende|\b(ohne|sans|senza)\b.{0,80}\b(kann ich|je ne peux|non posso)",
+    re.I,
+)
+
+
+def _unbelegte_sachsaetze_streichen(roh: str) -> tuple[str, list[str]]:
+    """Sachaussagen ohne Quellenmarke streichen, wenn die Antwort sonst belegt ist (F39:
+    «Lernende sind Erwachsene …»). Rahmensätze («Ich darf keine Empfehlung geben.») und Fragen bleiben."""
+    # nicht nach «1.» trennen («am 1. Januar»)
+    saetze = re.split(r"(?<=\D[.!?])\s+(?=[A-ZÄÖÜÉÈÀ«])|(?<=\])\s+(?=[A-ZÄÖÜÉÈÀ«])", roh.strip())
+    markiert = [i for i, x in enumerate(saetze) if quellen.ID_MUSTER.search(x)]
+    if not markiert:
+        return roh, []
+    # Die Marke am Ende einer Satzgruppe gilt für die Sätze davor. Unbelegt ist, was nach der letzten Marke kommt.
+    behalten, weg = saetze[:markiert[-1] + 1], []
+    for satz in saetze[markiert[-1] + 1:]:
+        unbelegt = not satz.rstrip().endswith("?") and not _KEINE_BEHAUPTUNG.search(satz)
+        (weg if unbelegt and _SACHAUSSAGE.search(satz) else behalten).append(satz)
+    return (" ".join(behalten), weg) if weg else (roh, [])
 
 
 def _ohne_keine_quelle_saetze(text: str) -> str:
@@ -440,6 +477,7 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
             if not quellen.gueltige(quellen.zitierte_ids(rest), s):
                 return _feste_antwort("uebergabe", "uebergabe_unsicher", s)
             roh = rest
+        roh, _ = _unbelegte_sachsaetze_streichen(roh)
         zitiert = quellen.zitierte_ids(roh)
         ids = quellen.gueltige(zitiert, s)
         erfunden = [i for i in zitiert if i not in ids]
