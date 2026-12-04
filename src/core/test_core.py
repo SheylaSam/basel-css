@@ -1159,3 +1159,66 @@ class RechnungAusText(unittest.TestCase):
                          zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
         r = router._plausibel(r, "Gilt die Obergrenze von 700 Franken auch für die Rechnung?", [])
         self.assertIsNone(r.zahlen["rechnung"])
+
+
+class Hoeren(unittest.TestCase):
+    """Variante 1: Apertus hört mit, Whisper hilft. Abweichungen führen zurück zu Whisper."""
+
+    def _verstehe(self, whisper, apertus):
+        from core import hoeren, llm
+
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.object(llm, "chat", return_value=apertus):
+            return hoeren.verstehen(b"RIFF....", whisper, "de")
+
+    def test_hoerfehler_korrigiert(self):
+        r = self._verstehe("Ich habe meine Franschiesen erreicht, muss ich die Rechnung noch zahlen?",
+                           "Ich habe meine Franchise erreicht, muss ich die Rechnung noch zahlen?")
+        self.assertEqual(r["quelle"], "apertus")
+        self.assertIn("Franchise", r["text"])
+
+    def test_neue_zahl_gilt_nicht(self):
+        r = self._verstehe("Meine Franchise ist hoch, wie viel zahle ich bei der Rechnung?",
+                           "Meine Franchise ist 2500 Franken, wie viel zahle ich bei der Rechnung?")
+        self.assertEqual(r["quelle"], "whisper")
+        self.assertIn("neue Zahl", r["grund"])
+        # mehr neue Beträge als verstümmelte Stellen
+        r = self._verstehe("Meine Franchise ist Streihel-Franken, wie viel zahle ich bei der Rechnung?",
+                           "Meine Franchise ist 300 Franken, wie viel zahle ich bei der Rechnung über 1000 Franken?")
+        self.assertEqual(r["quelle"], "whisper")
+
+    def test_verstuemmelter_betrag_wird_korrigiert(self):
+        """Frage 02: «Streihel-Franken» ist «dreihundert Franken»."""
+        r = self._verstehe("Nämlich war meine Frau Monschise Streihel-Franken und ich bekomme eine Rechnung über 1000 Franken.",
+                           "Nämlich war meine Franchise dreihundert Franken und ich bekomme eine Rechnung über 1000 Franken.")
+        self.assertEqual(r["quelle"], "apertus")
+        self.assertIn("dreihundert", r["text"])
+
+    def test_empfehlung_darf_nicht_verschwinden(self):
+        """Frage 07: Apertus machte aus der Empfehlungsfrage eine Rechnungsfrage."""
+        r = self._verstehe("Welche Franschise würden Sie mir empfehlen, damit ich wenig zahle?",
+                           "Ich habe eine Rechnung erhalten, wie viel muss ich selber zahlen?")
+        self.assertEqual(r["quelle"], "whisper")
+        self.assertIn("empfehlung", r["grund"])
+
+    def test_nachschauen_darf_nicht_verschwinden(self):
+        """Frage 10: Versichertennummer und Nachschauen müssen bleiben, sonst keine Übergabe."""
+        r = self._verstehe("Können Sie nachschauen, was meine Behandlung kostet? Ich habe meine Versichertennummer.",
+                           "Wie funktioniert die Abrechnung von Arztrechnungen?")
+        self.assertEqual(r["quelle"], "whisper")
+
+    def test_ausfall_und_leere_antwort(self):
+        from core import hoeren, llm
+
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.object(llm, "chat", side_effect=llm.LLMFehler("Zeitbudget aufgebraucht")):
+            self.assertEqual(hoeren.verstehen(b"x", "Was ist die Franchise?", "de")["quelle"], "whisper")
+        self.assertEqual(self._verstehe("Was ist die Franchise genau?", "")["quelle"], "whisper")
+        with mock.patch.object(llm, "konfiguriert", return_value=False):
+            self.assertEqual(hoeren.verstehen(b"x", "Was ist die Franchise?", "de")["text"], "Was ist die Franchise?")
+
+    def test_erfundener_langer_text(self):
+        r = self._verstehe("Was ist der Selbstbehalt?",
+                           "Ich bin Art Director und arbeite an einem Projekt mit fünfzehn Lernenden, die sich fragen, "
+                           "wie der Selbstbehalt bei der Grundversicherung in der Schweiz genau berechnet wird.")
+        self.assertEqual(r["quelle"], "whisper")
