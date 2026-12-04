@@ -148,14 +148,13 @@ The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur
 - **Where it runs:** hosted endpoint at CSCS, set through `LLM_BASE_URL`; model name through `LLM_NAME`.
 
 No fine-tuning, no adapters, no quantisation on our side. Prompts live in
-`src/core/router.py`, `src/core/antwort.py` and `src/core/dialekt.py`. A connection test on 4 Dec 2026 returned a short
-completion from the 70B model in about 1.2 s (single call, not a benchmark).
+`src/core/router.py`, `src/core/antwort.py` and `src/core/dialekt.py`.
 
 ### Models and components (rule 6)
 
 | Model / component | Version | Role | Used at | Licence | Limitations |
 | --- | --- | --- | --- | --- | --- |
-| Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Answer, dialect rewrite, router fallback | runtime | Apache-2.0, plus Acceptable Use Policy v1.5 | Without sources it mixed up Franchise and Selbstbehalt in our test; hence source binding |
+| Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Answer, dialect rewrite, router fallback | runtime | Apache-2.0, plus Acceptable Use Policy v1.5 | Response time varies: single calls took 5.0 s (median) and up to 21.9 s in a separate probe |
 | Apertus v1.5 8B | `swiss-ai/Apertus-v1.5-8B` | Router | runtime | Apache-2.0, plus Acceptable Use Policy v1.5 | Right behaviour in 21 of 30 calls in the probe, before the fixed follow-up rules that now check its choice |
 | Whisper small | `Systran/faster-whisper-small` | Speech-to-text, German, French and Italian | runtime | MIT | Errors on technical terms and numbers in Swiss recordings: 27 of 34 key items correct |
 | Whisper Swiss German | `gcoli/whisper-large-v3-swiss-german-mit` | Speech-to-text, dialect → Standard German | planned | MIT | Not connected; 32 of 34 key items, and only with the language preset |
