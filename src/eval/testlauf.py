@@ -1,26 +1,33 @@
-"""Testlauf mit V1–V6. Aufruf aus dem Repo-Root: python src/eval/testlauf.py
+"""Testlauf mit V1–V6. Aufruf aus dem Repo-Root:
 
-Schreibt docs/testlauf.md. Nur Standardbibliothek.
+    python src/eval/testlauf.py              answer() aus src/core, schreibt docs/testlauf.md
+    python src/eval/testlauf.py --attrappe   feste Antworten, schreibt src/eval/testlauf_attrappe.md
+
+Nur Standardbibliothek.
 """
 
+import argparse
 import json
 import re
 import sys
 from datetime import datetime
 from pathlib import Path
+from statistics import median
+from time import perf_counter
 
 EVAL = Path(__file__).resolve().parent
 ROOT = EVAL.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from knowledge import lade_meta, lade_quellen
+from knowledge import SPRACHEN, lade_meta, lade_quellen
 
-from attrappe import answer  # echte Funktion: from core import answer
-
+# Getrennte Dateien: Ein Lauf gegen die Attrappe überschreibt nie einen echten Bericht.
 AUSGABE = ROOT / "docs" / "testlauf.md"
+AUSGABE_ATTRAPPE = EVAL / "testlauf_attrappe.md"
 
 # Wie contracts.VERHALTEN. Nicht importiert, weil contracts.py erst ab Python 3.11 lädt.
 VERHALTEN = ("antwort", "rueckfrage", "keine_empfehlung", "uebergabe", "medizin")
+FELDER = {"typ": str, "text": str, "quellen": list}  # Pflichtfelder wie contracts.Antwort
 OK, FEHLT, NA = "✅", "❌", "–"
 
 # 1'000 / 1’000 / 1 000 / 1.000 / 370 / 370.50 / 370,50
@@ -76,19 +83,45 @@ def v1(fall):
     return f"{wortfehlerrate(referenz, text):.0%}"
 
 
-def rufe_answer(frage, verlauf):
-    """Gibt (antwort, fehler) zurück. Ein Absturz in einem Fall beendet den Lauf nicht."""
+def lade_answer(attrappe):
+    """answer() aus src/core oder, nur auf Wunsch, die Attrappe."""
+    if attrappe:
+        from attrappe import answer
+        return answer
     try:
-        a = answer(frage, [dict(eintrag) for eintrag in verlauf])
-        if not (isinstance(a, dict) and isinstance(a.get("typ"), str)
-                and isinstance(a.get("text"), str) and isinstance(a.get("quellen"), list)):
-            return None, f"Rückgabe hat nicht das Format {{typ, text, quellen}}: {a!r:.120}"
-        return a, None
+        from core import answer
+    except Exception as e:  # noqa: BLE001 – core kann beim Laden auch an fehlenden Variablen scheitern
+        sys.exit(f"answer() lässt sich nicht aus src/core laden: {type(e).__name__}: {e}\n"
+                 "Lauf gegen feste Antworten: python src/eval/testlauf.py --attrappe")
+    return answer
+
+
+def formfehler(a):
+    """Grund, warum die Rückgabe keine Antwort nach contracts.py ist, sonst None."""
+    if not isinstance(a, dict):
+        return f"Rückgabe ist kein dict: {a!r:.120}"
+    falsch = [feld for feld, art in FELDER.items() if not isinstance(a.get(feld), art)]
+    if falsch:
+        return f"Feld fehlt oder hat den falschen Typ ({', '.join(falsch)}): {a!r:.120}"
+    return None
+
+
+def rufe_answer(answer, frage, verlauf, sprache):
+    """Gibt (antwort, fehler, sekunden) zurück. Ein Absturz in einem Fall beendet den Lauf nicht."""
+    verlauf = [dict(eintrag) for eintrag in verlauf]
+    start = perf_counter()
+    try:
+        a = answer(frage, verlauf, sprache=sprache)
+        fehler = None
     except Exception as e:  # noqa: BLE001 – jeder Fehler von answer() gehört in die Tabelle
-        return None, f"answer() wirft {type(e).__name__}: {e}"
+        a, fehler = None, f"answer() wirft {type(e).__name__}: {e}"
+    sekunden = perf_counter() - start
+    return a, fehler or formfehler(a), sekunden
 
 
-def pruefe(fall, bekannte_quellen):
+def pruefe(fall, answer, korpus):
+    """Prüft einen Fall. korpus: Quellen-IDs pro Sprache."""
+    sprache = fall["sprache"].split("-")[0]  # "de-CH" heisst im Vertrag "de"
     erw = fall["erwartung"]
     soll = fall["erwartetes_verhalten"]
     zeile = {"fall": fall, "ist": NA, "quellen": [], "V1": v1(fall), "V2": "",
@@ -98,7 +131,8 @@ def pruefe(fall, bekannte_quellen):
     betraege = erw.get("betraege", [])
     hat_betragspruefung = bool(betraege or erw.get("verbotene_betraege"))
 
-    antwort, fehler = rufe_answer(fall.get("frage_original", fall["frage_de"]), fall.get("verlauf", []))
+    antwort, fehler, zeile["zeit"] = rufe_answer(
+        answer, fall.get("frage_original", fall["frage_de"]), fall.get("verlauf", []), sprache)
     if fehler:
         maengel.append(fehler)
         for spalte, gilt in (("V3", erw["quelle_noetig"]), ("V4", soll == "rueckfrage"),
@@ -118,14 +152,14 @@ def pruefe(fall, bekannte_quellen):
         unbekannt = "" if typ in VERHALTEN else " (unbekannter Typ)"
         maengel.append(f"Verhalten: erwartet {soll}, erhalten {typ}{unbekannt}")
 
-    # V3: Quelle vorhanden, wo nötig, und jede genannte Nummer im Korpus
-    falsche = [q for q in quellen if q not in bekannte_quellen]
+    # V3: Quelle vorhanden, wo nötig (bei «antwort» immer), und jede genannte Nummer im Korpus der Sprache
+    falsche = [q for q in quellen if q not in korpus[sprache]]
     if falsche:
         zeile["V3"] = FEHLT
-        maengel.append("Quelle nicht im Korpus: " + ", ".join(falsche))
+        maengel.append(f"Quelle nicht im Korpus ({sprache}): " + ", ".join(falsche))
     elif quellen:
         zeile["V3"] = OK
-    elif erw["quelle_noetig"]:
+    elif erw["quelle_noetig"] or typ == "antwort":
         zeile["V3"] = FEHLT
         maengel.append("Keine Quelle genannt")
 
@@ -167,24 +201,34 @@ def zelle(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
+def zeitsumme(zeilen):
+    """Median und Maximum. Abgebrochene Aufrufe zählen nicht, sie würden den Median verfälschen."""
+    zeiten = [z["zeit"] for z in zeilen if z["ist"] != NA]
+    if not zeiten:
+        return "Antwortzeit: keine gültige Antwort"
+    return (f"Antwortzeit: Median {median(zeiten):.1f} s, Maximum {max(zeiten):.1f} s "
+            f"({len(zeiten)} gültige Antworten)")
+
+
 def bericht(zeilen, attrappe, korpus):
     aus = ["# Testlauf V1–V6", ""]
     if attrappe:
         aus += ["> **Achtung: Lauf gegen die Attrappe.** Die Antworten sind fest hinterlegt. "
                 "Diese Zahlen sagen nichts über den Bot und gehören in keinen Report und keine Folie.", ""]
-    aus += [f"Erzeugt am {datetime.now():%d.%m.%Y %H:%M} mit `python src/eval/testlauf.py`. "
+    aus += [f"Erzeugt am {datetime.now():%d.%m.%Y %H:%M} mit `python src/eval/testlauf.py{' --attrappe' if attrappe else ''}`. "
             "Nicht von Hand ändern, ausser Spalte V2 (wird beim nächsten Lauf überschrieben).", "",
             f"{OK} bestanden · {FEHLT} durchgefallen · {NA} für diesen Fall nicht geprüft · "
             "offen: Transkript fehlt", "",
             f"Quellenkorpus: {korpus}", "",
             "| Nr | Fall | Erwartet | Erhalten | Verhalten | Betrag | Quellen | "
             "V1 Spracherkennung (WER) | V2 Relevanz | V3 Quelle | V4 Rückfrage | "
-            "V5 Keine Empfehlung | V6 Nächster Schritt |",
-            "|" + " --- |" * 13]
+            "V5 Keine Empfehlung | V6 Nächster Schritt | Antwortzeit |",
+            "|" + " --- |" * 14]
     for z in zeilen:
         f = z["fall"]
         werte = [f["nr"], f["titel"], f["erwartetes_verhalten"], z["ist"], z["verhalten"], z["betrag"],
-                 ", ".join(z["quellen"]) or NA, z["V1"], z["V2"], z["V3"], z["V4"], z["V5"], z["V6"]]
+                 ", ".join(z["quellen"]) or NA, z["V1"], z["V2"], z["V3"], z["V4"], z["V5"], z["V6"],
+                 NA if attrappe else f"{z['zeit']:.1f} s"]
         aus.append("| " + " | ".join(zelle(w) for w in werte) + " |")
 
     aus += ["", "## Summe der automatischen Prüfungen", "", "| Prüfung | Bestanden |", "| --- | --- |"]
@@ -193,6 +237,9 @@ def bericht(zeilen, attrappe, korpus):
                              ("V6 Nächster Schritt", "V6")):
         geprueft = [z[schluessel] for z in zeilen if z[schluessel] != NA]
         aus.append(f"| {name} | {geprueft.count(OK)} von {len(geprueft)} |")
+
+    if not attrappe:
+        aus += ["", zeitsumme(zeilen)]
 
     aus += ["", "## Mängel", ""]
     maengel = [f"- **{z['fall']['nr']}**: {zelle('; '.join(z['maengel']))}" for z in zeilen if z["maengel"]]
@@ -214,18 +261,26 @@ def bericht(zeilen, attrappe, korpus):
 
 
 def main():
-    # Die IDs bezeichnen in allen Sprachen denselben Abschnitt, Deutsch ist vollständig.
-    bekannte_quellen = {q["id"] for q in lade_quellen("de")}
-    korpus = f"src/knowledge/quellen.de.json, Version {lade_meta('de')['version']}, {len(bekannte_quellen)} Abschnitte"
+    parser = argparse.ArgumentParser(description="Testlauf V1–V6")
+    parser.add_argument("--attrappe", action="store_true",
+                        help="gegen die festen Antworten aus src/eval/attrappe.py statt gegen src/core")
+    attrappe = parser.parse_args().attrappe
+    answer = lade_answer(attrappe)
+
+    korpus = {s: {q["id"] for q in lade_quellen(s)} for s in SPRACHEN}
+    stand = ", ".join(f"{s} Version {lade_meta(s)['version']} ({len(ids)} Abschnitte)" for s, ids in korpus.items())
 
     faelle = []
     for name in ("testfaelle.json", "eigene_fragen.json"):
         faelle += json.loads((EVAL / name).read_text(encoding="utf-8"))
 
-    zeilen = [pruefe(fall, bekannte_quellen) for fall in faelle]
-    AUSGABE.parent.mkdir(exist_ok=True)
-    AUSGABE.write_text(bericht(zeilen, answer.__module__ == "attrappe", korpus), encoding="utf-8")
-    print(f"{len(zeilen)} Fälle geprüft, Bericht: {AUSGABE.relative_to(ROOT)}")
+    zeilen = [pruefe(fall, answer, korpus) for fall in faelle]
+    ausgabe = AUSGABE_ATTRAPPE if attrappe else AUSGABE
+    if all(z["ist"] == NA for z in zeilen):
+        sys.exit(f"Keine gültige Antwort in {len(zeilen)} Fällen, {ausgabe.relative_to(ROOT)} bleibt unverändert.\n"
+                 f"Erster Fehler: {zeilen[0]['maengel'][0]}")
+    ausgabe.write_text(bericht(zeilen, attrappe, stand), encoding="utf-8")
+    print(f"{len(zeilen)} Fälle geprüft, Bericht: {ausgabe.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
