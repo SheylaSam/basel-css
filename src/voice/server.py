@@ -20,6 +20,8 @@ from .asr import WhisperASR
 from .tts import PiperTTS
 
 MAX_AUDIO = 15_000_000
+MAX_WORK = 2
+SLOT_WAIT = 60
 DEMO_TEXT = (
     "Dies ist eine Demo der Sprachoberfläche. Deine Aufnahme wurde empfangen. "
     "Die fachlichen Antworten sind hier noch nicht verbunden. "
@@ -39,6 +41,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
     work = set()
+    slots = asyncio.Semaphore(MAX_WORK)
 
     @web.middleware
     async def origin_check(request, handler):
@@ -60,13 +63,18 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
     async def offload(function, *args, **kwargs):
         # Keep permits until the actual thread ends; cancellation cannot spawn
-        # unbounded inference threads. Disconnected results are never delivered.
-        if len(work) >= 2:
-            raise ValueError("Der Sprachserver ist ausgelastet. Bitte gleich erneut versuchen.")
+        # unbounded inference threads. A new request waits for a permit that a
+        # cancelled turn still holds instead of failing at once.
+        # Disconnected results are never delivered.
+        try:
+            await asyncio.wait_for(slots.acquire(), timeout=SLOT_WAIT)
+        except asyncio.TimeoutError:
+            raise ValueError("Der Sprachserver ist ausgelastet. Bitte gleich erneut versuchen.") from None
         future = asyncio.create_task(asyncio.to_thread(function, *args, **kwargs))
         work.add(future)
         def completed(task):
             work.discard(task)
+            slots.release()
             if not task.cancelled():
                 task.exception()  # Consume late errors without content logging.
         future.add_done_callback(completed)
@@ -96,7 +104,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         sessions.add(ws)
         turn = 0
         event_id = 0
-        preferred_language = "de"
+        preferred_language = "auto"
         history = []
         chunks = bytearray()
         recording = False
@@ -185,7 +193,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             raise ValueError()
                         kind = data.get("type")
                         if kind == "conversation.start":
-                            language = data.get("language", "de")
+                            language = data.get("language", "auto")
                             if language not in {"de", "de-CH", "fr", "it", "auto"}:
                                 raise ValueError()
                             preferred_language = language
@@ -217,12 +225,14 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         except (TimeoutError, ConnectionError):
             pass
         finally:
-            if task:
-                task.cancel()
-                await task
+            # Release the session before any await: aiohttp may cancel this
+            # handler when the client disconnects, which would skip the rest.
+            sessions.discard(ws)
             chunks.clear()
             history.clear()
-            sessions.discard(ws)
+            if task:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
             await ws.close()
         return ws
 

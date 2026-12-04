@@ -134,6 +134,7 @@ export class MockAdapter extends Events implements VoiceAdapter {
           type: "conversation.error",
           message:
             "Die lokale Demo-Audiodatei fehlt. Die Textantwort bleibt verfügbar.",
+          recoverable: true,
         });
       }
     }
@@ -224,7 +225,13 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
               format,
             });
           } else {
-            this.emit(validateEvent(envelope.event));
+            const event = validateEvent(envelope.event);
+            // The server reports per-turn errors and keeps the session open.
+            this.emit(
+              event.type === "conversation.error"
+                ? { ...event, recoverable: true }
+                : event,
+            );
           }
         } catch {
           this.emit({
@@ -290,6 +297,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
                 type: "conversation.error",
                 message:
                   "Die Verarbeitung dauert zu lange. Bitte erneut aufnehmen.",
+                recoverable: true,
               }),
             120_000,
           );

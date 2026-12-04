@@ -79,7 +79,7 @@ const behaviorLabels = {
 
 export default function App() {
   const [mode, setMode] = useState<"mock" | "server">("mock");
-  const [language, setLanguage] = useState<Language>("de");
+  const [language, setLanguage] = useState<Language>("auto");
   const conversation = useConversation(mode, language);
   const { phase, turns, capabilities } = conversation;
   const micButton = useRef<HTMLButtonElement>(null);
@@ -365,9 +365,11 @@ export default function App() {
                     </div>
                     <p className="user-text">
                       {turn.transcript ||
-                        (phase === "listening" && turn === latest
-                          ? "Aufnahme läuft … Das Transkript folgt nach dem Senden."
-                          : "Transkript wird verarbeitet …")}
+                        (turn.failed
+                          ? "Diese Aufnahme wurde nicht verarbeitet."
+                          : phase === "listening" && turn === latest
+                            ? "Aufnahme läuft … Das Transkript folgt nach dem Senden."
+                            : "Transkript wird verarbeitet …")}
                     </p>
                     {turn.answer && (
                       <div className="assistant-answer">
