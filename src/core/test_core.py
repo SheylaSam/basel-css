@@ -969,6 +969,14 @@ class Dialekt(unittest.TestCase):
         self.assertNotIn("wier hei", zh)
         self.assertEqual(set(dialekt.MERKMALE), set(dialekt.DIALEKTE))
 
+    def test_prompt_formen_nur_als_schreibhilfe(self):
+        from core import dialekt
+
+        for code in dialekt.DIALEKTE:
+            p = dialekt.system_prompt(code)
+            self.assertIn("Keine davon neu einfügen", p, code)
+            self.assertIn(dialekt.MERKMALE[code], p, code)
+
     def test_harte_regel_mit_dialekt_schickt_frage_nicht_ans_modell(self):
         import json
 

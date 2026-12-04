@@ -46,7 +46,8 @@ Regeln:
 - Zahlen als Ziffern lassen (z.B. 1'000, 370, 10 %).
 - Fachbegriffe unverändert: Franchise, Selbstbehalt, Prämie, Grundversicherung, Kundenservice-Center.
 - Nur Perfekt, kein Präteritum. Kein Genitiv. Relativsatz mit «wo». Verkleinerung auf -li. ss statt ß.
-- Typische Formen: {merkmale}
+- So klingen häufige Wörter in {dialekt}: {merkmale}
+- Diese Formen nur dort verwenden, wo das entsprechende hochdeutsche Wort im Text steht. Keine davon neu einfügen, Satzbau und Aussage bleiben wie im Ausgangstext.
 - Gib nur den umgeschriebenen Text zurück."""
 
 _ZAHL = re.compile(r"\d[\d'’]*(?:[.,]\d+)?")
