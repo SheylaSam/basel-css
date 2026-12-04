@@ -189,6 +189,6 @@ Die Seite taugt auch als Quelle im Korpus: Die telefonische Erstberatung ist fü
 - **Audio am CSCS-Endpunkt:** geklärt. Er nimmt Audio an, Apertus taugt aber nicht als Spracherkennung für Schweizerdeutsch ([`docs/apertus-audio.md`](apertus-audio.md)).
 - **Zwei Versionen der Beispielabrechnung** liegen in `data/`. Gelesen ist v2 (CHF 1'200, Franchise 2'500, alles zulasten von Lea). Klären, welche gilt.
 - **Model-Requirements** auf Notion und die Abgabeseite auf Sprintd sind noch nicht vollständig gelesen.
-- **Qualität der Dialekt-Stimmen und von Apertus im Dialekt:** Die Dialekt-Stimmen sind ungeprüft. Die Dialektfassung von Apertus ist nur automatisch gemessen (`docs/dialekt-messung.md`, offener PR 60) und von keinem Muttersprachler beurteilt.
+- **Qualität der Dialekt-Stimmen und von Apertus im Dialekt:** Die Dialekt-Stimmen sind ungeprüft. Die Dialektfassung von Apertus ist nur automatisch gemessen ([dialekt-messung.md](dialekt-messung.md)) und von keinem Muttersprachler beurteilt.
 - **Alle Zahlen zu den Modellen** in Abschnitt 8 stammen aus Model Cards, nicht aus eigenen Messungen.
 - Das Repo muss vor der Abgabe öffentlich sein.
