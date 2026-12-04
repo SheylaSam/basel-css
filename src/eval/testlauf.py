@@ -90,8 +90,8 @@ def lade_answer(attrappe):
         return answer
     try:
         from core import answer
-    except ImportError as e:
-        sys.exit(f"answer() lässt sich nicht aus src/core laden: {e}\n"
+    except Exception as e:  # noqa: BLE001 – core kann beim Laden auch an fehlenden Variablen scheitern
+        sys.exit(f"answer() lässt sich nicht aus src/core laden: {type(e).__name__}: {e}\n"
                  "Lauf gegen feste Antworten: python src/eval/testlauf.py --attrappe")
     return answer
 
@@ -276,6 +276,9 @@ def main():
 
     zeilen = [pruefe(fall, answer, korpus) for fall in faelle]
     ausgabe = AUSGABE_ATTRAPPE if attrappe else AUSGABE
+    if all(z["ist"] == NA for z in zeilen):
+        sys.exit(f"Keine gültige Antwort in {len(zeilen)} Fällen, {ausgabe.relative_to(ROOT)} bleibt unverändert.\n"
+                 f"Erster Fehler: {zeilen[0]['maengel'][0]}")
     ausgabe.write_text(bericht(zeilen, attrappe, stand), encoding="utf-8")
     print(f"{len(zeilen)} Fälle geprüft, Bericht: {ausgabe.relative_to(ROOT)}")
 
