@@ -71,8 +71,12 @@ Der Python-Startbefehl liefert den fertigen Build selbst aus.
 - **UI-Mock** nimmt wirklich auf, verwirft die Bytes nach dem Zählen und spielt
   eine vorbereitete lokale Piper-Aufnahme ab. Er erkennt keine Sprache und
   beantwortet keine Versicherungsfragen. Der Modus ist dauerhaft sichtbar.
-- Hochdeutsch ist die erste Sprachversion. Schweizerdeutsch ist ungeprüft;
-  Antworten bleiben Hochdeutsch. Italienisch/Französisch sind im Vertrag
+- Hochdeutsch ist die erste Sprachversion. Unter «Dialekt der Antwort» lässt
+  sich pro Frage eine Dialektfassung wählen (Codes in `dialects` in
+  `app/contracts.ts`). Apertus schreibt die hochdeutsche Antwort um; die
+  Fassung ist nicht von Muttersprachlern geprüft und lässt sich pro Antwort
+  auf Hochdeutsch umschalten. Kommt keine Fassung, steht bei der Antwort
+  ein Hinweis. Italienisch/Französisch sind im Vertrag
   vorbereitet, ohne bereits passende Antwortstimmen zu behaupten.
 - Quellen, Rückfragen, Verhalten und Kontaktwege kommen ausschliesslich aus
   dem Backend. Fehlende Quellen werden als fehlend angezeigt. Links werden

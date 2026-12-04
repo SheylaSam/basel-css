@@ -38,7 +38,7 @@ sie als Konstante in Dart nach. Reihenfolge ist verbindlich:
 | Code | Anzeige | Hinweis |
 | --- | --- | --- |
 | `de` | Hochdeutsch | erste vollständige Version |
-| `de-CH` | Schweizerdeutsch | wird **nicht** automatisch erkannt; Antwort auf Hochdeutsch, Dialektqualität ungeprüft |
+| `de-CH` | Schweizerdeutsch | wird **nicht** automatisch erkannt; ohne Wahl Antwort auf Hochdeutsch. Über «Dialekt der Antwort» wählbar: Dialektfassung von Apertus umgeschrieben, nicht von Muttersprachlern geprüft |
 | `it` | Italiano | vorbereitet |
 | `fr` | Français | vorbereitet |
 
@@ -70,6 +70,13 @@ Client → Server:
 Spracherkennung, sonst gleicher Ablauf wie nach `audio.end`. Nur senden, wenn
 `conversation.ready` `capabilities.text = true` meldet; ältere Server kennen
 das Ereignis nicht.
+
+`audio.start` und `text.query` nehmen optional `"dialect":"vs"` (zwei
+Kleinbuchstaben: `bs`, `zh`, `ag`, `be`, `lu`, `sg`, `gr`, `vs`). Fehlt das
+Feld oder ist es `null`, kommt nur Hochdeutsch. Mit Dialekt trägt
+`assistant.text` zusätzlich `"dialectText":"…","dialect":"vs"`, sofern eine
+Dialektfassung entstanden ist; `text` bleibt Hochdeutsch, ebenso die
+Sprachausgabe. Der Dialekt ist gewählt, nie erkannt.
 
 Server → Client (`event.type`):
 

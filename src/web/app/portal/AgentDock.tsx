@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { APP_CONFIG } from "../config";
-import { safeLink } from "../contracts";
+import { dialects, safeLink } from "../contracts";
+import { DialectAnswer } from "../DialectAnswer";
 import { useConversation } from "../useConversation";
 import type { Phase } from "../useConversation";
 import { PIcon } from "./icons";
@@ -56,7 +57,9 @@ type Props = {
  */
 export function AgentDock({ open, onOpenChange, firstName, request, launcherHidden = false }: Props) {
   // Antwortsprache folgt der erkannten Sprache (De/Fr/It).
-  const conversation = useConversation("server", "auto");
+  // Dialekt der Antwort, pro Frage gelesen; "" = Hochdeutsch.
+  const [dialect, setDialect] = useState("");
+  const conversation = useConversation("server", "auto", false, dialect);
   const { phase, turns, capabilities } = conversation;
   const scroller = useRef<HTMLDivElement>(null);
   const busy = phase === "connecting" || phase === "permission";
@@ -251,7 +254,7 @@ export function AgentDock({ open, onOpenChange, firstName, request, launcherHidd
                     {turn.behavior && (
                       <span className="p-msg-tag">{behaviorLabels[turn.behavior]}</span>
                     )}
-                    <p>{turn.answer}</p>
+                    <DialectAnswer turn={turn} />
                     {turn.sources.length > 0 && (
                       <div className="p-msg-sources">
                         {turn.sources.map((source, index) => {
@@ -343,6 +346,25 @@ export function AgentDock({ open, onOpenChange, firstName, request, launcherHidd
           <p className="p-agent-miclabel" aria-hidden="true">
             {micLabel}
           </p>
+          <div className="p-agent-dialect">
+            <label>
+              Dialekt der Antwort
+              <select
+                value={dialect}
+                onChange={(event) => setDialect(event.target.value)}
+                disabled={phase === "listening"}
+              >
+                {dialects.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {dialect && (
+              <small>Von Apertus umgeschrieben · nicht von Muttersprachlern geprüft</small>
+            )}
+          </div>
           <p className="p-agent-disclaimer">
             KI-Assistent · keine Beratung. Bitte keine Versichertennummern oder
             Gesundheitsdaten nennen.

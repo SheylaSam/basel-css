@@ -15,12 +15,15 @@ python3 src/voice/run.py --core core:answer
 Mit `--sources modul:funktion` lässt sich der Loader für Integrationstests ersetzen. `--core` ist alternativ zu `--demo`. Die Brücke ruft auf:
 
 ```python
-answer(text, verlauf, sprache=bevorzugte_sprache, dialekt=None)
+answer(text, verlauf, sprache=bevorzugte_sprache, dialekt=gewaehlter_dialekt)
 lade_quellen(sprache)
 ```
 
-`de-CH` wird bis zur geprüften Dialektintegration zu `de`; kein Dialekt wird
-automatisch erkannt oder erfunden. Die erkannte ASR-Sprache und gewählte
+`de-CH` wird zu `de`; kein Dialekt wird automatisch erkannt. `dialekt` ist der
+pro Frage gewählte Code (`bs zh ag be lu sg gr vs`) oder `None` und geht nur bei
+deutscher Antwortsprache an Core, sonst `None`. Liefert Core `text_dialekt`,
+schickt die Brücke es zusätzlich als `dialectText`; Verlauf und Sprachausgabe
+bleiben Hochdeutsch (`text`). Die erkannte ASR-Sprache und gewählte
 Antwortsprache bleiben getrennt. Mit `language=auto` (Standard) folgt die Antwortsprache
 der ASR-Erkennung (`de`, `fr`, `it`); andere Werte sind eine ausdrückliche
 Sprachpräferenz. Quellen-IDs werden gegen den Loader zu
@@ -49,8 +52,12 @@ Client → Server, JSON-Steuerereignisse und binäre Audioframes:
 
 ```json
 {"type":"conversation.start","language":"de"}
-{"type":"audio.start","turn":1,"mimeType":"audio/webm;codecs=opus","speak":false}
+{"type":"audio.start","turn":1,"mimeType":"audio/webm;codecs=opus","speak":false,"dialect":"vs"}
 ```
+
+`dialect` ist optional: fehlt es oder ist es `null`, antwortet Core auf
+Hochdeutsch. Sonst muss es ein Code aus zwei Kleinbuchstaben sein, sonst kommt
+«Ungültiges Sprachereignis.» und die Aufnahme startet nicht.
 
 `speak` steuert pro Zug, ob der Server die Antwort mit Piper vorliest. Fehlt
 das Feld, gilt `false`: Verlangt sind Antworten als Text, Vorlesen ist ein
@@ -67,8 +74,11 @@ Danach mehrere binäre Containersegmente, schliesslich:
 Getippte Fragen (Texteingabe im Portal) kommen ohne Audio:
 
 ```json
-{"type":"text.query","turn":3,"text":"Was zahle ich bei dieser Abrechnung selbst?"}
+{"type":"text.query","turn":3,"text":"Was zahle ich bei dieser Abrechnung selbst?","dialect":"be"}
 ```
+
+`dialect` gilt hier genauso wie bei `audio.start`; ein ungültiger Wert ergibt
+`conversation.error`, und die Frage wird nicht verarbeitet.
 
 Der Server überspringt dann die Spracherkennung, sendet `transcript.final` mit
 dem Text und antwortet wie nach `audio.end`. Leerer Text oder mehr als 1000
@@ -95,6 +105,9 @@ Anschliessend `transcript.final` (optional künftig `.partial`),
 {"id":5,"turn":1,"event":{"type":"assistant.audio","base64":"UklGR...","format":"audio/wav"}}
 {"id":6,"turn":1,"event":{"type":"turn.complete"}}
 ```
+
+War ein Dialekt gewählt und liefert Core eine Fassung, trägt `assistant.text`
+zusätzlich `"dialectText":"…","dialect":"vs"`; `text` bleibt Hochdeutsch.
 
 Audio wird im Transport als Base64-WAV übermittelt und im Client in einen Blob
 übersetzt. Die UI-Schnittstelle bekommt `Blob | ArrayBuffer`. Dies ist bewusst

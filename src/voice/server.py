@@ -9,6 +9,7 @@ import asyncio
 import base64
 import importlib
 import json
+import re
 import time
 from pathlib import Path
 
@@ -45,6 +46,18 @@ def load_callable(value):
     if not callable(function):
         raise ValueError("Konfigurierter Adapter ist nicht aufrufbar.")
     return function
+
+
+# Gespiegelt aus core.dialekt.DIALEKTE (Test test_dialect_codes_match_core haelt beide gleich).
+DIALECT_CODES = frozenset({"bs", "zh", "ag", "be", "lu", "sg", "gr", "vs"})
+
+
+def read_dialect(data):
+    # Optional dialect code for the answer; None means standard German.
+    dialect = data.get("dialect")
+    if dialect is not None and (not isinstance(dialect, str) or dialect not in DIALECT_CODES):
+        raise ValueError()
+    return dialect
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None):
@@ -123,6 +136,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         started_at = 0.0
         task = None
         speak = False
+        dialect = None
         watcher = None
         last_activity = time.monotonic()
 
@@ -142,7 +156,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             event_id += 1
             await ws.send_json({"id": event_id, "turn": turn if event_turn is None else event_turn, "event": event})
 
-        async def process(audio, current_turn, speak=False, typed=None):
+        async def process(audio, current_turn, speak=False, dialect=None, typed=None):
             deadline = time.monotonic() + TURN_WAIT_BUDGET
 
             def remaining():
@@ -169,9 +183,11 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     return
                 if answer:
                     response_language = transcript["sprache"] if preferred_language == "auto" else "de" if preferred_language == "de-CH" else preferred_language
+                    # Dialect versions exist only for German answers.
+                    dialect = dialect if response_language == "de" else None
                     result = await offload(answer, transcript["text"], list(history), _wait=remaining(),
                                            sprache=response_language,
-                                           dialekt=None)
+                                           dialekt=dialect)
                     if not isinstance(result, dict) or result.get("typ") not in VERHALTEN or not isinstance(result.get("text"), str) or not isinstance(result.get("quellen"), list):
                         raise ValueError("Core-Antwort passt nicht zum gemeinsamen Vertrag.")
                     text = result["text"]
@@ -188,7 +204,12 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             contacts.append({"label": source["titel"], "url": source["url"], "detail": source.get("text", "")})
                     if current_turn != turn:
                         return
-                    await emit({"type": "assistant.text", "text": text, "sources": sources, "behavior": result["typ"], "contacts": contacts}, current_turn)
+                    event = {"type": "assistant.text", "text": text, "sources": sources, "behavior": result["typ"], "contacts": contacts}
+                    dialect_text = result.get("text_dialekt")
+                    if dialect and isinstance(dialect_text, str) and dialect_text:
+                        event.update({"dialectText": dialect_text, "dialect": dialect})
+                    await emit(event, current_turn)
+                    # History and speech stay standard German.
                     # A cancelled answer is not added to the next turn's context.
                     history.extend([{"rolle": "nutzer", "text": transcript["text"]}, {"rolle": "bot", "text": text}])
                     del history[:-40]
@@ -238,6 +259,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             next_turn = data.get("turn")
                             if type(next_turn) is not int or next_turn <= turn:
                                 continue  # Ignore duplicate/stale events.
+                            # An invalid dialect rejects the event before the turn changes.
+                            dialect = read_dialect(data) if kind == "audio.start" else None
                             if task:
                                 task.cancel()
                             turn = next_turn
@@ -255,12 +278,13 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                                 continue  # Ignore duplicate/stale events.
                             if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
                                 raise ValueError()
+                            dialect = read_dialect(data)
                             if task:
                                 task.cancel()
                             turn = next_turn
                             recording = False
                             chunks.clear()
-                            task = asyncio.create_task(process(None, turn, typed=text.strip()))
+                            task = asyncio.create_task(process(None, turn, dialect=dialect, typed=text.strip()))
                         elif kind not in {"audio.end"}:
                             # Unknown events must not leave the client waiting.
                             await emit({"type": "conversation.error", "message": "Dieses Ereignis kennt der Sprachserver nicht. Bitte Seite und Server aktualisieren."})
@@ -271,7 +295,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             if not audio:
                                 await emit({"type": "conversation.error", "recoverable": True, "message": "Die Aufnahme ist leer. Bitte erneut sprechen."})
                             else:
-                                task = asyncio.create_task(process(audio, turn, speak))
+                                task = asyncio.create_task(process(audio, turn, speak, dialect))
                     except (ValueError, TypeError):
                         await emit({"type": "conversation.error", "recoverable": True, "message": "Ungültiges Sprachereignis."})
                 elif message.type == WSMsgType.ERROR:

@@ -1,0 +1,140 @@
+import unittest
+
+from aiohttp.test_utils import TestClient, TestServer
+
+from voice.server import create_app
+
+
+class FakeASR:
+    def __init__(self):
+        self.sprache = "de"
+
+    def transcribe_bytes(self, audio):
+        return {"text": "Frage", "sprache": self.sprache}
+
+
+class DialectTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.calls = []
+
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            self.calls.append({"text": text, "verlauf": verlauf, "sprache": sprache, "dialekt": dialekt})
+            result = {"typ": "antwort", "text": "Hochdeutsch", "quellen": []}
+            if dialekt:
+                result.update({"text_dialekt": "Dialäkt", "dialekt": dialekt})
+            return result
+
+        self.fake_answer = fake_answer
+        self.asr = FakeASR()
+        app = create_app(asr=self.asr, answer=fake_answer, source_loader=lambda s: [])
+        self.client = TestClient(TestServer(app))
+        await self.client.start_server()
+        self.ws = await self.client.ws_connect("/voice/ws")
+
+    async def asyncTearDown(self):
+        await self.ws.close()
+        await self.client.close()
+
+    async def read_turn(self, ws):
+        events = []
+        while True:
+            event = (await ws.receive_json(timeout=5))["event"]
+            events.append(event)
+            if event["type"] in {"turn.complete", "conversation.error"}:
+                return events
+
+    async def turn(self, ws, n, **extra):
+        await ws.send_json({"type": "audio.start", "turn": n, "mimeType": "audio/webm", "speak": False, **extra})
+        await ws.send_bytes(b"\x00")
+        await ws.send_json({"type": "audio.end", "turn": n})
+        return await self.read_turn(ws)
+
+    async def query(self, ws, n, **extra):
+        await ws.send_json({"type": "text.query", "turn": n, "text": "Frage", **extra})
+        return await self.read_turn(ws)
+
+    async def test_dialect_reaches_answer(self):
+        events = await self.turn(self.ws, 1, dialect="vs")
+        self.assertEqual(self.calls[-1]["dialekt"], "vs")
+        text = next(e for e in events if e["type"] == "assistant.text")
+        self.assertEqual((text["text"], text["dialectText"], text["dialect"]), ("Hochdeutsch", "Dialäkt", "vs"))
+
+    async def test_no_dialect_by_default(self):
+        events = await self.turn(self.ws, 1)
+        self.assertIsNone(self.calls[-1]["dialekt"])
+        self.assertNotIn("dialectText", next(e for e in events if e["type"] == "assistant.text"))
+
+    async def test_dialect_ignored_for_french(self):
+        self.asr.sprache = "fr"
+        await self.turn(self.ws, 1, dialect="vs")
+        self.assertIsNone(self.calls[-1]["dialekt"])
+
+    async def test_invalid_dialect_rejected(self):
+        events = await self.turn(self.ws, 1, dialect="../x")
+        self.assertEqual(events[-1]["type"], "conversation.error")
+        self.assertEqual(self.calls, [])
+        await self.turn(self.ws, 2)  # Session stays usable.
+        self.assertEqual(len(self.calls), 1)
+
+    async def test_history_keeps_standard_german(self):
+        await self.turn(self.ws, 1, dialect="vs")
+        await self.turn(self.ws, 2, dialect="vs")
+        self.assertEqual(self.calls[-1]["verlauf"][-1], {"rolle": "bot", "text": "Hochdeutsch"})
+
+    async def test_explicit_null_dialect_means_none(self):
+        events = await self.turn(self.ws, 1, dialect=None)
+        self.assertEqual(events[-1]["type"], "turn.complete")
+        self.assertIsNone(self.calls[-1]["dialekt"])
+
+    async def test_unknown_dialect_code_rejected(self):
+        events = await self.turn(self.ws, 1, dialect="xx")
+        self.assertEqual(events[-1]["type"], "conversation.error")
+        self.assertEqual(self.calls, [])
+
+    def test_dialect_codes_match_core(self):
+        from core.dialekt import DIALEKTE
+        from voice.server import DIALECT_CODES
+
+        self.assertEqual(DIALECT_CODES, set(DIALEKTE))
+
+    async def test_non_string_dialect_rejected(self):
+        events = await self.turn(self.ws, 1, dialect=5)
+        self.assertEqual(events[-1]["type"], "conversation.error")
+        self.assertEqual(self.calls, [])
+
+    async def test_dialect_passed_for_swiss_german_setting(self):
+        await self.ws.send_json({"type": "conversation.start", "language": "de-CH"})
+        self.assertEqual((await self.ws.receive_json(timeout=5))["event"]["type"], "conversation.ready")
+        await self.turn(self.ws, 1, dialect="vs")
+        self.assertEqual(self.calls[-1]["dialekt"], "vs")
+
+    async def test_speech_stays_standard_german(self):
+        spoken = []
+
+        class FakeTTS:
+            def synthesize(self, text):
+                spoken.append(text)
+                return b"RIFF"
+
+        app = create_app(asr=self.asr, tts=FakeTTS(), answer=self.fake_answer, source_loader=lambda s: [])
+        async with TestClient(TestServer(app)) as client:
+            ws = await client.ws_connect("/voice/ws")
+            events = await self.turn(ws, 1, speak=True, dialect="vs")
+            await ws.close()
+        self.assertIn("assistant.audio", [e["type"] for e in events])
+        self.assertEqual(spoken, ["Hochdeutsch"])
+
+    async def test_dialect_reaches_answer_for_typed_question(self):
+        events = await self.query(self.ws, 1, dialect="be")
+        self.assertEqual(self.calls[-1]["dialekt"], "be")
+        text = next(e for e in events if e["type"] == "assistant.text")
+        self.assertEqual((text["dialectText"], text["dialect"]), ("Dialäkt", "be"))
+
+    async def test_invalid_dialect_rejected_for_typed_question(self):
+        events = await self.query(self.ws, 1, dialect="../x")
+        self.assertEqual(events[-1]["type"], "conversation.error")
+        self.assertEqual(self.calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
