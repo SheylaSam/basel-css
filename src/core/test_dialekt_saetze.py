@@ -119,5 +119,12 @@ class ImBot(unittest.TestCase):
         self.assertEqual(a, {"text": "Das steht nirgends."})
 
 
+class Freigabe(unittest.TestCase):
+    def test_nur_geprueftes_ist_freigegeben(self):
+        # Bern erst eintragen, wenn Josip es gegengelesen hat (docs/stand.md).
+        for name, satz in db.SAETZE.items():
+            self.assertEqual(satz['geprueft'], ['bs', 'zh'], name)
+
+
 if __name__ == "__main__":
     unittest.main()
