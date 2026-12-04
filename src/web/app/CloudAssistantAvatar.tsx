@@ -69,7 +69,9 @@ export type CloudAssistantAvatarProps = {
 };
 
 const DEFAULT_MODEL_URL = "/models/CloudAssistant_talking.web.glb";
-const RAW_MODEL_URL = "/models/CloudAssistant_talking.glb";
+// Download sofort anstossen (parallel zum Rendern); der Loader nutzt
+// danach dieselbe URL und liest aus dem HTTP-Cache.
+useGLTF.preload(DEFAULT_MODEL_URL);
 const TALK_CLIP = "Talk";
 const MOUTH_OPEN = "mouthOpen";
 const MOUTH_CLOSE = "mouthClose";
@@ -112,43 +114,6 @@ function usePrefersReducedMotion() {
     return () => query.removeEventListener("change", onChange);
   }, []);
   return reduced;
-}
-
-/** Prüft, ob die GLB erreichbar ist (404/HTML-Fallback = fehlt). */
-function useAvailableModelUrl(preferred?: string) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [checked, setChecked] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    const candidates = preferred
-      ? [preferred]
-      : [DEFAULT_MODEL_URL, RAW_MODEL_URL];
-    void (async () => {
-      for (const candidate of candidates) {
-        try {
-          const response = await fetch(candidate, { method: "HEAD" });
-          const type = response.headers.get("content-type") ?? "";
-          if (response.ok && !type.includes("text/html")) {
-            if (!cancelled) {
-              setUrl(candidate);
-              setChecked(true);
-            }
-            return;
-          }
-        } catch {
-          /* nächster Kandidat */
-        }
-      }
-      if (!cancelled) {
-        setUrl(null);
-        setChecked(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [preferred]);
-  return { url, checked };
 }
 
 type MouthRig = {
@@ -329,8 +294,9 @@ function StudioEnvironment() {
 function ModelScene({
   url,
   reducedMotion,
+  onReady,
   ...mouthState
-}: SharedMouthState & { url: string }) {
+}: SharedMouthState & { url: string; onReady?: () => void }) {
   const group = useRef<THREE.Group>(null);
   const gltf = useGLTF(url, false, true, (loader) => {
     // Optimierte Datei nutzt meshopt-Kompression (siehe optimize:model).
@@ -339,6 +305,11 @@ function ModelScene({
     );
   });
   const rig = useMemo(() => findMouthRig(gltf.scene), [gltf.scene]);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+  useEffect(() => {
+    onReadyRef.current?.();
+  }, [gltf]);
   const { actions } = useAnimations(gltf.animations, group);
   const talkAction = actions[TALK_CLIP] ?? null;
   useMouthControl(rig, talkAction, { ...mouthState, reducedMotion });
@@ -453,7 +424,7 @@ function FallbackAvatar({
 }
 
 class CanvasBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
+  { fallback: ReactNode; children: ReactNode; onError?: () => void },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -463,6 +434,7 @@ class CanvasBoundary extends Component<
   componentDidCatch(error: unknown) {
     if (import.meta.env.DEV)
       console.warn("[CloudAssistant] Modell-Laden fehlgeschlagen:", error);
+    this.props.onError?.();
   }
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
@@ -515,9 +487,11 @@ export function CloudAssistantAvatar({
   onStatus,
 }: CloudAssistantAvatarProps) {
   const reducedMotion = usePrefersReducedMotion();
-  const { url: availableUrl, checked } = useAvailableModelUrl(modelUrl);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const url = modelUrl ?? DEFAULT_MODEL_URL;
 
-  const modelStatus = !checked ? "loading" : availableUrl ? "gltf" : "fallback";
+  const modelStatus = failed ? "fallback" : ready ? "gltf" : "loading";
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
   useEffect(() => {
@@ -560,6 +534,7 @@ export function CloudAssistantAvatar({
   };
   const fallback = <FallbackAvatar {...shared} />;
   const active = visible && inViewport;
+  const shown = ready || failed;
 
   return (
     <div
@@ -570,18 +545,19 @@ export function CloudAssistantAvatar({
         speaking ? "3D-Assistent spricht gerade" : "3D-Assistent ist bereit"
       }
       data-speaking={speaking || undefined}
-      data-model={availableUrl ? "gltf" : checked ? "fallback" : "loading"}
+      data-model={modelStatus}
+      style={{
+        opacity: shown ? 1 : 0,
+        transition: reducedMotion ? "none" : "opacity 300ms ease",
+      }}
     >
-      {!checked && (
-        <p className="cloud-assistant-status" role="status">
-          Assistent lädt …
-        </p>
-      )}
-      {checked && !availableUrl && (
-        <p className="cloud-assistant-status">
-          Platzhalter – GLB unter <code>public/models/</code> ablegen.
-        </p>
-      )}
+      <p className="sr-only" role="status" aria-live="polite">
+        {failed
+          ? "Assistent konnte nicht geladen werden"
+          : ready
+            ? ""
+            : "Assistent wird geladen"}
+      </p>
       <Canvas
         dpr={[1, 1.75]}
         frameloop={active ? "always" : "never"}
@@ -593,13 +569,15 @@ export function CloudAssistantAvatar({
         <ambientLight intensity={0.7} />
         <directionalLight position={[2.5, 3, 4]} intensity={1.4} />
         <directionalLight position={[-3, 1, -2]} intensity={0.35} />
+        {/* Während des Ladens bleibt der Bereich leer; der
+            FallbackAvatar kommt erst bei nachgewiesenem Ladefehler. */}
         <Suspense fallback={null}>
-          {availableUrl ? (
-            <CanvasBoundary fallback={fallback}>
-              <ModelScene url={availableUrl} {...shared} />
-            </CanvasBoundary>
-          ) : (
+          {failed ? (
             fallback
+          ) : (
+            <CanvasBoundary fallback={fallback} onError={() => setFailed(true)}>
+              <ModelScene url={url} onReady={() => setReady(true)} {...shared} />
+            </CanvasBoundary>
           )}
         </Suspense>
       </Canvas>

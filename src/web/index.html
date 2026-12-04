@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#ecf2f3" />
     <meta name="description" content="CSS Voice – KI-Sprachassistent für Fragen zur Krankenversicherung. Name zentral in app/config.ts konfigurierbar." />
     <title>CSS Voice · Einfach darüber sprechen.</title>
+    <!-- 3D-Modell so früh wie möglich laden (parallel zu JS/CSS). -->
+    <link rel="preload" href="/models/CloudAssistant_talking.web.glb" as="fetch" crossorigin />
   </head>
   <body><div id="root"></div><script type="module" src="/app/main.tsx"></script></body>
 </html>
