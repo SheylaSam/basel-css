@@ -38,8 +38,8 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 | --- | --- |
 | Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen (und #59 beheben): Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Testlauf wiederholen, Core einfrieren. |
 | Josip (Web/Voice) | Dialektwahl (#56) mit dem Portal testen. Issue 39 (Erststart). Standardmodell der Spracherkennung festlegen. Ende-zu-Ende-Probe Portal + Sprachserver mit 3–4 Demo-Fragen, davon eine mit gewählter Mundart. Status «souverän» sichtbar machen (was lokal läuft, was über CSCS). Bot-Assets: Herkunft und Lizenz. «v1.105.1» in `Login.tsx`. |
-| Sheyla (Docs/Eval) | Heute Abend die Regelfrage schriftlich beim Challenge-Anbieter klären (Entscheid 3). Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
-| Alle drei | Entscheide 1 bis 3 unten heute Abend. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
+| Sheyla (Docs/Eval) | Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
+| Alle drei | Entscheide 1 und 2 unten heute Abend. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
 
 **Samstag:** 08:00–11:00 nur Fehlerbehebung und Generalprobe auf `main`. 11:00–14:30 Report, Deck, Video, kein Code.
 
@@ -72,8 +72,8 @@ Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste
 | Projektname für den Titel des Reports | alle drei |
 | Zeitpunkt, an dem das Repo öffentlich wird | Sheyla |
 | **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Probe oben: Apertus erkennt den Dialekt nicht) | alle drei, Empfehlung: ja |
-| **2.** Apertus-Audio nur als Messung und höchstens als zuschaltbarer Modus für Französisch und Hochdeutsch, Whisper bleibt der Weg für Mundart | alle drei, Empfehlung: ja, falls Entscheid 3 Whisper erlaubt |
-| **3.** Sind Whisper (Spracherkennung) und Piper (Sprachausgabe) erlaubt? `challenge_description.md` erlaubt «open-weights tools for speech recognition, speech synthesis», eine spätere mündliche Klarstellung soll nur Apertus zulassen | Sheyla fragt den Challenge-Anbieter schriftlich |
+| **2.** Apertus-Audio nur als Messung und höchstens als zuschaltbarer Modus für Französisch und Hochdeutsch, Whisper bleibt der Weg für Mundart | alle drei, Empfehlung: ja |
+| **3.** ~~Sind Whisper und Piper erlaubt?~~ Geklärt (Andrea, 4.12.): «keine anderen Open-Source-Modelle» meint kein anderes **Sprachmodell** als Apertus (also z.B. nicht Gemma, Qwen oder GLM, obwohl der CSCS-Endpunkt sie anbietet). Whisper für die Spracherkennung und Piper für die Sprachausgabe sind erlaubt, wie in `challenge_description.md` («open-weights tools for speech recognition, speech synthesis»). | entschieden |
 
 ## Messwerte, auf die sich andere Dokumente stützen
 
