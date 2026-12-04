@@ -13,7 +13,7 @@ import re
 from . import llm
 
 DIALEKTE = {
-    "bs": "Baseldeutsch (moderne Form, z.B. «Rugge», «het», «mir händ»; nicht das traditionelle Baseldytsch)",
+    "bs": "Baseldeutsch (moderne Form, z.B. «Rugge», «het», «mir hän»; nicht das traditionelle Baseldytsch)",
     "zh": "Zürichdeutsch",
     "ag": "Aargauerdeutsch",
     "be": "Berndeutsch",
