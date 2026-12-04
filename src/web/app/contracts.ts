@@ -26,6 +26,9 @@ export type VoiceEvent =
       sources?: Source[];
       behavior?: Behavior;
       contacts?: Contact[];
+      /** Dialektfassung von Core, nur wenn ein Dialekt gewählt war. */
+      dialectText?: string;
+      dialect?: string;
     }
   | { type: "assistant.audio"; audio: ArrayBuffer | Blob; format: string }
   | { type: "assistant.interrupted" }
@@ -40,11 +43,11 @@ export type VoiceEvent =
 export interface VoiceAdapter {
   startConversation(language: Language): Promise<void>;
   /** speak: ask the backend for an audio answer (stretch goal, off by default). */
-  startListening(mimeType: string, speak: boolean): void;
+  startListening(mimeType: string, speak: boolean, dialect?: string): void;
   sendAudioChunk(chunk: Blob): Promise<void>;
   stopListening(): void;
   /** Getippte Frage: gleicher Weg wie Sprache, nur ohne Spracherkennung. */
-  sendText(text: string): void;
+  sendText(text: string, dialect?: string): void;
   interruptAssistant(): void;
   closeConversation(): void;
   onEvent(listener: (event: VoiceEvent) => void): () => void;
@@ -84,6 +87,19 @@ export const AUTO_LANGUAGE: { value: Language; label: string; note: string } = {
   label: "Automatisch (Backend-Erkennung)",
   note: "Die Antwortsprache folgt nur dann der Erkennung, wenn das Backend eine Sprache meldet. Schweizerdeutsch wird nicht automatisch erkannt.",
 };
+
+/** Dialekt der Antwort; Codes wie DIALEKTE in src/core/dialekt.py, "" = Hochdeutsch. */
+export const dialects: { value: string; label: string }[] = [
+  { value: "", label: "Hochdeutsch" },
+  { value: "vs", label: "Walliserdeutsch" },
+  { value: "bs", label: "Baseldeutsch" },
+  { value: "be", label: "Berndeutsch" },
+  { value: "zh", label: "Zürichdeutsch" },
+  { value: "ag", label: "Aargauerdeutsch" },
+  { value: "lu", label: "Luzerner-/Innerschweizerdeutsch" },
+  { value: "sg", label: "St. Gallerdeutsch" },
+  { value: "gr", label: "Bündnerdeutsch" },
+];
 
 /** Allow only useful, non-executable links supplied by the backend. */
 export function safeLink(value?: string): string | undefined {
