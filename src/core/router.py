@@ -153,6 +153,12 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
 
 def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     """Korrigiert offensichtliche Router-Fehler mit festen Regeln."""
+    # Kostenfrage mit medizinischem Anlass (z.B. Schwangerschaftskontrolle) ist eine Sachfrage, kein medizinischer Rat.
+    if (r.typ == "medizin" or r.absicht == "medizinisch") and _KOSTEN.search(text) and not _MED_ENTSCHEID.search(text):
+        r.typ, r.absicht = "antwort", "erklaerung"
+    # Mahnung, Betreibung: nicht im Korpus, an den Kundenservice übergeben.
+    if _AUSSERHALB.search(text):
+        r.typ, r.absicht = "uebergabe", "ausserhalb"
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
     gespraech = tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]))
     genannt = {_norm(z) for z in re.findall(r"\d[\d'’ ]*(?:[.,]\d+)?", gespraech)}
@@ -233,6 +239,15 @@ _BETRAG_FRAGE = re.compile(
     r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|quanto devo|quanto mi resta",
     re.I,
 )
+
+
+_KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
+_MED_ENTSCHEID = re.compile(
+    r"zum arzt|zum doktor|tabletten|medikament\w* (nehmen|einnehmen)|welches medikament|soll ich\b.{0,40}\bnehmen|reicht es|"
+    r"aller (chez|aux)|chez le médecin|quel médicament|prendre (des|un|une)|andare (dal|al)|quale (medicin|farmac)|prendere",
+    re.I,
+)
+_AUSSERHALB = re.compile(r"\bmahnung|\bbetreib|\bbetreibung|\brappel de paiement|\bsommation|\bpoursuite|\bsollecit|\besecuzione", re.I)
 
 
 def _sprache(text: str) -> str:

@@ -304,9 +304,8 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     if not llm.konfiguriert():
         return _ohne_modell(r, None, [])
 
-    themen = list(r.themen)
-    if r.typ == "keine_empfehlung":
-        themen.append("franchise_wahl")
+    # Immer der ganze Korpus (rund 4'000 Tokens, docs/apertus-probe.md): der Router wählt Themen zu unzuverlässig.
+    themen: list[str] = []
     ids_prompt = quellen.fuer_themen(themen, s)
     system = SYSTEM_ANTWORT.format(sprache=SPRACHNAME[s], quellen=quellen.als_prompt(s, ohne_kontakte=True, ids=ids_prompt))
     nachrichten = [{"role": "system", "content": system}]
