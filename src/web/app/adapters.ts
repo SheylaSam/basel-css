@@ -58,7 +58,12 @@ function validateEvent(event: Record<string, unknown>): VoiceEvent {
       break;
     }
     case "conversation.error":
-      if (strings(event.message)) return event as VoiceEvent;
+      if (
+        strings(event.message) &&
+        (event.recoverable === undefined ||
+          typeof event.recoverable === "boolean")
+      )
+        return event as VoiceEvent;
       break;
     case "assistant.interrupted":
     case "turn.complete":
@@ -149,6 +154,7 @@ export class MockAdapter extends Events implements VoiceAdapter {
           type: "conversation.error",
           message:
             "Die lokale Demo-Audiodatei fehlt. Die Textantwort bleibt verfügbar.",
+          recoverable: true,
         });
       }
     }
@@ -252,7 +258,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
         reject(
           new Error("Keine Verbindung zum Sprachserver. Prüfe, ob er läuft."),
         );
-      this.socket!.onclose = () => {
+      this.socket!.onclose = (close) => {
         clearTimeout(this.startTimer);
         clearTimeout(this.turnTimer);
         this.connectReject?.(
@@ -262,7 +268,10 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
         if (!this.closed)
           this.emit({
             type: "conversation.error",
-            message: "Verbindung unterbrochen. Starte das Gespräch erneut.",
+            message:
+              close.code === 4000
+                ? "Die Sitzung wurde nach 10 Minuten ohne Aktivität beendet. Starte das Gespräch erneut."
+                : "Verbindung unterbrochen. Starte das Gespräch erneut.",
           });
       };
     });
@@ -299,15 +308,17 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       .then(() => {
         if (turn === this.turn && !this.closed) {
           this.send({ type: "audio.end", turn });
-          this.turnTimer = setTimeout(
-            () =>
-              this.emit({
-                type: "conversation.error",
-                message:
-                  "Die Verarbeitung dauert zu lange. Bitte erneut aufnehmen.",
-              }),
-            120_000,
-          );
+          this.turnTimer = setTimeout(() => {
+            // Invalidate the turn so late server events are dropped and the
+            // server releases its work for this turn.
+            this.interruptAssistant();
+            this.emit({
+              type: "conversation.error",
+              message:
+                "Die Verarbeitung dauert zu lange. Bitte erneut aufnehmen.",
+              recoverable: true,
+            });
+          }, 120_000);
         }
       })
       .catch((error: Error) =>
