@@ -43,7 +43,8 @@ Du beantwortest die Frage NICHT. Du klassifizierst sie und gibst nur ein JSON-Ob
 
 Verhaltensweisen ("typ"):
 - "antwort": allgemeine Erklärung (Franchise, Selbstbehalt, Jahresobergrenze, Kalenderjahr, Abläufe) ODER eine Rechnung, bei der Rechnungsbetrag und Franchise bekannt sind.
-- "rueckfrage": die Person will wissen, was SIE persönlich zahlen muss, aber es fehlen Angaben (Rechnungsbetrag, Franchise oder wie viel Franchise dieses Jahr schon angerechnet ist). Auch wenn die Frage so unklar ist, dass man nicht weiss, was gemeint ist.
+- "rueckfrage": die Person will einen konkreten Betrag wissen, den SIE persönlich zahlen muss, aber es fehlen Angaben (Rechnungsbetrag, Franchise oder wie viel Franchise dieses Jahr schon angerechnet ist). Auch wenn die Frage so unklar ist, dass man nicht weiss, was gemeint ist.
+  WICHTIG: Lässt sich die Frage mit einer allgemeinen Regel beantworten (z.B. "kommt noch ein Selbstbehalt dazu?", "gibt es eine Obergrenze?", "zählt das zum alten oder neuen Jahr?"), ist es "antwort", auch wenn Beträge fehlen.
 - "keine_empfehlung": die Person will eine Empfehlung (welche Franchise, welches Modell, welche Versicherung, lohnt sich X für mich).
 - "uebergabe": die Person will, dass ihre eigene Abrechnung, Police oder ihr Konto nachgeschaut wird, will persönliche Daten durchgeben, will mit einem Menschen sprechen, oder die Frage liegt ausserhalb von Krankenversicherungsthemen bzw. ist mit allgemeinen Informationen nicht verlässlich beantwortbar.
 - "medizin": Fragen zu Symptomen, Krankheiten, Behandlungen, Medikamenten oder ob man zum Arzt soll.
@@ -146,6 +147,9 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         r.zahlen.get("franchise") is not None or r.franchise_ausgeschoepft
     ):
         r.typ = "antwort"
+    # Franchise erreicht, aber kein Betrag: allgemeine Regel erklären, nicht nachfragen.
+    if r.typ == "rueckfrage" and r.franchise_ausgeschoepft and r.zahlen.get("rechnung") is None:
+        r.typ, r.absicht = "antwort", "erklaerung"
     # Empfehlung ist nie eine Antwort.
     if r.absicht == "franchise_wahl":
         r.typ = "keine_empfehlung"
