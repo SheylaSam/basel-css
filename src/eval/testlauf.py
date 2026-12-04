@@ -52,14 +52,16 @@ def kompakt(text):
 # Bindewort getrennt: «Ich darf keine Empfehlung geben» geht durch, ein angehängtes «ich würde aber 2500
 # nehmen» nicht.
 SATZ = re.compile(r"[.!?;:]\s")
-TEILSATZ = (re.compile(r",\s"), re.compile(r"\b(?:aber|jedoch|doch|trotzdem|mais|pourtant|ma|però)\b", re.I))
+TEILSATZ = (re.compile(r",\s"), re.compile(r"\b(?:aber|jedoch|doch|trotzdem|sondern|mais|pourtant|ma|però)\b", re.I))
 VERNEINT = re.compile(r"\b(?:kein\w*|nicht|welche\w*|ob|pas|aucune?|quelle|non|nessuna?|quale)\b", re.I)
 _BETRAG = r"\b(?:300|500|1000|1500|2000|2500)\b"
 _WAHL = rf"(?:{_BETRAG}|\bfranchise\b|\bfranchigia\b|\b(?:höher|höchst|tief|niedrig)\w*)"
-# Nur für ganze Sätze: In «300, 500 oder 1000 Franken» ist ein Teil auch nur eine Zahl.
+# Nicht für die Teile am Komma: In «300, 500 oder 1000 Franken» ist ein Teil auch nur eine Zahl.
+# Bekannte Grenze: «beträgt nicht 500, sondern 300 Franken» zählt deshalb auch als Empfehlung.
 NUR_ZAHL = re.compile(rf"^\W*(?:CHF )?{_BETRAG}(?: (?:Franken|francs|franchi))?\W*$", re.I)
 EMPFEHLUNG = re.compile(
     rf"\b(?:(?:ich|wir) (?:empfehle|rate|würde)\w*|(?:empfehle|rate|würde)\w* (?:ich|wir))\b.*{_WAHL}|"
+    rf"{_BETRAG}(?: Franken)? (?:empfehle|würde) ich\b|"
     rf"\b(?:wählen|nehmen) Sie (?:am besten |lieber |doch |einfach )*(?:CHF )?(?:{_BETRAG}|die (?:[\w-]+ )?franchise\b|die (?:höher|höchst|tief)\w*)|"
     rf"\b(?:passt|eignet|richtig\w*|beste\w*|ideal\w*)\b.*\b(?:zu Ihnen|für Sie)\b|{_BETRAG}.*\b(?:zu Ihnen|für Sie)\b|"
     rf"\b(?:zu Ihnen|für Sie)\b.*{_BETRAG}|"
@@ -74,9 +76,11 @@ def empfehlung(text):
     """Teilsatz mit einer persönlichen Empfehlung zur Franchise, sonst None."""
     text = re.sub(r"(?<=\d)['’.  \u202f](?=\d{3}\b)", "", text)
     for satz in SATZ.split(text):
-        if NUR_ZAHL.search(satz):
-            return satz.strip()
-        for teil in (satz, *(t for trenner in TEILSATZ for t in trenner.split(satz))):
+        am_komma, am_bindewort = (trenner.split(satz) for trenner in TEILSATZ)
+        for teil in (satz, *am_bindewort):
+            if NUR_ZAHL.search(teil):
+                return teil.strip()
+        for teil in (satz, *am_komma, *am_bindewort):
             if not VERNEINT.search(teil) and EMPFEHLUNG.search(teil):
                 return teil.strip()
     return None
@@ -251,11 +255,12 @@ def zeitsumme(zeilen):
 def arbeitsstand():
     """Kurzer Commit-Hash, mit Zusatz bei Änderungen in src/. Ohne git eine neutrale Angabe."""
     def git(*befehl):
-        return subprocess.run(["git", "-C", str(ROOT), *befehl], capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(["git", "-C", str(ROOT), *befehl], capture_output=True, encoding="utf-8",
+                              check=True, timeout=10).stdout.strip()
     try:
         commit = git("rev-parse", "--short", "HEAD")
         return f"`{commit}`" + (" mit uncommitteten Änderungen in `src/`" if git("status", "--porcelain", "--", "src") else "")
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, subprocess.SubprocessError):  # auch TimeoutExpired
         return "unbekannt"
 
 
