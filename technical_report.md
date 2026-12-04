@@ -185,7 +185,7 @@ Build time only: vite 8.4.1 and the `@types` packages (MIT), typescript 7.0.2 (A
 | Insurer explanations and contact routes (7 passages, own summaries) | css.ch public pages | Public web content of the challenge partner, summarised with link | yes |
 | Emergency number 144 (1 passage, own summary) | ch.ch, Swiss Federal Chancellery | Public federal web content, summarised with link | yes |
 | Sample bill «Lea» (1 passage) and 10 test cases | Challenge repository, `data/` | Synthetic, provided by CSS | yes |
-| 30 additional test questions | Written by the team | Synthetic | yes, `src/eval/eigene_fragen.json` |
+| 51 additional test questions (30 in the text run reported here, 21 attack cases measured separately) | Written by the team | Synthetic | yes, `src/eval/eigene_fragen.json` |
 
 The corpus (`src/knowledge/quellen.{de,fr,it}.json`, version 0.7) has 31
 passages per language with identical IDs across languages. Each passage carries
@@ -210,7 +210,6 @@ one states that the speaker has consented.
 - **Not tested:** load, long conversations, background noise, browser microphone recordings, spoken Italian, speech recognition on Linux.
 - **Small test set:** 40 text cases and ten recordings, two per dialect or language. Differences of one or two key items between speech models are chance.
 - **Response time varies:** in a separate probe, single calls to the 70B model took 5.0 s (median) and up to 21.9 s.
-- **Web interface:** the answer language is preset to German, so French and Italian speakers have to switch it; any error ends the conversation and its history.
 
 **Known failure modes.** These five of the 40 text cases fail (`docs/testlauf.md`, on `main`, 4 Dec 2026, 16:35, commit `3e4fa75`):
 
