@@ -1326,3 +1326,23 @@ class Hoeren(unittest.TestCase):
                            "Ich bin Art Director und arbeite an einem Projekt mit fünfzehn Lernenden, die sich fragen, "
                            "wie der Selbstbehalt bei der Grundversicherung in der Schweiz genau berechnet wird.")
         self.assertEqual(r["quelle"], "whisper")
+
+
+class DialektBeispiele(unittest.TestCase):
+    def test_beispiele_bestehen_die_eigene_pruefung(self):
+        """Jedes Beispielpaar muss die Prüfung in umschreiben() bestehen, sonst lehrt es Apertus Verworfenes."""
+        from core import dialekt
+
+        for d, paare in dialekt.BEISPIELE.items():
+            for hd, di in paare:
+                self.assertEqual(dialekt._zahlen(hd), dialekt._zahlen(di), di)
+                self.assertEqual(dialekt._saetze(hd), dialekt._saetze(di), di)
+                for b in dialekt.FACHBEGRIFFE:
+                    self.assertEqual(b in hd, b in di, (b, di))
+                self.assertTrue(0.5 <= len(di) / len(hd) <= 1.8, di)
+
+    def test_beispiele_im_prompt(self):
+        from core import dialekt
+
+        self.assertIn("Zerscht zahle Si", dialekt.system_prompt("bs"))
+        self.assertNotIn("Zerscht zahle Si", dialekt.system_prompt("zh"))
