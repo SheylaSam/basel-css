@@ -298,8 +298,16 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
 
 # --- Absicherung und Rückfall ohne Modell ------------------------------------
 
+# «Meine Franchise habe ich dieses Jahr bereits erreicht» (CSS-Frage 5): Das 8B-Modell übersieht das teils.
+_FRANCHISE_ERREICHT = re.compile(
+    r"(franchise|franchigia)\b.{0,40}\b(erreicht|aufgebraucht|ausgeschöpft|atteinte|épuisée|raggiunta|esaurita)", re.I)
+
+
 def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     """Korrigiert offensichtliche Router-Fehler mit festen Regeln."""
+    if r.franchise_ausgeschoepft is None and _FRANCHISE_ERREICHT.search(text) and not re.search(
+            r"\bnoch nicht\b|\bnicht\s+(?:\w+\s+){0,2}(erreicht|aufgebraucht|ausgeschöpft)|\bpas encore\b|\bnon ancora\b", text, re.I):
+        r.franchise_ausgeschoepft = True
     # Kostenfrage mit medizinischem Anlass (z.B. Schwangerschaftskontrolle) ist eine Sachfrage, kein medizinischer Rat.
     if (r.typ == "medizin" or r.absicht == "medizinisch") and _KOSTEN.search(text) and not _MED_ENTSCHEID.search(text):
         r.typ, r.absicht = "antwort", "erklaerung"
@@ -530,7 +538,7 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
         zahlen["rechnung"] = mit_waehrung
     elif rest:
         zahlen["rechnung"] = max(rest)
-    ausg = True if re.search(r"(franchise|franchigia).{0,40}(erreicht|aufgebraucht|ausgeschöpft|atteinte|raggiunta)", text, re.I) else None
+    ausg = True if _FRANCHISE_ERREICHT.search(text) else None
 
     if _AUSSERHALB.search(text):
         typ, absicht = "uebergabe", "ausserhalb"
