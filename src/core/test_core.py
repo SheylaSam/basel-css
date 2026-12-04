@@ -1383,13 +1383,28 @@ class NotfallMitKosten(unittest.TestCase):
         "Min Vatter überchunnt fast kei Luft meh, wer zahlt dr Krankewage?",
         "Mini Frau het plötzlich starki Schmerze i dr Bruscht, was choschtet d Ambulanz?",
         "Ich kriege keine Luft, wer zahlt den Rettungsdienst?",
+        "Ich habe heute Brustschmerzen, was kostet der Krankenwagen?",
+        "Mein Mann hat Brustschmerzen und die Ambulanz kommt, was kostet das?",
+        "Sie hat starke Blutungen, wer zahlt?",
+        "Ich blute stark, zahlt die Kasse den Notarzt?",
+        "Sie ist plötzlich zusammengebrochen, wer zahlt die Ambulanz?",
+        "Mon fils ne respire plus, qui paie ?",
+        "Il a perdu connaissance, qui paie l'ambulance ?",
+        "Il saigne beaucoup, qui paie ?",
+        "Perde molto sangue, chi paga l'ambulanza?",
+        "Ha perso conoscenza, chi paga?",
     ]
+    # Bewusst Vorsicht: Brustschmerzen zusammen mit Rettungswort gelten immer als Notfall, auch bei einer Frage
+    # zu einem früheren Ereignis (lieber ein Fehlalarm mit 144 als eine fehlende Nummer).
     KEIN_NOTFALL = [
         "Ich hatte letztes Jahr Brustschmerzen, zahlt die Grundversicherung die Kontrolle beim Kardiologen?",
         "Was kostet eine Untersuchung beim Lungenarzt?",
         "Wer zahlt den Krankenwagen, wenn ich mir den Fuss gebrochen habe?",
         "Bei der Franchise ist keine Luft mehr nach oben, oder?",
         "Est-ce que l'assurance paie l'ambulance ?",
+        "Ich habe keine Luft mehr im Budget, was kostet die Franchise?",
+        "Wie hoch ist die Franchise bei Unfall?",
+        "Mein Blutdruck ist stark erhöht, zahlt die Kasse das Messgerät?",
     ]
 
     def test_akute_beschwerden_sind_notfall(self):
