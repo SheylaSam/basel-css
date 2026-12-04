@@ -963,11 +963,32 @@ class Dialekt(unittest.TestCase):
 
         vs, zh = dialekt.system_prompt("vs"), dialekt.system_prompt("zh")
         self.assertIn("Walliserdeutsch", vs)
-        self.assertIn("wier hei", vs)
+        self.assertIn("«Ier»", vs)
         self.assertNotIn("nöd", vs)
         self.assertIn("nöd", zh)
-        self.assertNotIn("wier hei", zh)
+        self.assertNotIn("«Ier»", zh)
         self.assertEqual(set(dialekt.MERKMALE), set(dialekt.DIALEKTE))
+
+    def test_merkmale_ohne_wir_haben(self):
+        # Die Messung zeigte zweimal, dass das Modell «Wier hei …» in einen Satz
+        # einfügt, in dem kein «wir haben» steht, und damit den Sinn ändert.
+        from core import dialekt
+
+        for code in dialekt.DIALEKTE:
+            prompt = dialekt.system_prompt(code).lower()  # fertiger Prompt, inkl. Dialektname`n            self.assertNotIn("wir haben", dialekt.MERKMALE[code], code)
+            for form in ("wier hei", "mir hei", "mir hän", "mer hän", "mir händ", "mer hend", "mir hend", "es git"):
+                self.assertNotIn(form, prompt, code)
+
+    def test_prompt_formen_nur_als_schreibhilfe(self):
+        from core import dialekt
+
+        for code in dialekt.DIALEKTE:
+            p = dialekt.system_prompt(code)
+            self.assertIn("Keine davon neu einfügen", p, code)
+            self.assertIn(dialekt.MERKMALE[code], p, code)
+            # Der Name des Dialekts steht nur in der ersten Zeile, nicht noch
+            # einmal vor den Formen.
+            self.assertEqual(p.count(dialekt.DIALEKTE[code]), 1, code)
 
     def test_harte_regel_mit_dialekt_schickt_frage_nicht_ans_modell(self):
         import json
