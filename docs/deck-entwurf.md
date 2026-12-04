@@ -38,19 +38,20 @@ Neun Folien, erlaubt sind zehn. Folientext und Sprechtext sind Englisch wie der 
 
 **On the slide**
 
-- Bill CHF 1,000, Franchise CHF 300
-- You pay 300 + 10% of the remaining 700 = **CHF 370**
-- The insurer pays CHF 630
+- Lea pays her whole bill of CHF 1,200, because it is below her Franchise of CHF 2,500
+- A second example, above the Franchise: bill CHF 1,000, Franchise CHF 300
+- You pay 300 + 10% of the remaining 700 = **CHF 370**, the insurer pays CHF 630
 - Sources: KVG Art. 64, KVV Art. 103
 
 **Bild:** Ein Balken über 1'000 Franken, geteilt in 300 (Franchise), 70 (Selbstbehalt) und 630 (Versicherung). Daneben ein Screenshot der Antwort mit den Quellen.
 
-**Speaker:** "Here the bill is higher than the Franchise, so the co-payment comes in. The amounts are calculated in code, because a language model can get them wrong. The bot shows the legal articles behind the answer."
+**Speaker:** "Lea pays the full 1,200 francs, because she has not reached her Franchise yet. In the second example the bill is higher than the Franchise, so the co-payment comes in. The amounts are calculated in code, because a language model can get them wrong. The bot shows the legal articles behind the answer."
 
 | Zahl | Beleg |
 | --- | --- |
 | 1,000, 300, 700, 10%, 370, 630 und 70 im Bild | `docs/testlauf.md`, Fall 2 |
 | Art. 64, Art. 103 | `src/knowledge/quellen.de.json`, Q01 bis Q03 |
+| Lea zahlt 1,200 ganz | Regel aus Q01 und Q02 (Franchise zuerst selbst), Zahlen von Folie 1; für genau diesen Fall gibt es keinen Testfall |
 
 ## Folie 3: It understands Swiss German, if you give it time
 
