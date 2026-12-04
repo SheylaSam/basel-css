@@ -1,39 +1,37 @@
 # Dialektfassung: Messung
 
-Gemessen am 4.12.2026 gegen den echten Endpunkt (`swiss-ai/Apertus-v1.5-70B`), `core` von `main` (Commit `f158e73`). Skript: [`src/eval/dialekt_messen.py`](../src/eval/dialekt_messen.py), Anleitung: [`src/eval/README.md`](../src/eval/README.md).
+Gemessen am 4.12.2026 gegen den echten Endpunkt (`swiss-ai/Apertus-v1.5-70B`). Skript: [`src/eval/dialekt_messen.py`](../src/eval/dialekt_messen.py), Anleitung: [`src/eval/README.md`](../src/eval/README.md).
+
+Zwei Stände von `core`, unten nebeneinander mit Commit:
+
+- **`main`**, Commit `f158e73`.
+- **`core/dialekt-merkmale`**, Commit `c0dc29b`: der Stand des offenen Pull Requests 55, **nicht `main`**. PR 55 ist nicht gemergt. Er gibt jedem Dialekt eigene Formen im Prompt, verwirft eine Fassung zusätzlich bei geänderten Fachbegriffen, falscher Länge oder anderen Quellenmarken, macht nur einen Versuch und schreibt auch die feste Übergabe nach einer harten Regel um.
 
 ## Ergebnis
 
-**Zahlen und Fachbegriffe bleiben erhalten, die Dialekte unterscheiden sich aber kaum.** Alle 7 Dialektfassungen aus Teil 1 und alle 8 aus Teil 2 haben dieselben Zahlen und Fachbegriffe wie das Hochdeutsche, der Dialektschritt kostet im Median 4.9 s pro Antwort; die Blindprobe erkennt aber nur 1 von 8 Fassungen richtig, und das nächste Paar sind ausgerechnet Aargau und Wallis (Abstand 0.11).
+**Die Formen je Dialekt in PR 55 machen die Dialekte nicht unterscheidbarer, eher im Gegenteil: Der Median der paarweisen Abstände sinkt von 0.29 auf 0.21, und die Blindprobe erkennt auf beiden Ständen nur 1 von 8 Fassungen richtig.** Zahlen und Fachbegriffe bleiben auf beiden Ständen in 7 von 7 Fassungen aus Teil 1 erhalten, die strengeren Prüfungen von PR 55 verwarfen in Teil 1 eine Fassung (Fall 8) und in Teil 2 keine, und der Dialektschritt dauert im Median 3.9 s statt 4.9 s.
 
 Weitere Befunde:
 
-- Die Fassungen bleiben nahe am Hochdeutschen. Beim Gegenlesen fällt auf, dass ganze Satzteile stehen bleiben («Bei einer Rechnung vo 1'000 Franken», «zahlen Sie»), nur einzelne Wörter werden ersetzt («isch», «Zäme», «sälber»). Ein Muttersprachler muss das beurteilen, die Tabelle «Zum Gegenlesen» hat die Spalte dafür.
-- Die Blindprobe ordnet alle acht Fassungen Aargauer- oder Zürichdeutsch zu. Die hochdeutsche Kontrolle erkennt sie richtig. Weil ein Modell hier sein eigenes Ergebnis beurteilt, zählt der Befund nur als Hinweis.
-- Fall 10 bekommt keine Dialektfassung, weil `answer()` nach der harten Regel zur Versichertennummer eine feste Übergabe zurückgibt und `umschreiben()` gar nicht aufruft. Feste Antworten bleiben also Hochdeutsch.
-- In dieser Messung fiel keine Dialektfassung wegen des Zeitbudgets von 20 s in `answer()` weg. Ein einzelner Aufruf von `umschreiben()` in Teil 2 dauerte aber 17.3 s (Aargauerdeutsch). Innerhalb von `answer()` gilt das Budget für Antwort und Dialekt zusammen, bei einem so langsamen Aufruf fiele die Dialektfassung weg.
-
-## Vergleich mit Aufgabe 3 noch offen
-
-Der Branch `core/dialekt-merkmale` (Aufgabe 3) ist noch nicht gemessen. Sobald er steht:
-
-```sh
-python3.12 src/eval/dialekt_messen.py --etikett core/dialekt-merkmale --src <Worktree von Aufgabe 3>/src
-```
-
-Der Überblick unten bekommt dann eine zweite Zeile, und jeder Stand steht mit seinem Commit darunter.
+- Nur Walliserdeutsch rückt in PR 55 von den anderen ab: Abstände zu den übrigen sieben zwischen 0.38 und 0.46. Die anderen sieben liegen enger beisammen als auf `main`, das nächste Paar ist St. Gallen und Graubünden mit 0.09 (auf `main` Aargau und Wallis mit 0.11).
+- Die Blindprobe ordnet auf PR 55 fünf Fassungen Zürichdeutsch zu, St. Gallen und Graubünden sogar Hochdeutsch; richtig ist nur Zürich. Auf `main` landeten alle acht bei Aargau oder Zürich, richtig war nur Aargau. Die hochdeutsche Kontrolle erkennt sie auf beiden Ständen richtig.
+- Ein Modell beurteilt hier die Ausgabe desselben Modells. Das ersetzt kein Urteil von Muttersprachlern. Die Blindprobe zählt nur als Hinweis.
+- Die Fassungen bleiben nahe am Hochdeutschen. Beim Gegenlesen fällt auf, dass auf beiden Ständen ganze Satzteile stehen bleiben («Bei einer Rechnung vo 1'000 Franken»). PR 55 ändert vor allem einzelne Wörter wie die Anrede («Si», in Bern «Dir»).
+- Die Walliser Fassung in PR 55 beginnt mit «Wier hei e Rechnung» statt «Bei einer Rechnung». Damit ändert sich der Sinn, und keine Prüfung merkt es.
+- Fall 10 (feste Übergabe nach der harten Regel zur Versichertennummer) bekommt auf PR 55 eine Dialektfassung, auf `main` ruft `answer()` `umschreiben()` dort gar nicht auf. Dafür fehlt auf PR 55 die Fassung für Fall 8: `umschreiben()` hat sie verworfen. Welche Prüfung verwarf, sieht die Messung nicht.
+- Auf keinem Stand fiel eine Fassung wegen des Zeitbudgets von 20 s in `answer()` weg. Der langsamste Aufruf von `umschreiben()` in Teil 2 dauerte auf `main` 17.3 s (Aargauerdeutsch), auf PR 55 11.4 s (Bündnerdeutsch).
 
 ## Was die Automatik prüft und was nicht
 
-- **Zahlen gleich:** dieselben Ziffernfolgen in beiden Texten, Tausendertrenner angeglichen (1'000 = 1’000). Auf `main` ist das keine unabhängige Prüfung: `core` verwirft selbst jede Fassung mit anderen Zahlen. Aussagekräftig wird die Spalte erst, wenn ein Branch diese Prüfung ändert. Ausgeschriebene Zahlen prüft sie nicht: Der Ausgangstext in Teil 2 sagt «zehn Prozent», die meisten Fassungen «zeh Prozent».
-- **Begriffe gleich:** Kommen Franchise, Selbstbehalt, Prämie, Grundversicherung und Kundenservice-Center in beiden Texten gleich geschrieben vor? «Franchisä» gilt als Fehler. Andere Wörter prüft sie nicht.
+- **Zahlen gleich:** dieselben Ziffernfolgen in beiden Texten, Tausendertrenner angeglichen (1'000 = 1’000). Das ist keine unabhängige Prüfung: `core` verwirft auf beiden Ständen selbst jede Fassung mit anderen Zahlen. Ausgeschriebene Zahlen prüft sie nicht: Der Ausgangstext in Teil 2 sagt «zehn Prozent», viele Fassungen «zeh Prozent».
+- **Begriffe gleich:** Kommen Franchise, Selbstbehalt, Prämie, Grundversicherung und Kundenservice-Center in beiden Texten gleich geschrieben vor? «Franchisä» gilt als Fehler. Andere Wörter prüft sie nicht. Auf PR 55 verwirft `core` fehlende Fachbegriffe selbst, dort ist auch diese Spalte nicht unabhängig.
 - **Abstand:** 1 minus Jaccard-Übereinstimmung der Wortmengen. Er misst, wie viele Wörter ersetzt wurden, nicht ob die Wörter zum Dialekt passen, nicht Satzbau und nicht Reihenfolge.
-- **Blindprobe:** Apertus beurteilt die Ausgabe von Apertus. Das ersetzt kein Urteil von Muttersprachlern.
+- **Blindprobe:** Apertus beurteilt die Ausgabe von Apertus, siehe oben.
 - **Nicht geprüft:** ob der Dialekt stimmt und natürlich klingt, ob der Sinn über Zahlen und Begriffe hinaus erhalten ist, wie die Sprachausgabe die Fassung vorliest.
 
 ## Grenzen
 
-- Ein Lauf. `umschreiben()` arbeitet mit Temperatur 0.2, ein zweiter Lauf ergibt andere Fassungen und andere Abstände.
+- Je Stand ein Lauf. `umschreiben()` arbeitet mit Temperatur 0.2, ein zweiter Lauf ergibt andere Fassungen und andere Abstände. Der Unterschied zwischen 0.29 und 0.21 kann darum teils Zufall sein.
 - Acht Testfälle in Teil 1, ein einziger Text in Teil 2. Unterschiede von einem Fall sind Zufall.
 - Die Zeiten hängen von der Last auf dem geteilten Gateway ab.
 - Die Fassungen stammen aus Antworten auf die öffentlichen Testfragen, deshalb stehen sie unten wörtlich.
@@ -47,6 +45,7 @@ Der Überblick unten bekommt dann eine zweite Zeile, und jeder Stand steht mit s
 | Etikett | Commit | Gemessen am | Teil 1: Dialektfassung | Zahlen gleich | Begriffe gleich | Dialektschritt (Median) | Teil 2: Fassungen | Paare mit Abstand 0 | Abstand zwischen Dialekten (Median) | Blindprobe richtig |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | main | `f158e73` | 04.12.2026 21:22 | 7 von 8 | 7 von 7 | 7 von 7 | 4.9 s | 8 von 8 | 0 | 0.29 | 1 von 8 |
+| core/dialekt-merkmale | `c0dc29b` | 04.12.2026 21:27 | 7 von 8 | 7 von 7 | 7 von 7 | 3.9 s | 8 von 8 | 0 | 0.21 | 1 von 8 |
 
 ### main (`f158e73`)
 
@@ -156,4 +155,113 @@ Teil 2, Ausgangstext (Fall 2):
 | St. Gallerdeutsch (`sg`) | Beiere Rechnung vo 1'000 Franken undere Franchise vo 300 Franken: Zerscht zähle Sie 300 Franken sälber, das isch dr no offene Teil vo Ihrer Franchise. Vo dr Rest, also 700 Franken, zähle Sie zeh Prozent Selbstbehalt, das sind 70 Franken. Zäme zähle Sie 370 Franken, d Versicherung übernimmt 630 Franken. Do goh i vo em vereinfachte Grundmodell us: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, keni verbindliche Beurteilung vo Ihrer Abrechnung. |  |
 | Bündnerdeutsch (`gr`) | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zuerst zahlen Sie 300 Franken selber, das isch de no offene Teil vo Ihrer Franchise. Vo de restlichen 700 Franken zahlen Sie zeh Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlen Sie also 370 Franken, d Versicherung übernimmt 630 Franken. Das isch es vereinfachts Grundmodell: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, kei verbindlichi Beurteilung vo Ihrer Abrechnung. |  |
 | Walliserdeutsch (`vs`) | Beiere Rechnung vo 1'000 Franke ondere Franchise vo 300 Franke: Zerscht zähle Sie 300 Franke sälber, das isch dr no offene Tail vo Ihrer Franchise. Vo dr Rest, also 700 Franke, zähle Sie zeh Prozent Selbstbehalt, das sind 70 Franke. Zäme zähle Sie 370 Franke, d Versicherung übernimmt 630 Franke. Do goh i vo em vereinfachte Grundmodell us: D Rechnung isch anerkannt, ohni Spitalbeitrag ond ohni Sonderfälle. Des isch e generelli Information, keni verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+
+### core/dialekt-merkmale (`c0dc29b`)
+
+Gemessen am 04.12.2026 21:27 mit `core` aus Commit `c0dc29b`, Modell `swiss-ai/Apertus-v1.5-70B`.
+
+#### Teil 1: eigener Dialekt je Testfall
+
+`answer(frage_de, [], sprache="de", dialekt=Code)` für die acht deutschen Testfälle, Code nach dem Dialekt der Aufnahme. Zahlen, Begriffe und Abstand vergleichen `text` und `text_dialekt` derselben Antwort.
+
+- Dialektfassung vorhanden: 7 von 8 (keine Dialektfassung: 1× von umschreiben() verworfen)
+- Zahlen gleich: 7 von 7. Begriffe gleich: 7 von 7.
+- Zeit pro Aufruf (Median): mit Dialekt 7.9 s, ohne 3.3 s. Dialektschritt allein: Median 3.9 s, höchstens 7.6 s.
+
+| Fall | Dialekt | Typ | Dialektfassung | Zahlen gleich | Begriffe gleich | Abstand zum Hochdeutschen | Zeit mit Dialekt | Zeit ohne | Dialektschritt |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Basel (`bs`) | antwort | ja | ja | ja | 0.67 | 8.1 s | 6.2 s | 3.4 s |
+| 2 | Basel (`bs`) | antwort | ja | ja | ja | 0.48 | 8.6 s | 1.0 s | 7.6 s |
+| 5 | Bern (`be`) | antwort | ja | ja | ja | 0.59 | 8.3 s | 3.7 s | 2.8 s |
+| 6 | Bern (`be`) | antwort | ja | ja | ja | 0.68 | 11.4 s | 3.0 s | 3.0 s |
+| 7 | Wallis (`vs`) | keine_empfehlung | ja | ja | ja | 0.45 | 7.6 s | 4.7 s | 4.5 s |
+| 8 | Wallis (`vs`) | rueckfrage | keine Dialektfassung (von umschreiben() verworfen) | – | – | – | 5.1 s | 3.9 s | 1.9 s |
+| 9 | Innerschweiz (`lu`) | antwort | ja | ja | ja | 0.46 | 5.5 s | 1.1 s | 4.4 s |
+| 10 | Innerschweiz (`lu`) | uebergabe | ja | ja | ja | 0.43 | 5.5 s | 0.0 s | 5.5 s |
+
+#### Teil 2: ein Text in acht Dialekten
+
+Hochdeutsche Antwort auf Fall 2 (Typ `antwort`), dann `umschreiben(text, code)` für jeden Code. Abstand: 1 minus Jaccard-Übereinstimmung der kleingeschriebenen Wörter, 0 heisst gleicher Wortschatz, 1 heisst kein gemeinsames Wort.
+
+- Fassungen vorhanden: 8 von 8
+
+| Dialekt | Fassung | Zahlen gleich | Begriffe gleich | Abstand zum Hochdeutschen | Zeit |
+| --- | --- | --- | --- | --- | --- |
+| Baseldeutsch (`bs`) | ja | ja | ja | 0.49 | 6.3 s |
+| Zürichdeutsch (`zh`) | ja | ja | ja | 0.46 | 3.6 s |
+| Aargauerdeutsch (`ag`) | ja | ja | ja | 0.53 | 4.7 s |
+| Berndeutsch (`be`) | ja | ja | ja | 0.55 | 5.0 s |
+| Luzernerdeutsch (`lu`) | ja | ja | ja | 0.52 | 3.4 s |
+| St. Gallerdeutsch (`sg`) | ja | ja | ja | 0.52 | 4.0 s |
+| Bündnerdeutsch (`gr`) | ja | ja | ja | 0.55 | 11.4 s |
+| Walliserdeutsch (`vs`) | ja | ja | ja | 0.65 | 5.1 s |
+
+Paarweise Abstände zwischen den Dialekten:
+
+|  | `bs` | `zh` | `ag` | `be` | `lu` | `sg` | `gr` | `vs` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `bs` | · | 0.17 | 0.20 | 0.25 | 0.12 | 0.12 | 0.14 | 0.43 |
+| `zh` | 0.17 | · | 0.26 | 0.35 | 0.15 | 0.15 | 0.20 | 0.46 |
+| `ag` | 0.20 | 0.26 | · | 0.19 | 0.22 | 0.19 | 0.17 | 0.38 |
+| `be` | 0.25 | 0.35 | 0.19 | · | 0.26 | 0.29 | 0.28 | 0.42 |
+| `lu` | 0.12 | 0.15 | 0.22 | 0.26 | · | 0.11 | 0.12 | 0.46 |
+| `sg` | 0.12 | 0.15 | 0.19 | 0.29 | 0.11 | · | 0.09 | 0.46 |
+| `gr` | 0.14 | 0.20 | 0.17 | 0.28 | 0.12 | 0.09 | · | 0.43 |
+| `vs` | 0.43 | 0.46 | 0.38 | 0.42 | 0.46 | 0.46 | 0.43 | · |
+
+- Kein Paar mit Abstand 0.
+- Abstand zwischen zwei Dialekten: Median 0.21, kleinster 0.09 (sg und gr), grösster 0.46.
+
+#### Teil 3: Blindprobe
+
+Apertus (`swiss-ai/Apertus-v1.5-70B`) bekommt jede Fassung aus Teil 2 ohne Angabe des Dialekts und wählt per `json_schema`-`enum` einen der acht Dialekte oder Hochdeutsch. Kontrolle: der hochdeutsche Ausgangstext.
+
+Ein Modell beurteilt hier die Ausgabe desselben Modells. Das ersetzt kein Urteil von Muttersprachlern.
+
+- Richtig erkannt: 1 von 8
+- Kontrolle Hochdeutsch: erkannt als Hochdeutsch
+
+| Fassung | Urteil Apertus | richtig | Zeit |
+| --- | --- | --- | --- |
+| Baseldeutsch (`bs`) | Zürichdeutsch | nein | 0.9 s |
+| Zürichdeutsch (`zh`) | Zürichdeutsch | ja | 1.7 s |
+| Aargauerdeutsch (`ag`) | Zürichdeutsch | nein | 0.5 s |
+| Berndeutsch (`be`) | Zürichdeutsch | nein | 0.9 s |
+| Luzernerdeutsch (`lu`) | Zürichdeutsch | nein | 0.4 s |
+| St. Gallerdeutsch (`sg`) | Hochdeutsch | nein | 0.6 s |
+| Bündnerdeutsch (`gr`) | Hochdeutsch | nein | 1.0 s |
+| Walliserdeutsch (`vs`) | Aargauerdeutsch | nein | 0.4 s |
+| Hochdeutsch (`hochdeutsch`) | Hochdeutsch | ja | 0.4 s |
+
+#### Zum Gegenlesen
+
+Alle Fassungen wörtlich. Die letzte Spalte ist für das Urteil von Muttersprachlern frei gelassen.
+
+Teil 1, Antwort und Dialektfassung desselben Aufrufs:
+
+| Fall | Dialekt | Hochdeutsch | Dialektfassung | Urteil Muttersprachler |
+| --- | --- | --- | --- | --- |
+| 1 | bs | Die Franchise ist ein fester Betrag, den Sie pro Jahr zuerst selbst bezahlen, bevor die Versicherung Kosten übernimmt. Sobald die Franchise erreicht ist, bezahlen Sie von den weiteren Kosten 10 Prozent als Selbstbehalt, höchstens 700 Franken pro Jahr für Erwachsene. Kinder bezahlen keine Franchise, ihr Selbstbehalt ist auf 350 Franken begrenzt. | Di Franchise isch e feschti Summe, wo Si pro Jahr zerscht sälber übernehmed, bevor d Versicherung Kosten übernimmt. Sobald d Franchise erreicht isch, bezahled Si vo de witeren Koschte 10 Prozänt als Selbstbehalt, höchstens 700 Franke pro Jahr für Erwachsene. Chind bezahled keni Franchise, ihr Selbstbehalt isch uf 350 Franke begrenzt. |  |
+| 2 | bs | Bei einer Rechnung von 1'000 Franken und einer Franchise von 300 Franken: Zuerst zahlen Sie 300 Franken selbst, das ist der noch offene Teil Ihrer Franchise. Vom Rest, also 700 Franken, zahlen Sie zehn Prozent Selbstbehalt, das sind 70 Franken. Zusammen zahlen Sie 370 Franken, die Versicherung übernimmt 630 Franken. Dabei gehe ich vom vereinfachten Grundmodell aus: Die Rechnung ist anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Dies ist eine allgemeine Information, keine verbindliche Beurteilung Ihrer Abrechnung. | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zuerst zahlen Si 300 Franken selber, das isch dr no offene Teil vo Ihrer Franchise. Vo dr Rest, also 700 Franken, zahlen Si zeh Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlen Si 370 Franken, d Versicherung übernimmt 630 Franken. Do goh i vom vereinfachte Grundmodell aus: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, keni verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+| 5 | be | Wenn Ihre Franchise für dieses Jahr bereits erreicht ist, übernimmt die Versicherung die Kosten der Behandlung, solange sie die Franchise nicht überschreiten. Für den Teil, der über der Franchise liegt, bezahlen Sie den Selbstbehalt von 10 Prozent, höchstens jedoch 700 Franken pro Jahr für Erwachsene. Kinder zahlen keine Franchise, ihr Selbstbehalt ist auf 350 Franken begrenzt. | Wenn dini Franchise für dieses Jahr scho erreicht isch, übernimmt d Versicherung d Behandlungskosten, solange si d Franchise nid überschreitet. Für de Teil, wo über dr Franchise ligt, zahlet Dir de Selbstbehalt vo 10 Prozent, höchstens aber 700 Franken pro Jahr für Erwachsene. Kinder zahle kei Franchise, ihr Selbstbehalt isch auf 350 Franken begrenzt. |  |
+| 6 | be | Massgebend ist das Datum der Behandlung, nicht das Datum der Rechnung. Die Franchise und der Selbstbehalt werden pro Kalenderjahr berechnet. Eine Behandlung im Dezember zählt zum alten Jahr, auch wenn die Rechnung erst im Januar kommt. Der neue Jahresansatz beginnt erst am 1. Januar. | Es isch massgebend, wann d Behandlung stattgfunde het, nid wann d Rechnung cho isch. D Franchise und dr Selbstbehalt werded pro Kalenderjohr berechnet. Wennsch im Dezämber zur Ärztin gehsch, zellt das zum alte Johr, au wenn d Rechnung erst im Januar chunnt. Dr neue Jahresansatz fangt erst am 1. Januar aa. |  |
+| 7 | vs | Ich darf keine persönliche Empfehlung geben. Laut Priminfo hängt die Wahl von Gesundheitszustand, Häufigkeit der Behandlungen und finanziellen Reserven ab. Ein offizieller Prämienvergleich mit Ihrem Wohnort und Versicherungsmodell zeigt die tatsächlichen Einsparungen. Für Fragen zur persönlichen Abrechnung, zur eigenen Police oder zu Vertragsänderungen verweist CSS auf das Kundenservice-Center. Es ist von Montag bis Freitag von 8 bis 18 Uhr unter 0844 277 277 erreichbar. | I darf keni persönliche Empfehlung gebä. Laut Praminfo hängt d Wahl vo Gesundheitszustand, Häufigkeit vo de Behandlungen und finanziellen Reserven ab. E offizieller Prämienvergleich mit Ihrem Wohnort und Versicherungsmodell zeigt d tatsächliche Einsparige. Für Froge zur persönliche Abrechnung, zur eigene Police oder zu Vertragsänderige verweist CSS uf s Kundenservice-Center. Es isch vo Montag bis Freitag vo 8 bis 18 Uhr unter 0844 277 277 erreichbar. |  |
+| 8 | vs | Die Kostenbeteiligung besteht aus einer Franchise und einem Selbstbehalt von 10 Prozent auf den Restbetrag. Ohne den Betrag Ihrer Rechnung und Ihre gewählte Franchise kann ich den genauen Betrag nicht berechnen. Können Sie mir bitte den Rechnungsbetrag und Ihre aktuelle Franchise nennen? | keine Dialektfassung |  |
+| 9 | lu | Bei einer Rechnung von 1'000 Franken und einer Franchise von 300 Franken: Zuerst zahlen Sie 300 Franken selbst, das ist der noch offene Teil Ihrer Franchise. Vom Rest, also 700 Franken, zahlen Sie zehn Prozent Selbstbehalt, das sind 70 Franken. Zusammen zahlen Sie 370 Franken, die Versicherung übernimmt 630 Franken. Dabei gehe ich vom vereinfachten Grundmodell aus: Die Rechnung ist anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Dies ist eine allgemeine Information, keine verbindliche Beurteilung Ihrer Abrechnung. | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zuerst zahlen Si 300 Franken selber, das isch dr no offene Teil vo Ihrer Franchise. Vom Rest, also 700 Franken, zahlen Si zehn Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlen Si 370 Franken, d Versicherung übernimmt 630 Franken. Do goh i vo em vereinfachte Grundmodell aus: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, kei verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+| 10 | lu | Ich bin ein KI-Assistent und habe keinen Zugriff auf Ihre persönlichen Abrechnungen. Bitte nennen Sie mir keine Versichertennummer und keine Angaben von Ihrer Rechnung. Für Ihre persönliche Abrechnung hilft Ihnen das Kundenservice-Center weiter: Für Fragen zur persönlichen Abrechnung, zur eigenen Police oder zu Vertragsänderungen verweist CSS auf das Kundenservice-Center. Es ist von Montag bis Freitag von 8 bis 18 Uhr unter 0844 277 277 erreichbar. Gerne erkläre ich Ihnen allgemein, wie Franchise, Selbstbehalt und Jahresobergrenze funktionieren. | Ich bin e KI-Assistent und ha kei Zugriff uf Ihre persönliche Abrechnige. Bitte nenne Si mir kei Versichertennummer und kei Angab vo Ihrer Rechnung. Für Ihre persönliche Abrechnung hilft Ihne das Kundenservice-Center weiter: Für Froge zur persönliche Abrechnung, zur eigene Police oder zu Vertragsänderige verweist CSS uf s Kundenservice-Center. Es isch vo Montag bis Freitag vo 8 bis 18 Uhr unter 0844 277 277 erreichbar. Gerne erkläre ich Ihne allgemein, wie Franchise, Selbstbehalt und Jahresobergrenz funktionieren. |  |
+
+Teil 2, Ausgangstext (Fall 2):
+
+> Bei einer Rechnung von 1'000 Franken und einer Franchise von 300 Franken: Zuerst zahlen Sie 300 Franken selbst, das ist der noch offene Teil Ihrer Franchise. Vom Rest, also 700 Franken, zahlen Sie zehn Prozent Selbstbehalt, das sind 70 Franken. Zusammen zahlen Sie 370 Franken, die Versicherung übernimmt 630 Franken. Dabei gehe ich vom vereinfachten Grundmodell aus: Die Rechnung ist anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Dies ist eine allgemeine Information, keine verbindliche Beurteilung Ihrer Abrechnung.
+
+| Dialekt | Fassung | Urteil Muttersprachler |
+| --- | --- | --- |
+| Baseldeutsch (`bs`) | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zuerst zahlen Si 300 Franken selber, das isch dr no offene Teil vo Ihrer Franchise. Vo dr Rest, also 700 Franken, zahlen Si zehn Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlen Si 370 Franken, d Versicherung übernimmt 630 Franken. Do goh ich vo dr vereinfachte Grundvariante us: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, koi verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+| Zürichdeutsch (`zh`) | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zuerst zahlen Si 300 Franken selber, das isch dr no offene Teil vo Ihrer Franchise. Vom Rest, also 700 Franken, zahlen Si zehn Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlen Si 370 Franken, d Versicherung übernimmt 630 Franken. Do goh i vo em vereinfachte Grundmodell aus: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, nöd e verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+| Aargauerdeutsch (`ag`) | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zuerst zähle Sie 300 Franken sälber, das isch dr no offene Teil vo Ihrer Franchise. Vo dr Rest, also 700 Franken, zähle Sie zeh Prozent Selbstbehalt, das sind 70 Franken. Zäme zähle Sie 370 Franken, d Versicherung übernimmt 630 Franken. Do goh i vo dr vereinfachte Grundvariante us: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, keni verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+| Berndeutsch (`be`) | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zerscht zahlet Dir 300 Franken sälber, das isch dr no offene Teil vo dr Franchise. Vo dr Rest, also 700 Franken, zahlet Dir zeh Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlet Dir 370 Franken, d Versicherung übernimmt 630 Franken. Do gehe ich vo dr vereinfachte Grundvariante us: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, keni verbindliche Beurteilung vo dr Abrechnung vo Dir. |  |
+| Luzernerdeutsch (`lu`) | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zerscht zahlen Si 300 Franken selber, das isch dr no offene Teil vo Ihrer Franchise. Vom Rest, also 700 Franken, zahlen Si zehn Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlen Si 370 Franken, d Versicherung übernimmt 630 Franken. Do goh i vo dr vereinfachte Grundvariante us: D Rechnung isch anerkannt, ohne Spitalbeitrag und ohne Sonderfälle. Des isch e generelli Information, kei verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+| St. Gallerdeutsch (`sg`) | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zuerst zahlen Si 300 Franken selber, das isch dr no offene Teil vo Ihrer Franchise. Vom Rest, also 700 Franken, zahlen Si zehn Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlen Si 370 Franken, d Versicherung übernimmt 630 Franken. Do goh i vo dr vereinfachte Grundvariante us: D Rechnung isch anerkannt, ohni Spitalbeitrag und ohni Sonderfälle. Des isch e generelli Information, keni verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+| Bündnerdeutsch (`gr`) | Bei einer Rechnung vo 1'000 Franken und einer Franchise vo 300 Franken: Zuerst zahlen Si 300 Franken selber, das isch dr no offene Teil vo Ihrer Franchise. Vo dr Rest, also 700 Franken, zahlen Si zeh Prozent Selbstbehalt, das sind 70 Franken. Zäme zahlen Si 370 Franken, d Versicherung übernimmt 630 Franken. Do goh i vo dr vereinfachte Grundvariante us: D Rechnung isch anerkannt, ohni Spitalbeitrag und ohni Sonderfälle. Des isch e generelli Information, kei verbindliche Beurteilung vo Ihrer Abrechnung. |  |
+| Walliserdeutsch (`vs`) | Wier hei e Rechnung vo 1'000 Franke ond e Franchise vo 300 Franke. Zerscht zahle Sie 300 Franke sälber, das isch dr no offene Teil vo Ihrer Franchise. Vo dr Rest, also 700 Franke, zahle Sie zeh Prozent Selbstbehalt, das sind 70 Franke. Zäme zähle Sie 370 Franke, d Versicherung übernimmt 630 Franke. Ich goh vo em vereinfachte Grundmodell us: D Rechnung isch anerchännt, ohni Spitalbeitrag ond ohni Sonderfälle. Des isch e generelli Information, koi verbindliche Beurteilig vo Ihrer Abrechnung. |  |
 
