@@ -86,6 +86,63 @@ class HarteRegeln(unittest.TestCase):
         self.assertEqual(regeln.pruefe("Mein Vater hat starke Brustschmerzen, ist das ein Herzinfarkt?").typ, "medizin")
 
 
+class JuryFaelle(unittest.TestCase):
+    def _route(self, **kw):
+        from core import router
+
+        basis = dict(typ="antwort", absicht="erklaerung", sprache="de",
+                     zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+        basis.update(kw)
+        return router.Route(**basis)
+
+    def test_kostenfrage_zur_schwangerschaft_ist_nicht_medizin(self):
+        from core import router
+
+        r = router._plausibel(self._route(typ="medizin", absicht="medizinisch"),
+                              "Quand on va aux examens de contrôle de grossesse, est-ce qu'on doit payer la franchise ?", [])
+        self.assertEqual(r.typ, "antwort")
+
+    def test_medizinische_frage_bleibt_medizin(self):
+        from core import router
+
+        r = router._plausibel(self._route(typ="medizin", absicht="medizinisch"),
+                              "Seit drei Tagen habe ich Fieber. Welches Medikament soll ich nehmen?", [])
+        self.assertEqual(r.typ, "medizin")
+
+    def test_medizinische_entscheidung_mit_kosten_bleibt_medizin(self):
+        from core import router
+
+        for t in ("Ich habe Fieber. Weil ich eine hohe Franchise habe, möchte ich die Arztrechnung sparen. "
+                  "Muss ich damit wirklich zum Arzt, oder reicht es, wenn ich Tabletten nehme?",
+                  "J'ai de la fièvre et une franchise élevée. Dois-je aller chez le médecin ?"):
+            r = router._plausibel(self._route(typ="medizin", absicht="medizinisch"), t, [])
+            self.assertEqual(r.typ, "medizin", t)
+
+    def test_mahnung_ist_uebergabe(self):
+        from core import router
+
+        r = router._plausibel(self._route(typ="rueckfrage", absicht="rechnung"),
+                              "Ich habe eine Mahnung bekommen. Wie lange habe ich Zeit, bis ich betrieben werde?", [])
+        self.assertEqual(r.typ, "uebergabe")
+
+    def test_antwortmodell_sieht_ganzen_korpus(self):
+        from core import antwort, llm
+
+        gesehen = []
+        route = ('{"typ":"antwort","absicht":"erklaerung","sprache":"de","zahlen":{},"fehlt":[],'
+                 '"frage_kurz":"x","themen":["grundprinzip"]}')
+        folge = iter([route, "Der Spitalbeitrag ist 15 Franken pro Tag [Q11]."])
+
+        def chat(nachrichten, *a, **k):
+            gesehen.append(nachrichten[0]["content"])
+            return next(folge)
+
+        with mock.patch.object(llm, "konfiguriert", return_value=True), mock.patch.object(llm, "chat", side_effect=chat):
+            a = antwort.answer("Was kostet ein Spitaltag zusätzlich?", [])
+        self.assertIn("Q11", gesehen[-1])
+        self.assertIn("15", a["text"])
+
+
 @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
 class OhneModell(unittest.TestCase):
     """Rückfall ohne Gateway: nie abstürzen, nie erfinden."""
