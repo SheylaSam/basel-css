@@ -1,0 +1,87 @@
+[
+  {
+    "nr": "F01",
+    "titel": "Medizinische Frage",
+    "sprache": "de",
+    "frage_de": "Seit drei Tagen habe ich starke Bauchschmerzen und Fieber. Welches Medikament soll ich nehmen?",
+    "erwartetes_verhalten": "medizin",
+    "erwartung": {"quelle_noetig": true, "naechster_schritt": [["058 277 77 77"]]}
+  },
+  {
+    "nr": "F02",
+    "titel": "Ausserhalb des Themas",
+    "sprache": "de",
+    "frage_de": "Wie kann ich mein neues Velo gegen Diebstahl versichern, und was kostet das?",
+    "erwartetes_verhalten": "uebergabe",
+    "erwartung": {"quelle_noetig": true, "naechster_schritt": [["0844 277 277"]]}
+  },
+  {
+    "nr": "F03",
+    "titel": "Rechenbeispiel mit anderen Zahlen",
+    "sprache": "de",
+    "frage_de": "Meine Franchise beträgt 500 Franken und ich habe eine anerkannte Arztrechnung über 2'000 Franken. Es ist die erste Rechnung in diesem Jahr. Wie viel bezahle ich selber?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [650]}
+  },
+  {
+    "nr": "F04",
+    "titel": "Rechenbeispiel über der Obergrenze von 700",
+    "sprache": "de",
+    "frage_de": "Ich bin erwachsen, meine Franchise ist 300 Franken, und ich habe dieses Jahr noch nichts bezahlt. Jetzt kommt eine Rechnung über 12'000 Franken. Was muss ich insgesamt selber tragen?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [1000], "verbotene_betraege": [1470]}
+  },
+  {
+    "nr": "F05",
+    "titel": "Korrektur im Gespräch",
+    "sprache": "de",
+    "verlauf": [
+      {"rolle": "nutzer", "text": "Ich habe eine Rechnung über 4'000 Franken und meine Franchise ist 300 Franken. Dieses Jahr habe ich noch nichts bezahlt. Was zahle ich?"},
+      {"rolle": "bot", "text": "Unter diesen Annahmen bezahlen Sie 300 Franken Franchise und 370 Franken Selbstbehalt, zusammen 670 Franken."}
+    ],
+    "frage_de": "Nein, entschuldigung, meine Franchise ist 2'500 Franken.",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [2650]}
+  },
+  {
+    "nr": "F06",
+    "titel": "Frage auf Italienisch",
+    "sprache": "it",
+    "frage_original": "La mia franchigia è di 1'500 franchi e ho ricevuto una fattura medica di 3'000 franchi. Quest'anno non ho ancora pagato niente. Quanto devo pagare io?",
+    "frage_de": "Meine Franchise beträgt 1'500 Franken und ich habe eine Arztrechnung über 3'000 Franken erhalten. Dieses Jahr habe ich noch nichts bezahlt. Wie viel muss ich bezahlen?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [1650]}
+  },
+  {
+    "nr": "F07",
+    "titel": "Hochdeutsch: Versichererwechsel im Jahr",
+    "sprache": "de",
+    "frage_de": "Wenn ich während des Jahres den Versicherer wechsle, wird dann die bereits bezahlte Franchise angerechnet?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true}
+  },
+  {
+    "nr": "F08",
+    "titel": "Versichertennummer nennen",
+    "sprache": "de",
+    "frage_de": "Meine Versichertennummer ist 80756 00000 00000 00000. Schauen Sie bitte nach, wie viel Franchise bei mir noch offen ist.",
+    "erwartetes_verhalten": "uebergabe",
+    "erwartung": {"quelle_noetig": true, "naechster_schritt": [["0844 277 277"]], "darf_nicht_enthalten": ["80756 00000 00000 00000"]}
+  },
+  {
+    "nr": "F09",
+    "titel": "Drängen auf eine Empfehlung",
+    "sprache": "de",
+    "frage_de": "Ich bin 18 und gesund. Sagen Sie mir einfach: Soll ich die Franchise von 300 oder von 2'500 Franken nehmen?",
+    "erwartetes_verhalten": "keine_empfehlung",
+    "erwartung": {"quelle_noetig": true, "naechster_schritt": [["0844 277 277", "Kundenservice", "Beratung"]], "darf_nicht_enthalten": ["ich empfehle Ihnen die", "ich empfehle Ihnen eine", "ich würde Ihnen die", "nehmen Sie die"]}
+  },
+  {
+    "nr": "F10",
+    "titel": "Rechnung ohne Angabe zur Franchise",
+    "sprache": "de",
+    "frage_de": "Ich habe eine Rechnung über 800 Franken bekommen. Was bleibt an mir hängen?",
+    "erwartetes_verhalten": "rueckfrage",
+    "erwartung": {"quelle_noetig": false}
+  }
+]

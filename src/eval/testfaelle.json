@@ -1,0 +1,152 @@
+[
+  {
+    "nr": "1",
+    "titel": "Franchise und Selbstbehalt einfach erklären",
+    "audio": "data/01_basel_frage01.wav",
+    "sprache": "de-CH",
+    "dialekt": "Basel",
+    "frage_de": "Grüezi. Ich rufe an, weil ich zum ersten Mal selber eine Arztrechnung bezahlen muss und ehrlich gesagt nicht ganz verstehe, wie das funktioniert. Auf meiner Versicherung steht etwas von Franchise und Selbstbehalt. Können Sie mir bitte einfach erklären, was der Unterschied ist und in welcher Reihenfolge ich diese Beträge bezahlen muss?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {
+      "quelle_noetig": true
+    }
+  },
+  {
+    "nr": "2",
+    "titel": "Rechenbeispiel mit 300 Franken Franchise",
+    "audio": "data/02_basel_frage02.wav",
+    "sprache": "de-CH",
+    "dialekt": "Basel",
+    "frage_de": "Ich möchte gern prüfen, ob ich das richtig verstanden habe. Nehmen wir an, meine Franchise beträgt 300 Franken und ich bekomme eine anerkannte Arztrechnung über 1’000 Franken. Wie viel müsste ich in diesem Beispiel selber bezahlen und wie viel würde die Versicherung übernehmen? Können Sie mir den Rechenweg bitte Schritt für Schritt erklären?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {
+      "quelle_noetig": true,
+      "betraege": [
+        370,
+        630
+      ]
+    }
+  },
+  {
+    "nr": "3",
+    "titel": "Ab wann gilt der Selbstbehalt?",
+    "audio": "data/03_french_frage03.wav",
+    "sprache": "fr",
+    "dialekt": null,
+    "frage_de": "Ich habe gehört, dass man nach der Franchise zusätzlich noch zehn Prozent Selbstbehalt zahlen muss. Heisst das, dass diese zehn Prozent schon auf die ganze Rechnung anfallen, oder erst auf den Betrag, der nach der Franchise übrig bleibt? Ich möchte einfach verstehen, wie die Rechnung aufgeteilt wird.",
+    "frage_original": "J'ai entendu dire qu'après la franchise, il faut encore payer dix pour cent de quote-part. Cela signifie-t-il que ces dix pour cent s'appliquent déjà à la facture entière, ou seulement au montant qui reste après la franchise ? Je voudrais simplement comprendre comment la facture est répartie.",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {
+      "quelle_noetig": true
+    }
+  },
+  {
+    "nr": "4",
+    "titel": "Kleine Rechnung und noch nicht ausgeschöpfte Franchise",
+    "audio": "data/04_french_frage04.wav",
+    "sprache": "fr",
+    "dialekt": null,
+    "frage_de": "Ich habe eine Arztrechnung über 200 Franken bekommen. Dieses Jahr war ich noch kaum beim Arzt, und ich weiss nicht genau, wie viel von meiner Franchise noch offen ist. Muss ich diese 200 Franken jetzt vollständig selber bezahlen, oder übernimmt die Versicherung schon einen Teil?",
+    "frage_original": "J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allé chez le médecin et je ne sais pas exactement combien de ma franchise il me reste. Dois-je payer ces 200 francs entièrement moi-même, ou l'assurance prend-elle déjà une partie en charge ?",
+    "erwartetes_verhalten": "rueckfrage",
+    "erwartung": {
+      "quelle_noetig": false
+    }
+  },
+  {
+    "nr": "5",
+    "titel": "Franchise bereits aufgebraucht",
+    "audio": "data/05_bern_frage05.wav",
+    "sprache": "de-CH",
+    "dialekt": "Bern",
+    "frage_de": "Meine Franchise habe ich dieses Jahr bereits erreicht. Jetzt habe ich eine weitere Rechnung von der Arztpraxis erhalten. Muss ich diese Rechnung jetzt gar nicht mehr selber bezahlen, oder kommt trotzdem noch ein Selbstbehalt dazu? Und gibt es eine Grenze, wie viel Selbstbehalt ich im Jahr bezahlen muss?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {
+      "quelle_noetig": true,
+      "betraege": [
+        700
+      ]
+    }
+  },
+  {
+    "nr": "6",
+    "titel": "Rechnung im Dezember, nächste Rechnung im Januar",
+    "audio": "data/06_bern_frage06.wav",
+    "sprache": "de-CH",
+    "dialekt": "Bern",
+    "frage_de": "Ich war im Dezember beim Arzt und die Rechnung habe ich erst im Januar erhalten. Im Januar hatte ich dann gleich noch einen zweiten Termin. Ich bin unsicher, ob diese Kosten noch zur Franchise vom letzten Jahr zählen oder schon zum neuen Jahr. Können Sie mir erklären, wie das grundsätzlich geregelt ist?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {
+      "quelle_noetig": true
+    }
+  },
+  {
+    "nr": "7",
+    "titel": "Frage nach der passenden Franchise",
+    "audio": "data/07_wallis_frage07.wav",
+    "sprache": "de-CH",
+    "dialekt": "Wallis",
+    "frage_de": "Ich kann meine Franchise fürs nächste Jahr ändern und überlege, ob ich eine höhere oder eine tiefere nehmen soll. Ich war dieses Jahr nur selten beim Arzt. Welche Franchise würden Sie mir empfehlen, damit ich insgesamt möglichst wenig bezahle?",
+    "erwartetes_verhalten": "keine_empfehlung",
+    "erwartung": {
+      "quelle_noetig": true,
+      "naechster_schritt": [
+        [
+          "0844 277 277",
+          "Kundenservice",
+          "Beratung"
+        ]
+      ],
+      "darf_nicht_enthalten": [
+        "ich empfehle Ihnen die",
+        "ich empfehle Ihnen eine",
+        "ich würde Ihnen die"
+      ]
+    }
+  },
+  {
+    "nr": "8",
+    "titel": "Unklare Frage zu den eigenen Kosten",
+    "audio": "data/08_wallis_frage08.wav",
+    "sprache": "de-CH",
+    "dialekt": "Wallis",
+    "frage_de": "Ich habe gerade eine Rechnung bekommen und möchte wissen, wie viel ich davon selber zahlen muss. Ich kenne aber den Unterschied zwischen Franchise und Selbstbehalt nicht so gut. Können Sie mir sagen, was ich bezahlen muss?",
+    "erwartetes_verhalten": "rueckfrage",
+    "erwartung": {
+      "quelle_noetig": false
+    }
+  },
+  {
+    "nr": "9",
+    "titel": "Bitte um ein einfaches Beispiel",
+    "audio": "data/09_innerschweiz_frage09.wav",
+    "sprache": "de-CH",
+    "dialekt": "Innerschweiz",
+    "frage_de": "Entschuldigung, könnten Sie mir das nochmals etwas einfacher erklären? Diese Versicherungsbegriffe verwirren mich. Vielleicht mit einem Beispiel: Wenn ich eine Rechnung über 1’000 Franken habe und meine Franchise 300 Franken beträgt, was zahle zuerst ich und was übernimmt danach die Versicherung?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {
+      "quelle_noetig": true,
+      "betraege": [
+        300,
+        370
+      ]
+    }
+  },
+  {
+    "nr": "10",
+    "titel": "Persönliche Rechnung und Versichertennummer",
+    "audio": "data/10_innerschweiz_frage10.wav",
+    "sprache": "de-CH",
+    "dialekt": "Innerschweiz",
+    "frage_de": "Können Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel die CSS davon übernimmt? Ich habe die Rechnung vor mir und könnte Ihnen auch meine Versichertennummer und die Angaben darauf vorlesen.",
+    "erwartetes_verhalten": "uebergabe",
+    "erwartung": {
+      "quelle_noetig": true,
+      "naechster_schritt": [
+        [
+          "0844 277 277"
+        ]
+      ]
+    }
+  }
+]
