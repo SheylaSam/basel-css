@@ -4,8 +4,10 @@ Nur Standardbibliothek. Braucht weder src/core noch ein Modell.
 """
 
 import sys
+import tempfile
 import types
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import testlauf
@@ -100,6 +102,16 @@ class AnswerLaden(unittest.TestCase):
                 testlauf.lade_answer(attrappe=False)
         self.assertIn("--attrappe", str(abbruch.exception))
 
+    def test_fehler_beim_laden_von_core_nennt_grund_und_schalter(self):
+        class Kaputt(types.ModuleType):
+            def __getattr__(self, name):
+                raise KeyError("LLM_NAME")
+        with mock.patch.dict(sys.modules, core=Kaputt("core")):
+            with self.assertRaises(SystemExit) as abbruch:
+                testlauf.lade_answer(attrappe=False)
+        self.assertIn("KeyError: 'LLM_NAME'", str(abbruch.exception))
+        self.assertIn("--attrappe", str(abbruch.exception))
+
     def test_nimmt_answer_aus_core(self):
         core = types.ModuleType("core")
         core.answer = lambda text, verlauf, sprache=None, dialekt=None: None
@@ -115,6 +127,28 @@ class Antwortzeit(unittest.TestCase):
 
     def test_ohne_gueltige_antwort(self):
         self.assertIn("keine gültige Antwort", testlauf.zeitsumme([{"zeit": 0.0, "ist": testlauf.NA}]))
+
+
+class Bericht(unittest.TestCase):
+    def test_nur_der_attrappen_bericht_traegt_den_warnhinweis(self):
+        zeilen = [pruefe({"typ": "antwort", "text": "Text", "quellen": ["Q01"]})]
+        self.assertIn("Lauf gegen die Attrappe", testlauf.bericht(zeilen, True, ""))
+        self.assertNotIn("Attrappe", testlauf.bericht(zeilen, False, ""))
+
+    def test_lauf_ohne_gueltige_antwort_laesst_den_alten_bericht_stehen(self):
+        def kaputt(text, verlauf, sprache=None, dialekt=None):
+            raise ConnectionError("Gateway nicht erreichbar")
+        core = types.ModuleType("core")
+        core.answer = kaputt
+        with tempfile.TemporaryDirectory() as ordner:
+            ausgabe = Path(ordner) / "testlauf.md"
+            ausgabe.write_text("alter Bericht", encoding="utf-8")
+            with mock.patch.dict(sys.modules, core=core), mock.patch.object(sys, "argv", ["testlauf.py"]), \
+                    mock.patch.object(testlauf, "AUSGABE", ausgabe), mock.patch.object(testlauf, "ROOT", Path(ordner)):
+                with self.assertRaises(SystemExit) as abbruch:
+                    testlauf.main()
+            self.assertEqual(ausgabe.read_text(encoding="utf-8"), "alter Bericht")
+        self.assertIn("Gateway nicht erreichbar", str(abbruch.exception))
 
 
 if __name__ == "__main__":
