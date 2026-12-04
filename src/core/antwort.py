@@ -460,7 +460,8 @@ def _mit_dialekt(a: dict, dialekt: str | None, sprache: str) -> dict:
         return a
     try:
         from .dialekt import umschreiben
-        d = umschreiben(a["text"], dialekt)
+        from .dialekt_datenbank import nachschlagen
+        d = nachschlagen(a["text"], dialekt) or umschreiben(a["text"], dialekt)
         if d:
             a["text_dialekt"] = d
             a["dialekt"] = dialekt
