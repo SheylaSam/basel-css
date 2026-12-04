@@ -161,6 +161,12 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         if v is not None and _norm(str(v)) not in genannt:
             r.zahlen[k] = None
     sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl") or r.typ in ("medizin", "keine_empfehlung")
+    # Modell übersieht die Rechnung (z.B. «Errechnung über 1000» aus der Spracherkennung):
+    # nur eine Zahl direkt nach Rechnung/facture/fattura übernehmen.
+    if r.zahlen.get("rechnung") is None:
+        m = _RECHNUNG_ZAHL.search(tausender(text))
+        if m and _norm(m.group(1)) != _norm(str(r.zahlen.get("franchise"))):
+            r.zahlen["rechnung"] = float(_norm(m.group(1)))
     hat_rechnung = r.zahlen.get("rechnung") is not None
     # Kinder: ohne genannte Franchise gilt keine (KVG Art. 64 Abs. 4, Q09).
     if r.kind and hat_rechnung and r.zahlen.get("franchise") is None and not r.franchise_ausgeschoepft:
@@ -185,6 +191,9 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     if r.absicht == "medizinisch":
         r.typ = "medizin"
     return r
+
+
+_RECHNUNG_ZAHL = re.compile(r"(?:rechnung|facture|fattura)\w*\s+(?:über|von|de|di|da)?\s*(?:CHF|Fr\.?)?\s*(\d[\d'’]*)", re.I)
 
 
 def _norm(z: str) -> str:

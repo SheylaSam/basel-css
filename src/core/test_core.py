@@ -213,3 +213,22 @@ class VerdeckteEmpfehlung(unittest.TestCase):
 
         self.assertTrue(verdeckte_empfehlung("Nehmen Sie die höhere Franchise."))
         self.assertTrue(verdeckte_empfehlung("Nehmen Sie eine Franchise von 2500 Franken."))
+
+
+class RechnungAusText(unittest.TestCase):
+    def test_modell_uebersieht_rechnung(self):
+        from core import router
+
+        r = router.Route(typ="antwort", absicht="erklaerung", sprache="de",
+                         zahlen={"rechnung": None, "franchise": 300.0, "franchise_bereits": None, "selbstbehalt_bereits": None})
+        t = "Vielleicht mit einem Beispiel, wenn ich Errechnung über 1000 Fr. habe und meine Franchise 300 Fr. ist"
+        r = router._plausibel(r, t, [])
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"]), ("antwort", "rechnung", 1000.0))
+
+    def test_obergrenze_ist_keine_rechnung(self):
+        from core import router
+
+        r = router.Route(typ="antwort", absicht="erklaerung", sprache="de",
+                         zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+        r = router._plausibel(r, "Gilt die Obergrenze von 700 Franken auch für die Rechnung?", [])
+        self.assertIsNone(r.zahlen["rechnung"])
