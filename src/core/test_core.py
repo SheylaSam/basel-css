@@ -974,10 +974,10 @@ class Dialekt(unittest.TestCase):
         # einfügt, in dem kein «wir haben» steht, und damit den Sinn ändert.
         from core import dialekt
 
-        for code, formen in dialekt.MERKMALE.items():
-            self.assertNotIn("wir haben", formen, code)
+        for code in dialekt.DIALEKTE:
+            prompt = dialekt.system_prompt(code).lower()  # fertiger Prompt, inkl. Dialektname`n            self.assertNotIn("wir haben", dialekt.MERKMALE[code], code)
             for form in ("wier hei", "mir hei", "mir hän", "mer hän", "mir händ", "mer hend", "mir hend", "es git"):
-                self.assertNotIn(form, formen.lower(), code)
+                self.assertNotIn(form, prompt, code)
 
     def test_prompt_formen_nur_als_schreibhilfe(self):
         from core import dialekt
@@ -987,7 +987,7 @@ class Dialekt(unittest.TestCase):
             self.assertIn("Keine davon neu einfügen", p, code)
             self.assertIn(dialekt.MERKMALE[code], p, code)
             # Der Name des Dialekts steht nur in der ersten Zeile, nicht noch
-            # einmal vor den Formen (der Basler Name enthält selbst Beispiele).
+            # einmal vor den Formen.
             self.assertEqual(p.count(dialekt.DIALEKTE[code]), 1, code)
 
     def test_harte_regel_mit_dialekt_schickt_frage_nicht_ans_modell(self):

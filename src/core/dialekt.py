@@ -13,7 +13,7 @@ import re
 from . import llm
 
 DIALEKTE = {
-    "bs": "Baseldeutsch (moderne Form, z.B. «Rugge», «het», «mir hän»; nicht das traditionelle Baseldytsch)",
+    "bs": "Baseldeutsch (moderne Form, z.B. «Rugge», «het»; nicht das traditionelle Baseldytsch)",
     "zh": "Zürichdeutsch",
     "ag": "Aargauerdeutsch",
     "be": "Berndeutsch",
@@ -29,8 +29,8 @@ GEPRUEFT = {"bs", "zh", "ag"}
 # docs/dialekt-messung.md (Aufgabe 4). Bewusst ohne Form für «wir haben» und
 # ohne «es git»: In der Messung fügte das Modell «Wier hei …» in Sätze ein, in
 # denen das nicht stand, auch mit dem Verbot im Prompt. Formen aus Subjekt und
-# Verb ohne Gegenstück im Text bleiben darum draussen. Der Name in DIALEKTE["bs"]
-# nennt weiterhin «mir hän»; das ist dort nicht angefasst.
+# Verb ohne Gegenstück im Text bleiben darum draussen (auch nicht im Namen
+# in DIALEKTE).
 MERKMALE = {
     "vs": "«nit» (nicht), «güet», «Hüs», «ds» als Artikel, Verben auf -u («zalu», «machu»), «schi» (sie). Höflichkeitsform «Ier».",
     "be": "«nid» (nicht), «viu» (viel), «geng» (immer), «öppis». Höflichkeitsform «Dir» («Dir zahlet»).",
