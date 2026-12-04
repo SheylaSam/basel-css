@@ -963,11 +963,19 @@ class Dialekt(unittest.TestCase):
 
         vs, zh = dialekt.system_prompt("vs"), dialekt.system_prompt("zh")
         self.assertIn("Walliserdeutsch", vs)
-        self.assertIn("wier hei", vs)
+        self.assertIn("«Ier»", vs)
         self.assertNotIn("nöd", vs)
         self.assertIn("nöd", zh)
-        self.assertNotIn("wier hei", zh)
+        self.assertNotIn("«Ier»", zh)
         self.assertEqual(set(dialekt.MERKMALE), set(dialekt.DIALEKTE))
+
+    def test_merkmale_ohne_wir_haben(self):
+        # Die Messung zeigte zweimal, dass das Modell «Wier hei …» in einen Satz
+        # einfügt, in dem kein «wir haben» steht, und damit den Sinn ändert.
+        from core import dialekt
+
+        for code, formen in dialekt.MERKMALE.items():
+            self.assertNotIn("wir haben", formen, code)
 
     def test_prompt_formen_nur_als_schreibhilfe(self):
         from core import dialekt

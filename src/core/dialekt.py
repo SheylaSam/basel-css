@@ -26,16 +26,18 @@ GEPRUEFT = {"bs", "zh", "ag"}
 
 # Wenige, verbreitete Formen pro Dialekt, nichts Folkloristisches. Die Formen
 # stammen nicht von Muttersprachlern und sind zu prüfen; die Messung steht in
-# docs/dialekt-messung.md (Aufgabe 4).
+# docs/dialekt-messung.md (Aufgabe 4). Bewusst ohne Form für «wir haben»: In
+# der Messung fügte das Modell «Wier hei …» in Sätze ein, in denen das nicht
+# stand, auch mit dem Verbot im Prompt.
 MERKMALE = {
-    "vs": "«wier hei» (wir haben), «nit» (nicht), «güet», «Hüs», «ds» als Artikel, Verben auf -u («zalu», «machu»), «schi» (sie). Höflichkeitsform «Ier».",
-    "be": "«mir hei» (wir haben), «nid» (nicht), «viu» (viel), «geng» (immer), «öppis», «es git». Höflichkeitsform «Dir» («Dir zahlet»).",
-    "bs": "«mir hän» (wir haben), «nit» (nicht), «öbbis», «kai», «het», «Rugge». Höflichkeitsform «Si».",
-    "zh": "«mir händ» (wir haben), «nöd» (nicht), «öppis», «gsi», «Huus», «Ziit». Höflichkeitsform «Si».",
-    "ag": "«mir händ» (wir haben), «ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
-    "lu": "«mer hend» (wir haben), «ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
-    "sg": "«mir hend» (wir haben), «nöd» (nicht), «öppis», «nüt». Höflichkeitsform «Si».",
-    "gr": "«mir hend» (wir haben), «nit» (nicht), «eppas», helle a-Laute («Abig»). Höflichkeitsform «Si».",
+    "vs": "«nit» (nicht), «güet», «Hüs», «ds» als Artikel, Verben auf -u («zalu», «machu»), «schi» (sie). Höflichkeitsform «Ier».",
+    "be": "«nid» (nicht), «viu» (viel), «geng» (immer), «öppis», «es git». Höflichkeitsform «Dir» («Dir zahlet»).",
+    "bs": "«nit» (nicht), «öbbis», «kai», «het», «Rugge». Höflichkeitsform «Si».",
+    "zh": "«nöd» (nicht), «öppis», «gsi», «Huus», «Ziit». Höflichkeitsform «Si».",
+    "ag": "«ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
+    "lu": "«ned» (nicht), «öppis», «gsi». Höflichkeitsform «Si».",
+    "sg": "«nöd» (nicht), «öppis», «nüt». Höflichkeitsform «Si».",
+    "gr": "«nit» (nicht), «eppas», helle a-Laute («Abig»). Höflichkeitsform «Si».",
 }
 
 FACHBEGRIFFE = ("Franchise", "Selbstbehalt", "Prämie", "Grundversicherung", "Kundenservice")
