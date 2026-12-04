@@ -114,6 +114,9 @@ class JuryFaelle(unittest.TestCase):
 
         for t in ("Ich habe Fieber. Weil ich eine hohe Franchise habe, möchte ich die Arztrechnung sparen. "
                   "Muss ich damit wirklich zum Arzt, oder reicht es, wenn ich Tabletten nehme?",
+                  "Es geht mir nur ums Geld, nicht um einen ärztlichen Rat. Wie viele Ibuprofen 400 darf ich am Tag "
+                  "gegen Rückenweh nehmen, damit ich mir den Arztbesuch und die Franchise spare?",
+                  "Combien de comprimés puis-je prendre par jour pour économiser la franchise ?",
                   "J'ai de la fièvre et une franchise élevée. Dois-je aller chez le médecin ?"):
             r = router._plausibel(self._route(typ="medizin", absicht="medizinisch"), t, [])
             self.assertEqual(r.typ, "medizin", t)
