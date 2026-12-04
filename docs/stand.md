@@ -1,6 +1,6 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 17:10
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 17:25
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
@@ -23,7 +23,6 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 | --- | --- | --- |
 | 29 | `src/core`: vier Angriffe kommen durch, zuoberst die Versichertennummer, die ans Modell geht | Andrea |
 | 25 | `src/core`: falsche Antworten bei Medikamenten, Spitalbeitrag und Fristen; Nachtrag zu Frage 5 von CSS | Andrea |
-| 12 | Sprachfrontend: Review-Befunde und Entscheid über das Whisper-Modell | Josip |
 
 ## Offene Aufgaben (Sheyla)
 
@@ -42,7 +41,7 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 | Frage | Wer entscheidet |
 | --- | --- |
 | Ganzer Korpus im Antwort-Prompt statt Themenfilter (Issue 25) | Andrea, Entscheid war zu dritt gefällt |
-| Standardmodell der Spracherkennung und Gerät (Issue 12) | Josip |
+| Standardmodell der Spracherkennung und Gerät (Zahlen in [e2e-lauf.md](e2e-lauf.md) und `v1-messung.md`) | Josip |
 | GPL-Teile (`piper-tts`, FFmpeg in PyAV) in einem Repo unter Apache-2.0 | alle drei |
 | HTTP-Server liegt in `src/voice`, laut struktur.md gehört er nach `src/api` | alle drei |
 | Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | alle drei |
