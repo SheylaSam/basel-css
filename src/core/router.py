@@ -309,7 +309,7 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     elif _KONTAKT_FRAGE.search(text) and r.zahlen.get("rechnung") is None:
         r.typ, r.absicht = "uebergabe", "ausserhalb"
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
-    gespraech = tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]))
+    gespraech = _datumsfrei(tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"])))
     genannt = {_norm(z) for z in re.findall(r"\d[\d'’ ]*(?:[.,]\d+)?", gespraech)}
     for k, v in list(r.zahlen.items()):
         if v is not None and _norm(str(v)) not in genannt:
@@ -436,6 +436,17 @@ _WEITERE_RECHNUNG = re.compile(
 
 # Folgefrage zur selben Rechnung mit anderen Annahmen.
 _FOLGEFRAGE = re.compile(r"^\W*(und )?(wenn|was wäre,? wenn|angenommen)\b|^\W*(et )?si\b|^\W*(e )?se\b|^\W*(und )?falls\b", re.I)
+
+
+_MONAT = (r"januar|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember|"
+          r"janvier|février|mars|avril|juin|juillet|août|septembre|octobre|novembre|décembre|"
+          r"gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|dicembre")
+_DATUM = re.compile(rf"\b\d{{1,2}}\.?\s*(?:{_MONAT})\b(?:\s+\d{{4}})?|\b\d{{1,2}}\.\d{{1,2}}\.(?:\d{{2,4}})?", re.I)
+
+
+def _datumsfrei(text: str) -> str:
+    """Datumsangaben entfernen: «15. März» liefert keinen Betrag (F58)."""
+    return _DATUM.sub(" ", text)
 
 
 def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:

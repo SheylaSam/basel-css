@@ -331,6 +331,53 @@ class ReviewBefunde(unittest.TestCase):
         r = router._plausibel(self._route(rechnung=500.0, franchise=300.0), "Une autre facture de cinq cents francs.", verlauf)
         self.assertEqual((r.zahlen["franchise_bereits"], r.zahlen["selbstbehalt_bereits"]), (300.0, 70.0))
 
+class Tempo(unittest.TestCase):
+    def test_ganze_saetze(self):
+        from core.antwort import _ganze_saetze
+
+        self.assertEqual(_ganze_saetze("Satz eins [E01]. Satz zwei ist abgebro"), "Satz eins [E01].")
+        self.assertEqual(_ganze_saetze("Satz eins. [E01] Satz zwei [Q01]"), "Satz eins. [E01]")
+        self.assertEqual(_ganze_saetze("Fertig [E01]."), "Fertig [E01].")
+        self.assertEqual(_ganze_saetze("Fertig. [E01]"), "Fertig. [E01]")
+        self.assertEqual(_ganze_saetze("KEINE_QUELLE"), "KEINE_QUELLE")
+        self.assertEqual(_ganze_saetze("ohne Punkt"), "ohne Punkt")
+
+    def test_datum_ist_kein_betrag(self):
+        """F58: Router liest «15» aus «Rechnung von 15. März» als Betrag."""
+        from core import router
+
+        z = dict.fromkeys(router.ZAHL_FELDER)
+        z.update(rechnung=15.0, franchise=300.0)
+        r = router._plausibel(router.Route(typ="antwort", absicht="rechnung", sprache="de", zahlen=z),
+                              "Meine Franchise ist 300 Franken. Wie viel muss ich bei der Rechnung von 15. März selber bezahlen?", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        self.assertEqual(r.typ, "rueckfrage")
+        for text in ("Rechnung vom 15.3. über 15 Franken", "la facture du 15 mars", "la fattura del 15 marzo"):
+            self.assertEqual(router._datumsfrei(text).count("15"), text.count("15") - 1, text)
+
+    def test_keine_quelle_marke_neben_gueltigen_quellen(self):
+        """F10: Modell markiert einen Satz ohne Quelle mit [KEINE_QUELLE], der Rest ist gut belegt."""
+        from core.antwort import _ohne_keine_quelle_saetze
+
+        roh = ("Das hängt von Ihrer Franchise ab [E01]. Ohne diese Angaben kann ich keine Summe nennen [KEINE_QUELLE]. "
+               "Welche Franchise haben Sie?")
+        self.assertEqual(_ohne_keine_quelle_saetze(roh), "Das hängt von Ihrer Franchise ab [E01]. Welche Franchise haben Sie?")
+        self.assertEqual(_ohne_keine_quelle_saetze("KEINE_QUELLE"), "")
+        self.assertEqual(_ohne_keine_quelle_saetze("Etwas ohne Beleg. KEINE_QUELLE"), "Etwas ohne Beleg.")
+
+    def test_quellenmarken_normalisiert(self):
+        from core.antwort import _ids_normalisiert
+
+        self.assertEqual(_ids_normalisiert("Keine Kostenbeteiligung [Q010].", "fr"), "Keine Kostenbeteiligung [Q10].")
+        self.assertEqual(_ids_normalisiert("Grundsatz [Q1][e01].", "de"), "Grundsatz [Q01][E01].")
+        self.assertEqual(_ids_normalisiert("Erfunden [Q99].", "de"), "Erfunden [Q99].")
+
+    def test_antwort_kurz_begrenzt(self):
+        from core import antwort
+
+        self.assertLessEqual(antwort.ANTWORT_TOKENS, 200)
+        self.assertIn("höchstens 3 kurze Sätze", antwort.SYSTEM_ANTWORT)
+
 class Zeitbudget(unittest.TestCase):
     """Ein langsamer Endpunkt darf answer() nicht über das Budget hinaus blockieren."""
 
