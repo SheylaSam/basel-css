@@ -394,7 +394,8 @@ class Tempo(unittest.TestCase):
         for roh in ("Die Franchise beginnt am 1. Januar neu [Q01]. Bitte nennen Sie mir Ihre Franchise.",
                     "Das hängt von Ihrer gewählten Franchise ab. Zuerst zahlen Sie die Franchise [Q01].",
                     "Ohne Ihre Franchise kann ich den Betrag nicht berechnen. Zuerst die Franchise [Q01].",
-                    "Nutzen Sie den offiziellen Franchisenrechner. Die Faktoren sind der Gesundheitszustand [E03]."):
+                    "Nutzen Sie den offiziellen Franchisenrechner. Die Faktoren sind der Gesundheitszustand [E03].",
+                    "Zuerst die Franchise [Q01]. Alternativ kann ich ein allgemeines Beispiel mit Ihrer Franchise durchrechnen."):
             self.assertEqual(_unbelegte_sachsaetze_streichen(roh)[0], roh, roh)
         text, _ = _unbelegte_sachsaetze_streichen(
             "Zuerst die Franchise [Q01]. Der maximale Betrag liegt also bei 3200 Franken (2500 + 700).")
