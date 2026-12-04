@@ -1369,3 +1369,47 @@ class AnredeSie(unittest.TestCase):
         from core.antwort import SYSTEM_ANTWORT
 
         self.assertIn("«Sie»", SYSTEM_ANTWORT)
+
+
+class RechnungBasel(unittest.TestCase):
+    """Rechnungsantworten in Baseldeutsch kommen aus festen Sätzen (Andrea), ohne Modellaufruf."""
+
+    def _antwort(self, rechnung, franchise, bereits=0, kind=False):
+        from core import antwort, berechne, llm
+
+        e = berechne(rechnung, franchise, bereits, 0, kind=kind)
+        r = antwort.Route(typ="antwort", absicht="rechnung", sprache="de", zahlen={}, kind=kind)
+        a = antwort._rechnung_antwort(r, e)
+        with mock.patch.object(llm, "chat", side_effect=AssertionError("kein Modellaufruf")):
+            return antwort._mit_dialekt(a, "bs", "de")
+
+    def test_normalfall(self):
+        a = self._antwort(1000, 300)
+        self.assertEqual(a["dialekt"], "bs")
+        self.assertTrue(a["text_dialekt"].startswith("Bi ere Rächnig vo 1'000 Frangge und ere Franchise vo 300 Frangge:"))
+        for teil in ("Zerscht zahle Si 300 Frangge", "also 700 Frangge", "das sin 70 Frangge",
+                     "Zämme zahle Si 370 Frangge, d Versicherig ibernimmt 630 Frangge.", "kai verbindligi Beurteilig"):
+            self.assertIn(teil, a["text_dialekt"])
+
+    def test_deckel_und_kind(self):
+        a = self._antwort(10000, 300)
+        self.assertIn("uff 700 Frangge pro Joor begränzt. Si zahle drum numme 700 Frangge.", a["text_dialekt"])
+        k = self._antwort(400, 0, kind=True)
+        self.assertIn("für e Kind, ohni Franchise:", k["text_dialekt"])
+        self.assertIn("Vo dr Rächnig, 400 Frangge,", k["text_dialekt"])
+
+    def test_franchise_aufgebraucht_und_bereits(self):
+        self.assertIn("scho uffbruucht", self._antwort(1000, 300, bereits=300)["text_dialekt"])
+        a = self._antwort(1000, 1000, bereits=200)
+        self.assertIn("wo scho 200 Frangge dervo aagrächnet worde sin:", a["text_dialekt"])
+        self.assertIn("e Selbstbehalt kunnt no nit drzue", self._antwort(100, 2500)["text_dialekt"])
+
+    def test_gleiche_betraege_wie_hochdeutsch(self):
+        from core import dialekt
+
+        for fall in ((1000, 300), (10000, 300), (400, 0, 0, True), (1000, 1000, 200), (100, 2500)):
+            a = self._antwort(*fall)
+            # «zehn Prozent» steht hochdeutsch ausgeschrieben, «10 Prozänt» in der Basler Fassung
+            ohne_satz = [z for z in dialekt._zahlen(a["text_dialekt"]) if z != "10"]
+            self.assertEqual(dialekt._zahlen(a["text"]), ohne_satz, fall)
+            self.assertNotIn("Frangge", a["text"])

@@ -460,7 +460,12 @@ def _mit_dialekt(a: dict, dialekt: str | None, sprache: str) -> dict:
         return a
     try:
         from .dialekt import umschreiben
-        d = umschreiben(a["text"], dialekt)
+        from .rechnung import Ergebnis, rechenweg_dialekt
+        d = None
+        if a.get("rechnung"):  # Rechenweg: feste Sätze vom Muttersprachler, kein Modellaufruf
+            felder = {k: v for k, v in a["rechnung"].items() if k in Ergebnis.__dataclass_fields__}
+            d = rechenweg_dialekt(Ergebnis(**felder), dialekt)
+        d = d or umschreiben(a["text"], dialekt)
         if d:
             a["text_dialekt"] = d
             a["dialekt"] = dialekt
