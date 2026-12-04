@@ -80,6 +80,11 @@ const LIP_SYNC_GAIN = 1.9;
 const ATTACK_S = 0.04;
 const RELEASE_S = 0.12;
 
+/** Blinzeln (Display-Pixel): Pause zwischen Lidschlägen und Dauer eines Lidschlags in s. */
+const BLINK_MIN_GAP_S = 2.2;
+const BLINK_MAX_GAP_S = 5.5;
+const BLINK_DURATION_S = 0.2;
+
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
 }
@@ -220,8 +225,8 @@ function useMouthControl(
 }
 
 /**
- * Display-Mund (reine Pixel-Animation): Hat das Modell keine Mund-Morph-Targets,
- * zeichnet `displayMouth.ts` den Mund auf das Display. Öffnung aus Audio-Pegel,
+ * Display-Gesicht (reine Pixel-Animation): Hat das Modell keine Mund-Morph-Targets,
+ * zeichnet `displayMouth.ts` den Mund auf das Display und lässt die Augen blinzeln. Öffnung aus Audio-Pegel,
  * sonst synthetische Hüllkurve während `speaking`. Keine Geometrie-Änderung.
  */
 function useDisplayMouth(
@@ -243,6 +248,7 @@ function useDisplayMouth(
   const buffer = useRef(new Uint8Array(512) as Uint8Array<ArrayBuffer>);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const blink = useRef({ next: 1.8, start: -1, pending: 0 });
 
   useFrame(({ clock }, delta) => {
     if (!mouth) return;
@@ -264,6 +270,29 @@ function useDisplayMouth(
       ? smoothLevel(smoothed.current, target, Math.min(delta, 0.05))
       : smoothLevel(smoothed.current, 0, Math.min(delta, 0.05));
     mouth.setOpenness(clamp01(smoothed.current * LIP_SYNC_GAIN));
+
+    // Blinzeln: alle 2.2–5.5 s, ab und zu doppelt. Reine Display-Pixel.
+    const t = clock.getElapsedTime();
+    const b = blink.current;
+    if (b.start < 0 && t >= b.next) b.start = t;
+    let closed = 0;
+    if (b.start >= 0) {
+      const p = (t - b.start) / BLINK_DURATION_S;
+      if (p >= 1) {
+        b.start = -1;
+        if (b.pending > 0) {
+          b.pending -= 1;
+          b.next = t + 0.12;
+        } else {
+          if (Math.random() < 0.18) b.pending = 1;
+          b.next = t + BLINK_MIN_GAP_S + Math.random() * (BLINK_MAX_GAP_S - BLINK_MIN_GAP_S);
+        }
+      } else {
+        // schnell zu (40 %), etwas langsamer auf (60 %)
+        closed = p < 0.4 ? p / 0.4 : 1 - (p - 0.4) / 0.6;
+      }
+    }
+    mouth.setBlink(closed);
   });
 }
 
