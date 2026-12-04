@@ -162,8 +162,11 @@ export class Speaker {
   private audio?: HTMLAudioElement;
   private url?: string;
   private generation = 0;
+  private context?: AudioContext;
+  private meterFrame?: number;
   constructor(
     private onState: (state: "playing" | "idle" | "blocked" | "error") => void,
+    private onLevel?: (level: number) => void,
   ) {}
   enqueue(audio: Blob) {
     this.queue.push(audio);
@@ -189,10 +192,44 @@ export class Speaker {
         this.onState("error");
       }
     };
+    this.startMeter(audio, generation);
     void this.play(audio, generation);
+  }
+  /** Optionaler Wiedergabepegel für den Avatar; ohne WebAudio bleibt die Wiedergabe unverändert. */
+  private startMeter(audio: HTMLAudioElement, generation: number) {
+    if (!this.onLevel) return;
+    try {
+      this.context ??= new AudioContext();
+      void this.context.resume().catch(() => {});
+      const source = this.context.createMediaElementSource(audio);
+      const analyser = this.context.createAnalyser();
+      analyser.fftSize = 512;
+      source.connect(analyser);
+      analyser.connect(this.context.destination);
+      const data = new Uint8Array(analyser.fftSize);
+      let lastUpdate = 0;
+      const update = (timestamp = 0) => {
+        if (generation !== this.generation) return;
+        analyser.getByteTimeDomainData(data);
+        const rms = Math.sqrt(
+          data.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) /
+            data.length,
+        );
+        if (timestamp - lastUpdate >= 80) {
+          this.onLevel?.(Math.min(1, rms * 5));
+          lastUpdate = timestamp;
+        }
+        this.meterFrame = requestAnimationFrame(update);
+      };
+      update();
+    } catch {
+      /* Pegel ist optional; die direkte Wiedergabe bleibt der Rückfallweg. */
+    }
   }
   private async play(audio: HTMLAudioElement, generation: number) {
     try {
+      if (this.context?.state === "suspended")
+        void this.context.resume().catch(() => {});
       await audio.play();
       if (generation === this.generation) this.onState("playing");
     } catch (error) {
@@ -212,8 +249,11 @@ export class Speaker {
     this.generation++;
     this.queue = [];
     this.cleanup();
+    this.onLevel?.(0);
   }
   private cleanup() {
+    if (this.meterFrame) cancelAnimationFrame(this.meterFrame);
+    this.meterFrame = undefined;
     if (this.audio) {
       this.audio.onended = null;
       this.audio.onerror = null;

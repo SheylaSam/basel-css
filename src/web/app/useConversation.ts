@@ -47,6 +47,7 @@ export function useConversation(mode: "mock" | "server", language: Language) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [level, setLevel] = useState(0);
+  const [playbackLevel, setPlaybackLevel] = useState(0);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const phaseRef = useRef<Phase>("idle");
@@ -75,6 +76,7 @@ export function useConversation(mode: "mock" | "server", language: Language) {
     adapter.current = undefined;
     setConnected(false);
     setLevel(0);
+    setPlaybackLevel(0);
     setAudioBlocked(false);
     setCapabilities(undefined);
     setPhase("idle");
@@ -200,7 +202,7 @@ export function useConversation(mode: "mock" | "server", language: Language) {
           );
           setPhase("idle");
         }
-      });
+      }, setPlaybackLevel);
       setPhase("permission");
       const mic = new Microphone();
       microphone.current = mic;
@@ -283,6 +285,7 @@ export function useConversation(mode: "mock" | "server", language: Language) {
     error,
     notice,
     level,
+    playbackLevel,
     audioBlocked,
     online,
     start,
