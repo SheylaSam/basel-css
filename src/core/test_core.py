@@ -1369,3 +1369,41 @@ class AnredeSie(unittest.TestCase):
         from core.antwort import SYSTEM_ANTWORT
 
         self.assertIn("«Sie»", SYSTEM_ANTWORT)
+
+
+class FrancheErreichtFrage5(unittest.TestCase):
+    """Issue 25, CSS-Frage 5: «Franchise bereits erreicht» muss im Router und im Antwort-Prompt ankommen."""
+
+    FRAGE = ("Meine Franchise habe ich dieses Jahr bereits erreicht. Jetzt habe ich eine weitere Rechnung von der "
+             "Arztpraxis erhalten. Muss ich diese Rechnung jetzt gar nicht mehr selber bezahlen?")
+
+    def _route(self, text, ausg=None):
+        from core import router
+
+        r = router.Route(typ="antwort", absicht="erklaerung", sprache="de", zahlen={"rechnung": None, "franchise": None},
+                         franchise_ausgeschoepft=ausg, fehlt=[], frage_kurz="", quelle="test", themen=[], kind=False)
+        return router._plausibel(r, text, [])
+
+    def test_router_ergaenzt_erreicht(self):
+        self.assertTrue(self._route(self.FRAGE).franchise_ausgeschoepft)
+        self.assertTrue(self._route("Ma franchise est déjà atteinte, je paie encore la quote-part ?").franchise_ausgeschoepft)
+
+    def test_nicht_erreicht_bleibt_offen(self):
+        for t in ("Meine Franchise ist noch nicht erreicht, was zahle ich?", "Ich habe die Franchise nicht erreicht.",
+                  "Was passiert, wenn die Franchise erreicht ist?"):
+            r = self._route(t)
+            if "noch nicht" in t or "nicht erreicht" in t:
+                self.assertIsNone(r.franchise_ausgeschoepft, t)
+        self.assertFalse(self._route(self.FRAGE, ausg=False).franchise_ausgeschoepft)
+
+    def test_hinweis_im_prompt(self):
+        from core import antwort, llm
+
+        route = ('{"typ":"antwort","absicht":"erklaerung","sprache":"de","zahlen":{},"franchise_ausgeschoepft":null,'
+                 '"fehlt":[],"frage_kurz":"x"}')
+        folge = iter([route, "Von weiteren Rechnungen zahlen Sie nur noch 10 Prozent Selbstbehalt [Q03]."])
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.object(llm, "chat", side_effect=lambda *a, **k: next(folge)) as chat:
+            antwort.answer(self.FRAGE, [], "de")
+        prompt = " ".join(str(n["content"]) for n in chat.call_args_list[-1].args[0])
+        self.assertIn("schon erreicht", prompt)
