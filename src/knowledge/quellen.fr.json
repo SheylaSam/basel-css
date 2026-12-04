@@ -1,7 +1,7 @@
 {
   "meta": {
     "sprache": "fr",
-    "version": "0.5",
+    "version": "0.6",
     "abgerufen": "2026-12-04",
     "hinweis": "Gegengelesen am 4.12.2026. Gesetzestexte (typ=gesetz, wortlaut=true) sind wörtliche Auszüge aus der konsolidierten Fassung auf Fedlex in der Sprache dieser Datei; ausgelassene Absätze und Sätze sind nicht markiert, der Titel nennt die übernommenen Absätze. Einträge mit wortlaut=false sind eigene Zusammenfassungen der verlinkten Seite. pruefstatus=original heisst, der Originaltext wurde gelesen. Das Feld hinweis ist intern und in allen Sprachdateien deutsch. IDs bezeichnen in allen Sprachen denselben Abschnitt. Fedlex-Prüfung vom 4.12.2026: Für KVG Art. 64 und KVV Art. 93, 94, 95, 103, 104 ist keine Änderung auf den 1.1.2027 publiziert. KVG Art. 64 wird laut Fedlex per 1.1.2032 geändert (AS 2025 107). E08 (Faustregel von CSS zur Franchisewahl) wurde am 4.12.2026 entfernt, weil sie sich mit «keine Empfehlung» reibt; die ID wird nicht neu vergeben.",
     "lizenzen": {
@@ -327,7 +327,7 @@
       "url": "https://www.css.ch/fr/clients-prives/vite-regle/faire-soi-meme/modifier-assurance/modifier-franchise.html",
       "lizenz": "css",
       "pruefstatus": "original",
-      "hinweis": "Die Quellen nennen die Fristen unterschiedlich. Senken: CSS «Franchise ändern» und Priminfo-FAQ nennen den letzten Arbeitstag im November, BAG und CSS «Kostenbeteiligung» den 30. November. Laut Priminfo-FAQ gilt der 30. November oder der letzte Arbeitstag davor, wenn er auf Samstag, Sonntag oder Feiertag fällt. Erhöhen: CSS «Franchise ändern» nennt den letzten Arbeitstag im Dezember, CSS «Kostenbeteiligung» den 31. Dezember, BAG und Priminfo empfehlen spätestens Mitte Dezember. Für verbindliche Daten ans Kundenservice-Center verweisen. Das Gesetz (Q05) lässt für Kinder auch 500 Franken zu; CSS bietet diese Stufe nicht an."
+      "hinweis": "Die Quellen nennen die Fristen unterschiedlich. Senken: CSS «Franchise ändern» und Priminfo-FAQ nennen den letzten Arbeitstag im November, BAG und CSS «Kostenbeteiligung» den 30. November. Laut Priminfo-FAQ gilt der 30. November oder der letzte Arbeitstag davor, wenn er auf Samstag, Sonntag oder Feiertag fällt. Erhöhen: CSS «Franchise ändern» nennt den letzten Arbeitstag im Dezember, CSS «Kostenbeteiligung» den 31. Dezember, BAG und Priminfo empfehlen spätestens Mitte Dezember. Entscheid vom 4.12.2026: Der Bot darf die Fristen aus diesem Abschnitt nennen und verweist dabei für das verbindliche Datum ans Kundenservice-Center (K02). Das Gesetz (Q05) lässt für Kinder auch 500 Franken zu; CSS bietet diese Stufe nicht an."
     },
     {
       "id": "E09",
