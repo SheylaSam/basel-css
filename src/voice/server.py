@@ -32,6 +32,11 @@ DEMO_TEXT = (
     "Die fachlichen Antworten sind hier noch nicht verbunden. "
     "Du kannst diese Antwort jederzeit mit dem Mikrofonknopf unterbrechen."
 )
+DEMO_TEXT_TYPED = (
+    "Dies ist eine Demo der Oberfläche. Deine Nachricht wurde empfangen. "
+    "Die fachlichen Antworten sind hier noch nicht verbunden."
+)
+MAX_TEXT = 1000
 
 
 def load_callable(value):
@@ -137,7 +142,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             event_id += 1
             await ws.send_json({"id": event_id, "turn": turn if event_turn is None else event_turn, "event": event})
 
-        async def process(audio, current_turn, speak):
+        async def process(audio, current_turn, speak=False, typed=None):
             deadline = time.monotonic() + TURN_WAIT_BUDGET
 
             def remaining():
@@ -145,7 +150,12 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
             try:
                 await emit({"type": "assistant.status", "status": "thinking"}, current_turn)
-                if asr:
+                if typed is not None:
+                    # Typed input uses the same core and sources path without ASR.
+                    language = "de" if preferred_language in {"auto", "de-CH"} else preferred_language
+                    transcript = {"text": typed, "sprache": language}
+                    await emit({"type": "transcript.final", "text": typed}, current_turn)
+                elif asr:
                     transcript = await offload(asr.transcribe_bytes, audio, _wait=remaining())
                     audio = b""
                     await emit({"type": "transcript.final", **{"text": transcript["text"], "language": transcript["sprache"]}}, current_turn)
@@ -184,7 +194,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     del history[:-40]
                 else:
                     response_language = "de"
-                    text = DEMO_TEXT
+                    text = DEMO_TEXT if typed is None else DEMO_TEXT_TYPED
                     await emit({"type": "assistant.text", "text": text, "sources": []}, current_turn)
                 if speak and tts and response_language in {"de", "de-CH"}:
                     wav = await offload(tts.synthesize, text, _wait=remaining())
@@ -223,7 +233,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             if language not in {"de", "de-CH", "fr", "it", "auto"}:
                                 raise ValueError()
                             preferred_language = language
-                            await emit({"type": "conversation.ready", "capabilities": {"mock": answer is None, "asr": asr is not None, "tts": tts is not None, "streaming": False}})
+                            await emit({"type": "conversation.ready", "capabilities": {"mock": answer is None, "asr": asr is not None, "tts": tts is not None, "streaming": False, "text": True}})
                         elif kind in {"audio.start", "assistant.interrupt"}:
                             next_turn = data.get("turn")
                             if type(next_turn) is not int or next_turn <= turn:
@@ -238,6 +248,22 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             started_at = time.monotonic()
                             if not recording:
                                 await emit({"type": "assistant.interrupted"})
+                        elif kind == "text.query":
+                            next_turn = data.get("turn")
+                            text = data.get("text")
+                            if type(next_turn) is not int or next_turn <= turn:
+                                continue  # Ignore duplicate/stale events.
+                            if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
+                                raise ValueError()
+                            if task:
+                                task.cancel()
+                            turn = next_turn
+                            recording = False
+                            chunks.clear()
+                            task = asyncio.create_task(process(None, turn, typed=text.strip()))
+                        elif kind not in {"audio.end"}:
+                            # Unknown events must not leave the client waiting.
+                            await emit({"type": "conversation.error", "message": "Dieses Ereignis kennt der Sprachserver nicht. Bitte Seite und Server aktualisieren."})
                         elif kind == "audio.end" and data.get("turn") == turn and recording:
                             recording = False
                             audio = bytes(chunks)

@@ -25,3 +25,6 @@ build/
 .DS_Store
 .idea/
 .vscode/
+
+# 3D-Rohmodell (optimierte .web.glb liegt in src/web/public/models/)
+src/web/models-source/
