@@ -174,7 +174,7 @@ export function MessengerWidget({ onClose }: { onClose: () => void }) {
           <PIcon name="headset" size={30} />
         </span>
         <b>Hallo vom CSS Messenger</b>
-        <p>Montag bis Freitag, 08:00 bis 18:00 Uhr. Wir antworten innert 24 Stunden.</p>
+        <p>Schreiben Sie uns Ihre Frage.</p>
         {sent.map((text, index) => (
           <p className="m-messenger-msg" key={index}>
             {text}
