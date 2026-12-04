@@ -126,6 +126,24 @@ class OhneModell(unittest.TestCase):
         self.assertIn("370", a["text"])
 
 
+class LohntSichEher(unittest.TestCase):
+    def test_lohnt_sich_eher_fuer(self):
+        from core.antwort import verdeckte_empfehlung
+
+        for t in ("Laut BAG lohnt sich eine höhere Franchise eher für gesunde Personen, die selten zum Arzt gehen.",
+                  "Eine hohe Franchise lohnt sich laut Priminfo eher für gesunde Personen.",
+                  "Une franchise élevée convient plutôt aux personnes en bonne santé.",
+                  "Una franchigia alta conviene piuttosto a persone sane."):
+            self.assertTrue(verdeckte_empfehlung(t), t)
+
+    def test_neutrale_faktoren(self):
+        from core.antwort import verdeckte_empfehlung
+
+        self.assertIsNone(verdeckte_empfehlung(
+            "Entscheidend sind Ihr Gesundheitszustand, wie oft Sie zum Arzt gehen und Ihre finanziellen Reserven."))
+        self.assertIsNone(verdeckte_empfehlung("Eine höhere Franchise senkt die Prämie, dafür bezahlt man zuerst mehr selbst."))
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -213,21 +231,3 @@ class VerdeckteEmpfehlung(unittest.TestCase):
 
         self.assertTrue(verdeckte_empfehlung("Nehmen Sie die höhere Franchise."))
         self.assertTrue(verdeckte_empfehlung("Nehmen Sie eine Franchise von 2500 Franken."))
-
-
-class LohntSichEher(unittest.TestCase):
-    def test_lohnt_sich_eher_fuer(self):
-        from core.antwort import verdeckte_empfehlung
-
-        for t in ("Laut BAG lohnt sich eine höhere Franchise eher für gesunde Personen, die selten zum Arzt gehen.",
-                  "Eine hohe Franchise lohnt sich laut Priminfo eher für gesunde Personen.",
-                  "Une franchise élevée convient plutôt aux personnes en bonne santé.",
-                  "Una franchigia alta conviene piuttosto a persone sane."):
-            self.assertTrue(verdeckte_empfehlung(t), t)
-
-    def test_neutrale_faktoren(self):
-        from core.antwort import verdeckte_empfehlung
-
-        self.assertIsNone(verdeckte_empfehlung(
-            "Entscheidend sind Ihr Gesundheitszustand, wie oft Sie zum Arzt gehen und Ihre finanziellen Reserven."))
-        self.assertIsNone(verdeckte_empfehlung("Eine höhere Franchise senkt die Prämie, dafür bezahlt man zuerst mehr selbst."))
