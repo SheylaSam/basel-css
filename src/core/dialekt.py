@@ -49,19 +49,19 @@ MERKMALE = {
 BEISPIELE = {
     "bs": [
         ("Bei einer Rechnung von 1'000 Franken und einer Franchise von 300 Franken: Zuerst zahlen Sie die Franchise.",
-         "Bi ere Rächnig vo 1'000 Franke und ere Franchise vo 300 Franke: Zerscht zahle Si d Franchise."),
+         "Bi ere Rächnig vo 1'000 Frangge und ere Franchise vo 300 Frangge: Zerscht zahle Si d Franchise."),
         ("Ich bin ein KI-Assistent und habe keinen Zugriff auf Ihre persönlichen Daten.",
          "I bi e KI-Assistent und ha kai Zuegriff uf Ihri persöönlige Date."),
         ("Ohne diese Angaben kann ich keine konkrete Zahl nennen.",
          "Ohni die Aagoobe kaa n i kai konkreti Zahl nenne."),
         ("Zuerst zahlen Sie 300 Franken selbst, das ist der noch offene Teil Ihrer Franchise.",
-         "Zerscht zahle Si 300 Franke sälber, das isch dr no offeni Teil vo Ihrer Franchise."),
+         "Zerscht zahle Si 300 Frangge sälber, das isch dr Rescht vo Ihrer Franchise."),
         ("Vom Rest, also 700 Franken, zahlen Sie 10 Prozent Selbstbehalt, das sind 70 Franken.",
-         "Vom Rescht, also 700 Franke, zahle Si 10 Prozänt Selbstbehalt, das sin 70 Franke."),
+         "Vom Rescht, also 700 Frangge, zahle Si 10 Prozänt Selbstbehalt, das sin 70 Frangge."),
         ("Zusammen zahlen Sie 370 Franken, die Versicherung übernimmt 630 Franken.",
-         "Zämme zahle Si 370 Franke, d Versicherig iibernimmt 630 Franke."),
+         "Zämme zahle Si 370 Frangge, d Versicherig ibernimmt 630 Frangge."),
         ("Dabei gehe ich vom vereinfachten Grundmodell aus: Die Rechnung ist anerkannt.",
-         "Debii gang i vom vereifachte Grundmodell uus: D Rächnig isch anerkannt."),
+         "Dbii gang i vom vereifachte Grundmodell us: D Rächnig isch aagno."),
         ("Eine persönliche Empfehlung darf ich nicht geben.",
          "E persöönligi Empfählig darf i nit gää."),
         ("Das kann ich mit meinen Quellen nicht sicher beantworten. Bitte wenden Sie sich an den Kundenservice.",
@@ -69,7 +69,7 @@ BEISPIELE = {
         ("Wie hoch ist Ihre Franchise, und wie viel haben Sie dieses Jahr schon bezahlt?",
          "Wie hooch isch Ihri Franchise, und wie vyyl hän Si das Joor scho zahlt?"),
         ("Die Franchise ist der Betrag, den Sie pro Jahr zuerst selbst bezahlen, bevor die Versicherung Kosten übernimmt.",
-         "D Franchise isch dr Betrag, wo Si pro Joor zerscht sälber zahle, bevor d Versicherig Koschte iibernimmt."),
+         "D Franchise isch dr Betrag, wo Si pro Joor zerscht sälber zahle, bevor d Versicherig Koschte ibernimmt."),
     ],
 }
 
