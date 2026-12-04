@@ -944,6 +944,64 @@ class Dialekt(unittest.TestCase):
         self.chat.return_value = "D Franchise isch dr Betrag, wo Ier zersch sälber zalut. E01"
         self.assertIsNone(dialekt.umschreiben(quelle, "vs"))
 
+    def test_veraenderter_eigenname_verwirft(self):
+        # Messung: Die Walliser Fassung von Fall 7 machte aus «Priminfo» «Praminfo».
+        from core import dialekt
+
+        self.chat.return_value = "Laut Praminfo hängt d Wahl vo de Reserve ab."
+        self.assertIsNone(dialekt.umschreiben("Laut Priminfo hängt die Wahl von den Reserven ab.", "vs"))
+
+    def test_eigenname_erhalten_bleibt(self):
+        from core import dialekt
+
+        self.chat.return_value = "Laut Priminfo hängt d Wahl vo de Reserve ab."
+        self.assertEqual(dialekt.umschreiben("Laut Priminfo hängt die Wahl von den Reserven ab.", "vs"),
+                         "Laut Priminfo hängt d Wahl vo de Reserve ab.")
+
+    def test_zusaetzlicher_satz_verwirft(self):
+        # Messung: «Wier hei e Rechnung vo …» kam als eigener Satz dazu.
+        from core import dialekt
+
+        quelle = "Zuerst zahlen Sie die Franchise von 300 Franken. Danach zahlen Sie 10 % Selbstbehalt."
+        self.chat.return_value = ("Wier hei das so abgmacht. Zerscht zalut Ier d Franchise vo 300 Frankä. "
+                                  "När zalut Ier 10 % Selbstbehalt.")
+        self.assertIsNone(dialekt.umschreiben(quelle, "vs"))
+
+    def test_fehlender_satz_verwirft(self):
+        from core import dialekt
+
+        quelle = ("Zuerst zahlen Sie die Franchise von 300 Franken. Danach zahlen Sie 10 % Selbstbehalt. "
+                  "Das gilt pro Kalenderjahr.")
+        self.chat.return_value = "Zerscht zalut Ier d Franchise vo 300 Frankä, när 10 % Selbstbehalt pro Kaländerjahr."
+        self.assertIsNone(dialekt.umschreiben(quelle, "vs"))
+
+    def test_gleiche_satzzahl_bleibt(self):
+        from core import dialekt
+
+        quelle = "Zuerst zahlen Sie die Franchise von 300 Franken [E01]. Danach zahlen Sie 10 % Selbstbehalt [E15]."
+        fassung = "Zerscht zalut Ier d Franchise vo 300 Frankä [E01]. När zalut Ier 10 % Selbstbehalt [E15]."
+        self.chat.return_value = fassung
+        self.assertEqual(dialekt.umschreiben(quelle, "vs"), fassung)
+
+    def test_saetze_zaehlt_marken_und_abkuerzungen_gleich(self):
+        from core import dialekt
+
+        hochdeutsch = "Das gilt z.B. nach KVG Art. 64 Abs. 1 [E01]. Mehr dazu am 31. Dezember [K02]."
+        fassung = "Das gilt z.B. noch KVG Art. 64 Abs. 1 [E01]. Meh drzue am 31. Dezämber [K02]."
+        self.assertEqual(dialekt._saetze(fassung), dialekt._saetze(hochdeutsch))
+
+    def test_eigennamen_stehen_im_korpus(self):
+        # Die Liste kann nicht veralten: jeder Name muss im Korpus stehen.
+        from core import dialekt
+
+        pfad = os.path.join(os.path.dirname(__file__), "..", "knowledge", "quellen.de.json")
+        with open(pfad, encoding="utf-8") as f:
+            korpus = f.read()
+        self.assertIn("Priminfo", dialekt.EIGENNAMEN)
+        self.assertIn("CSS", dialekt.EIGENNAMEN)
+        for name in dialekt.EIGENNAMEN:
+            self.assertIn(name, korpus, name)
+
     def test_unbekannter_dialekt_ruft_modell_nicht(self):
         from core import dialekt
 
@@ -975,7 +1033,8 @@ class Dialekt(unittest.TestCase):
         from core import dialekt
 
         for code in dialekt.DIALEKTE:
-            prompt = dialekt.system_prompt(code).lower()  # fertiger Prompt, inkl. Dialektname`n            self.assertNotIn("wir haben", dialekt.MERKMALE[code], code)
+            prompt = dialekt.system_prompt(code).lower()  # fertiger Prompt, inkl. Dialektname
+            self.assertNotIn("wir haben", dialekt.MERKMALE[code], code)
             for form in ("wier hei", "mir hei", "mir hän", "mer hän", "mir händ", "mer hend", "mir hend", "es git"):
                 self.assertNotIn(form, prompt, code)
 
