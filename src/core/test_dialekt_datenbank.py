@@ -1,0 +1,99 @@
+"""Tests für die Dialekt-Datenbank, ohne Modell und ohne Netz.
+
+    cd src && python -m unittest core.test_dialekt_datenbank -v
+"""
+
+import unittest
+from unittest import mock
+
+from core import antwort, llm
+from core import dialekt_datenbank as db
+from core.rechnung import berechne
+from core.router import Route
+
+SATZ = {
+    "total": {
+        "de": "Zusammen zahlen Sie {p} Franken, die Versicherung übernimmt {v} Franken.",
+        "bs": "Zämme zahle Si {p} Franke, d Versicherig iibernimmt {v} Franke.",
+        "zh": "Zäme zahled Si {p} Franke, d Versicherig übernimmt {v} Franke.",
+        "geprueft": ["bs"],
+    },
+    "hinweis": {"de": "Das ist ein Hinweis.", "bs": "Das isch e Hiiwiis.", "geprueft": ["bs"]},
+}
+
+
+class Nachschlagen(unittest.TestCase):
+    def setUp(self):
+        p = mock.patch.object(db, "SAETZE", SATZ)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_betraege_kommen_aus_der_antwort(self):
+        self.assertEqual(
+            db.nachschlagen("Zusammen zahlen Sie 1'650 Franken, die Versicherung übernimmt 12.50 Franken.", "bs"),
+            "Zämme zahle Si 1'650 Franke, d Versicherig iibernimmt 12.50 Franke.")
+
+    def test_mehrere_saetze_in_der_reihenfolge_der_antwort(self):
+        self.assertEqual(
+            db.nachschlagen("Das ist ein Hinweis. Zusammen zahlen Sie 370 Franken, die Versicherung übernimmt 630 Franken.", "bs"),
+            "Das isch e Hiiwiis. Zämme zahle Si 370 Franke, d Versicherig iibernimmt 630 Franke.")
+
+    def test_ein_unbekannter_satz_gibt_none(self):
+        self.assertIsNone(db.nachschlagen("Das ist ein Hinweis. Das steht nirgends.", "bs"))
+
+    def test_ungeprueft_gibt_none(self):
+        self.assertIsNone(db.nachschlagen(
+            "Zusammen zahlen Sie 370 Franken, die Versicherung übernimmt 630 Franken.", "zh"))
+
+    def test_fehlender_dialekt_gibt_none(self):
+        self.assertIsNone(db.nachschlagen("Das ist ein Hinweis.", "vs"))
+
+    def test_leerer_text_gibt_none(self):
+        self.assertIsNone(db.nachschlagen("", "bs"))
+
+
+class Datei(unittest.TestCase):
+    def test_jede_rechenantwort_steht_vollstaendig_in_der_datenbank(self):
+        """Ändert jemand einen Satz in rechnung.py, fällt es hier auf."""
+        faelle = {
+            "normal": berechne(1000, 300),
+            "ganz in der Franchise": berechne(200, 300),
+            "Franchise teilweise": berechne(1000, 500, franchise_bereits=200),
+            "Franchise ausgeschöpft": berechne(400, 300, franchise_bereits=300),
+            "Obergrenze": berechne(20000, 300),
+            "Obergrenze, Franchise ausgeschöpft": berechne(20000, 300, franchise_bereits=300),
+            "Franchise unbekannt, aber ausgeschöpft": berechne(400, 0),
+            "Kind": berechne(1000, 0, kind=True),
+            "Kind, Obergrenze": berechne(10000, 0, kind=True),
+        }
+        for name, e in faelle.items():
+            with self.subTest(name):
+                r = Route(typ="antwort", absicht="rechnung", sprache="de", zahlen={}, franchise_ausgeschoepft=None,
+                          fehlt=[], frage_kurz="", kind=False, themen=[], quelle="test")
+                text = antwort._rechnung_antwort(r, e)["text"]
+                self.assertIsNotNone(db.zerlegen(text), text)
+
+    def test_jede_fassung_hat_dieselben_luecken_wie_hochdeutsch(self):
+        for name, satz in db.SAETZE.items():
+            for code in set(satz) - {"de", "geprueft"}:
+                with self.subTest(satz=name, dialekt=code):
+                    self.assertEqual(db.luecken(satz[code]), db.luecken(satz["de"]))
+
+
+class ImBot(unittest.TestCase):
+    def test_datenbank_kommt_vor_dem_modell(self):
+        with mock.patch.object(db, "SAETZE", SATZ), mock.patch.object(llm, "konfiguriert", return_value=True), \
+                mock.patch.object(llm, "chat") as chat:
+            a = antwort._mit_dialekt({"text": "Das ist ein Hinweis."}, "bs", "de")
+        self.assertEqual((a["text_dialekt"], a["dialekt"]), ("Das isch e Hiiwiis.", "bs"))
+        chat.assert_not_called()
+
+    def test_unbekannte_antwort_schreibt_weiterhin_apertus_um(self):
+        with mock.patch.object(db, "SAETZE", SATZ), mock.patch.object(llm, "konfiguriert", return_value=True), \
+                mock.patch.object(llm, "chat", return_value="Das stoht niene."):
+            a = antwort._mit_dialekt({"text": "Das steht nirgends."}, "bs", "de")
+        self.assertEqual(a["text_dialekt"], "Das stoht niene.")
+
+
+if __name__ == "__main__":
+    unittest.main()
