@@ -36,10 +36,24 @@ python3 src/voice/run.py --ui-only
 # http://127.0.0.1:5180
 ```
 
-Alternativ `npm --prefix src/web ci` und `npm --prefix src/web run dev`.
+Für die Entwicklung startet ein Befehl Sprachserver und Oberfläche zusammen:
+
+```sh
+cd src/web && npm run dev
+# http://127.0.0.1:5180  ·  Ctrl+C beendet beides
+```
+
+- Mit `src/core` antwortet der echte Core (`core:answer`, liest `.env`), sonst
+  eine Demo. `npm run dev -- --demo` erzwingt die Demo.
+- Läuft auf Port 8765 schon ein Sprachserver, wird er mitbenutzt. Für neuen
+  Servercode ihn vorher beenden. Der Port ist fest 8765.
+- Fehlt die Python-Umgebung, richtet `run.py --setup-only` sie einmalig ein.
+- `npm run dev -- --asr medium` wählt ein anderes Whisper-Modell.
+- Nur die Oberfläche ohne Sprachserver: `npm run dev:web`.
+
+Vite leitet `/voice` einschliesslich WebSocket an den Sprachserver weiter.
 `npm --prefix src/web run build` prüft TypeScript und erzeugt `src/web/dist`.
-Der Vite-Entwicklungsserver leitet `/voice` einschliesslich WebSocket zu Port
-8765 weiter. Der Python-Startbefehl liefert den fertigen Build selbst aus.
+Der Python-Startbefehl liefert den fertigen Build selbst aus.
 
 ## Bedienung und Grenzen
 

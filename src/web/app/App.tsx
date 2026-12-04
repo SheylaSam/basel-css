@@ -96,7 +96,9 @@ export default function App() {
   // (Vite-Proxy auf 127.0.0.1:8765, siehe vite.config.ts / src/voice/run.py).
   const [mode] = useState<"mock" | "server">("server");
   const [language] = useState<Language>("de");
-  const conversation = useConversation(mode, language);
+  // Vorlesen ist ein optionales Zusatzziel; die Textantwort zählt.
+  const [speak] = useState(false);
+  const conversation = useConversation(mode, language, speak);
   const { phase, turns, capabilities } = conversation;
   const micButton = useRef<HTMLButtonElement>(null);
   const latest = turns.at(-1);
