@@ -10,6 +10,14 @@ ohne fachliche Versicherungslogik. [Struktur](../../docs/struktur.md).
 python3 src/voice/run.py
 ```
 
+Python 3.11 oder neuer ist erforderlich. Bei einer vorhandenen virtuellen
+Umgebung mit einer anderen Python-Version zeigt der Starter einen Hinweis zur
+erneuten Einrichtung. Der erste Whisper-Download wird vor dem Serverstart
+angekündigt. Die Browseradresse erscheint mit der Bereitschaftsmeldung des
+Servers. Standardmässig verwendet der Startweg für den Download den direkten
+Hugging-Face-Transport (`HF_HUB_DISABLE_XET=1`); eine gesetzte Umgebungsvariable
+hat Vorrang. Bei `--core` meldet der Server, wenn Apertus nicht konfiguriert ist.
+
 Einmalige Installation erfolgt in `src/voice/.venv`; Sprachmodelle liegen in
 `src/voice/.models` (Piper) beziehungsweise im lokalen Hugging-Face-Cache
 (Whisper). Beides wird nicht committed. Danach unter `http://127.0.0.1:8765`
