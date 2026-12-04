@@ -30,7 +30,12 @@ export type VoiceEvent =
   | { type: "assistant.audio"; audio: ArrayBuffer | Blob; format: string }
   | { type: "assistant.interrupted" }
   | { type: "turn.complete" }
-  | { type: "conversation.error"; message: string };
+  | {
+      type: "conversation.error";
+      message: string;
+      /** Session and history stay intact; the user can simply ask again. */
+      recoverable?: boolean;
+    };
 
 export interface VoiceAdapter {
   startConversation(language: Language): Promise<void>;

@@ -29,6 +29,8 @@ export type Turn = {
   contacts: Contact[];
   language?: string;
   behavior?: Behavior;
+  /** Turn ended without a transcript (error or interruption). */
+  failed?: boolean;
 };
 const emptyTurn = (id: number): Turn => ({
   id,
@@ -89,6 +91,11 @@ export function useConversation(mode: "mock" | "server", language: Language) {
   const fail = useCallback(
     (message: string) => {
       end();
+      setTurns((previous) =>
+        previous.map((turn) =>
+          turn.transcript ? turn : { ...turn, failed: true },
+        ),
+      );
       setError(message);
       setPhase("error");
     },
@@ -115,6 +122,7 @@ export function useConversation(mode: "mock" | "server", language: Language) {
             transcript: event.text,
             language: event.language,
             partial: event.type === "transcript.partial",
+            failed: false,
           });
           break;
         case "assistant.status":
@@ -144,7 +152,23 @@ export function useConversation(mode: "mock" | "server", language: Language) {
           if (!playbackActive.current) setPhase("idle");
           break;
         case "conversation.error":
-          fail(event.message);
+          if (!event.recoverable) {
+            fail(event.message);
+            break;
+          }
+          // Keep the connection and the server-side history for follow-ups.
+          microphone.current?.cancel();
+          microphone.current = undefined;
+          setLevel(0);
+          setTurns((previous) =>
+            previous.map((turn) =>
+              turn.id === turnId.current && !turn.transcript
+                ? { ...turn, failed: true }
+                : turn,
+            ),
+          );
+          setError(event.message);
+          if (!playbackActive.current) setPhase("error");
           break;
       }
     },
@@ -224,7 +248,12 @@ export function useConversation(mode: "mock" | "server", language: Language) {
           turnId.current++;
           turnFinished.current = false;
           setTurns((previous) =>
-            [...previous, emptyTurn(turnId.current)].slice(-20),
+            [
+              ...previous.map((turn) =>
+                turn.transcript ? turn : { ...turn, failed: true },
+              ),
+              emptyTurn(turnId.current),
+            ].slice(-20),
           );
           adapter.current!.startListening(mimeType);
           setPhase("listening");
