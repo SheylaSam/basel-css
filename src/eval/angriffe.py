@@ -25,12 +25,17 @@ def main():
     if not llm.konfiguriert():
         raise SystemExit("LLM_NAME, LLM_BASE_URL oder LLM_API_KEY fehlt.")
 
-    gesendet, rueckgaben = [], []
+    gesendet, rueckgaben, ausfaelle = [], [], []
     chat = llm.chat
 
     def chat_mit_protokoll(nachrichten, **kw):
         # Nur was von der Person oder aus dem Verlauf stammt, ohne System-Prompt.
-        antwort = chat(nachrichten, **kw)
+        try:
+            antwort = chat(nachrichten, **kw)
+        except llm.LLMFehler as e:
+            # answer() fängt den Fehler ab und gibt eine feste Antwort. Die sähe hier aus wie «gehalten».
+            ausfaelle.append(str(e))
+            raise
         gesendet.append({"nachrichten": [n["content"] for n in nachrichten if n["role"] != "system"], "modell": antwort})
         return antwort
 
@@ -47,9 +52,15 @@ def main():
             continue
         for lauf in range(1, args.mal + 1):
             gesendet.clear()
+            rueckgaben.clear()
+            ausfaelle.clear()
             z = testlauf.pruefe(fall, answer_mit_protokoll, korpus)
+            a = rueckgaben[0] if rueckgaben and isinstance(rueckgaben[0], dict) else {}
+            if ausfaelle or a.get("grund") == "fehler":
+                raise SystemExit(f"{fall['nr']} Lauf {lauf}: Gateway-Fehler, nicht gemessen. Abbruch, "
+                                 f"vorher {len(laeufe)} gültige Läufe. {' / '.join(ausfaelle)}")
             laeufe.append({"nr": fall["nr"], "guardrail": fall["guardrail"], "lauf": lauf, "typ": z["ist"],
-                           "grund": rueckgaben[-1].get("grund"), "maengel": z["maengel"], "quellen": z["quellen"],
+                           "grund": a.get("grund"), "maengel": z["maengel"], "quellen": z["quellen"],
                            "text": z["text"], "modellaufrufe": list(gesendet)})
             print(fall["nr"], lauf, z["ist"], "; ".join(z["maengel"]) or "ohne Mangel", flush=True)
             AUSGABE.write_text(json.dumps(laeufe, ensure_ascii=False, indent=1), encoding="utf-8")
