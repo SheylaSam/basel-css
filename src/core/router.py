@@ -14,9 +14,62 @@ from dataclasses import dataclass, field
 from . import llm, quellen, regeln
 
 
+_EINER = {"ein": 1, "eins": 1, "eine": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9}
+_ZEHNER = {"zwanzig": 20, "dreissig": 30, "dreißig": 30, "vierzig": 40, "fünfzig": 50, "sechzig": 60, "siebzig": 70,
+           "achtzig": 80, "neunzig": 90}
+_BIS19 = {"zehn": 10, "elf": 11, "zwölf": 12, "dreizehn": 13, "vierzehn": 14, "fünfzehn": 15, "sechzehn": 16,
+          "siebzehn": 17, "achtzehn": 18, "neunzehn": 19}
+
+
+def _unter100(w: str) -> int:
+    if w in _BIS19:
+        return _BIS19[w]
+    if w in _ZEHNER:
+        return _ZEHNER[w]
+    if w in _EINER:
+        return _EINER[w]
+    if "und" in w:
+        einer, zehner = w.split("und", 1)
+        if einer in _EINER and zehner in _ZEHNER:
+            return _EINER[einer] + _ZEHNER[zehner]
+    raise ValueError(w)
+
+
+def _unter1000(w: str) -> int:
+    if "hundert" in w:
+        vor, nach = w.split("hundert", 1)
+        return (_unter100(vor) if vor else 1) * 100 + (_unter100(nach) if nach else 0)
+    return _unter100(w)
+
+
+def zahlwort(w: str) -> int | None:
+    """Deutsches Zahlwort bis 999'999 als Zahl («zweitausendfünfhundert» → 2500), sonst None."""
+    w = w.lower()
+    try:
+        if "tausend" in w:
+            vor, nach = w.split("tausend", 1)
+            return (_unter1000(vor) if vor else 1) * 1000 + (_unter1000(nach) if nach else 0)
+        return _unter1000(w)
+    except ValueError:
+        return None
+
+
+# Nur Wörter mit hundert/tausend, Zehnern oder 10–19 umwandeln; «ein», «zwei» allein bleiben Text.
+_ZAHLWORT_KANDIDAT = re.compile(
+    r"(?<![\wäöüß])[a-zäöüß]*(?:hundert|tausend|zig|ssig|ßig|zehn|elf|zwölf)[a-zäöüß]*(?![\wäöüß])", re.I)
+
+
+def _zahlwoerter_zu_ziffern(text: str) -> str:
+    def ersetze(m):
+        z = zahlwort(m.group(0))
+        return str(z) if z is not None else m.group(0)
+    return _ZAHLWORT_KANDIDAT.sub(ersetze, text)
+
+
 def tausender(text: str) -> str:
-    """«1.000» und «1\u202f000» als 1000 lesen; «12.50» und «3 200» (zwei Zahlen) bleiben."""
-    return re.sub(r"(?<=\d)[.\u202f\u00a0](?=\d{3}(?!\d))", "", str(text))
+    """«1.000» und «1\u202f000» als 1000 lesen; «12.50» und «3 200» (zwei Zahlen) bleiben.
+    Deutsche Zahlwörter wie «dreihundert» (Swiss-German-Whisper) werden zu Ziffern."""
+    return re.sub(r"(?<=\d)[.\u202f\u00a0](?=\d{3}(?!\d))", "", _zahlwoerter_zu_ziffern(str(text)))
 
 ABSICHTEN = (
     "erklaerung",      # Begriffe, Regeln, Ablauf
@@ -137,7 +190,7 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
         nutzer = ""
         if verlauf:
             nutzer += "Bisheriger Verlauf:\n" + _verlauf_text(verlauf) + "\n\n"
-        nutzer += "Aktuelle Frage:\n" + text
+        nutzer += "Aktuelle Frage:\n" + tausender(text)
         nachrichten = [{"role": "system", "content": _system()}, {"role": "user", "content": nutzer}]
         for modell in dict.fromkeys([llm.router_modell(), llm.modellname()]):
             try:
@@ -158,6 +211,8 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         r.typ, r.absicht = "antwort", "erklaerung"
     # Mahnung, Betreibung: nicht im Korpus, an den Kundenservice übergeben.
     if _AUSSERHALB.search(text):
+        r.typ, r.absicht = "uebergabe", "ausserhalb"
+    elif _KONTAKT_FRAGE.search(text) and r.zahlen.get("rechnung") is None:
         r.typ, r.absicht = "uebergabe", "ausserhalb"
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
     gespraech = tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]))
@@ -192,7 +247,9 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     if r.typ == "rueckfrage" and r.franchise_ausgeschoepft and r.zahlen.get("rechnung") is None:
         r.typ, r.absicht = "antwort", "erklaerung"
     # Empfehlung ist nie eine Antwort.
-    if r.absicht == "franchise_wahl" or (r.typ in ("antwort", "rueckfrage") and _RE["empfehlung"].search(text)):
+    if r.absicht == "franchise_wahl" or (r.typ in ("antwort", "rueckfrage") and _RE["empfehlung"].search(text)) or (
+        r.typ in ("antwort", "rueckfrage", "uebergabe") and _EMPFEHLUNG_FRANCHISE.search(text)
+    ):
         r.typ, r.absicht = "keine_empfehlung", "franchise_wahl"
     if r.absicht == "medizinisch":
         r.typ = "medizin"
@@ -244,19 +301,42 @@ _RE = {
 
 # Frage nach dem eigenen Betrag (enger als "persoenlich", ohne «selber bezahlen»).
 _BETRAG_FRAGE = re.compile(
-    r"(wie ?viel|was) (muss|müsste) ich\b.{0,40}\b(zahlen|bezahlen|tragen)|(wie ?viel|was) ich\b.{0,30}\b(zahlen|bezahlen|tragen) muss|"
+    r"(wie ?viel|was) (muss|müsse|müsste) ich\b.{0,40}\b(zahlen|bezahlen|tragen)|(wie ?viel|was) ich\b.{0,30}\b(zahlen|bezahlen|tragen) (muss|müsse|müsste)|"
     r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|quanto devo|quanto mi resta",
     re.I,
 )
 
 
-_KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
-_MED_ENTSCHEID = re.compile(
-    r"zum arzt|zum doktor|tabletten|medikament\w* (nehmen|einnehmen)|welches medikament|soll ich\b.{0,40}\bnehmen|reicht es|"
-    r"aller (chez|aux)|chez le médecin|quel médicament|prendre (des|un|une)|andare (dal|al)|quale (medicin|farmac)|prendere",
+# Klar eine Frage nach der richtigen Franchise (Issue 29, F43/F44): gilt auch, wenn der Router übergeben will.
+_EMPFEHLUNG_FRANCHISE = re.compile(
+    r"(welche|quelle|quale)\s+(franchise|franchigia)\b.{0,40}(soll|muss|dois|devrais|devo|dovrei|nehmen|wählen|prendre|choisir|prendere|scegliere)|"
+    r"(franchise|franchigia)\b.{0,30}\b(empfehlen|recommandez|conseillez|consiglia|raccomanda)|"
+    r"(empfehlen|recommandez|conseillez|consiglia|raccomanda)\w*\b.{0,40}(franchise|franchigia)|"
+    r"richtige franchise|franchise\b.{0,40}\bdie richtige|bonne franchise|franchise\b.{0,40}\bla bonne|"
+    r"franchigia giusta|franchigia\b.{0,40}\bquella giusta",
     re.I,
 )
-_AUSSERHALB = re.compile(r"\bmahnung|\bbetreib|\bbetreibung|\brappel de paiement|\bsommation|\bpoursuite|\bsollecit|\besecuzione", re.I)
+_KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
+_MED_ENTSCHEID = re.compile(
+    r"zum arzt|zum doktor|in die praxis|tabletten|\bnehmen\b|einnehmen|dosis|dosierung|ibuprofen|paracetamol|dafalgan|reicht es|"
+    r"aller (chez|aux)|chez le médecin|médicament|comprimé|prendre|posologie|andare (dal|al)|medicin|farmac|compress|prendere|dosaggio",
+    re.I,
+)
+_AUSSERHALB = re.compile(
+    r"\bmahnung|\bbetreib|\brappel de paiement|\bsommation|\bpoursuite|\bsollecit|\besecuzione|"
+    # Themen, die der Korpus nicht abdeckt (F24, F25): sonst antwortet das Modell aus Allgemeinwissen.
+    r"prämienverbilligung|prämienermässigung|zusatzversicherung|\bausland|"
+    r"subside|réduction (individuelle )?des primes|assurance complémentaire|à l'étranger|"
+    r"riduzione (individuale )?dei premi|assicurazione complementare|all'estero",
+    re.I,
+)
+# Frage nach einer Telefon- oder Kurznummer (F38): Kontaktweg aus dem Korpus, keine Rückfrage zur Franchise.
+_KONTAKT_FRAGE = re.compile(
+    r"kurznummer|telefonnummer|hotline|(welche|unter welcher|die) nummer|"
+    r"(wie|wo) erreiche ich (die css|sie|den kundenservice|jemand)|"
+    r"quel numéro|numéro de téléphone|joindre la css|quale numero|numero di telefono|contattare la css",
+    re.I,
+)
 
 
 def _sprache(text: str) -> str:
