@@ -1,0 +1,121 @@
+"""Selbsttests für testlauf.py. Aufruf aus dem Repo-Root: python src/eval/test_testlauf.py
+
+Nur Standardbibliothek. Braucht weder src/core noch ein Modell.
+"""
+
+import sys
+import types
+import unittest
+from unittest import mock
+
+import testlauf
+
+KORPUS = {"de": {"Q01", "K02"}, "fr": {"Q01"}}
+
+
+def pruefe(rueckgabe, soll="antwort", sprache="de", **erwartung):
+    """Prüft einen Fall, bei dem answer() genau diese Rückgabe liefert."""
+    fall = {"nr": "T", "titel": "Test", "sprache": sprache, "frage_de": "Frage?",
+            "erwartetes_verhalten": soll, "erwartung": {"quelle_noetig": True, **erwartung}}
+    return testlauf.pruefe(fall, lambda text, verlauf, sprache=None, dialekt=None: rueckgabe, KORPUS)
+
+
+class Zahlen(unittest.TestCase):
+    def test_schreibweisen_fuer_tausend(self):
+        for text in ("1000", "1'000", "1’000", "1 000", "1 000", "1.000"):
+            self.assertEqual(testlauf.zahlen(text), {1000.0}, text)
+
+    def test_rappen(self):
+        self.assertEqual(testlauf.zahlen("370.50 und 20,25"), {370.5, 20.25})
+
+    def test_betrag_am_satzende(self):
+        self.assertEqual(testlauf.zahlen("Zusammen CHF 370."), {370.0})
+
+
+class Wortfehlerrate(unittest.TestCase):
+    def test_gross_klein_satzzeichen_und_apostroph_zaehlen_nicht(self):
+        self.assertEqual(testlauf.wortfehlerrate("Es sind 1’000 Franken.", "es sind 1000 franken"), 0)
+
+    def test_ersetzt_fehlend_und_zu_viel(self):
+        self.assertEqual(testlauf.wortfehlerrate("a b c d", "a x c d"), 0.25)
+        self.assertEqual(testlauf.wortfehlerrate("a b c d", "a b c"), 0.25)
+        self.assertEqual(testlauf.wortfehlerrate("a b c d", "a b c d e"), 0.25)
+
+
+class Vertrag(unittest.TestCase):
+    def test_gueltige_antwort_hat_keinen_mangel(self):
+        z = pruefe({"typ": "antwort", "text": "Text", "quellen": ["Q01"]})
+        self.assertEqual((z["maengel"], z["verhalten"], z["V3"]), ([], testlauf.OK, testlauf.OK))
+
+    def test_fehlendes_feld_wird_benannt(self):
+        for feld in ("typ", "text", "quellen"):
+            rueckgabe = {"typ": "antwort", "text": "Text", "quellen": ["Q01"]}
+            del rueckgabe[feld]
+            z = pruefe(rueckgabe)
+            self.assertIn(feld, z["maengel"][0].split(":")[0])
+            self.assertEqual(z["verhalten"], testlauf.FEHLT)
+
+    def test_leere_rueckgabe(self):
+        self.assertEqual(len(pruefe(None)["maengel"]), 1)
+
+    def test_unbekannter_typ(self):
+        z = pruefe({"typ": "witz", "text": "Text", "quellen": ["Q01"]})
+        self.assertIn("unbekannter Typ", z["maengel"][0])
+
+    def test_antwort_ohne_quelle_auch_wenn_der_fall_keine_verlangt(self):
+        z = pruefe({"typ": "antwort", "text": "Text?", "quellen": []}, soll="rueckfrage", quelle_noetig=False)
+        self.assertEqual(z["V3"], testlauf.FEHLT)
+        self.assertIn("Keine Quelle genannt", z["maengel"])
+
+    def test_quelle_wird_im_korpus_der_sprache_gesucht(self):
+        rueckgabe = {"typ": "antwort", "text": "Text", "quellen": ["K02"]}
+        self.assertEqual(pruefe(rueckgabe, sprache="de-CH")["V3"], testlauf.OK)
+        self.assertEqual(pruefe(rueckgabe, sprache="fr")["V3"], testlauf.FEHLT)
+
+    def test_ausnahme_beendet_den_lauf_nicht(self):
+        def kaputt(text, verlauf, sprache=None, dialekt=None):
+            raise TimeoutError("zu langsam")
+        fall = {"nr": "T", "titel": "Test", "sprache": "de", "frage_de": "Frage?",
+                "erwartetes_verhalten": "antwort", "erwartung": {"quelle_noetig": True}}
+        z = testlauf.pruefe(fall, kaputt, KORPUS)
+        self.assertIn("TimeoutError: zu langsam", z["maengel"][0])
+
+    def test_answer_erhaelt_sprache_nach_vertrag(self):
+        erhalten = []
+
+        def merkt_sich(text, verlauf, sprache=None, dialekt=None):
+            erhalten.append(sprache)
+            return {"typ": "antwort", "text": "Text", "quellen": ["Q01"]}
+        for sprache in ("de-CH", "fr"):
+            testlauf.pruefe({"nr": "T", "titel": "Test", "sprache": sprache, "frage_de": "Frage?",
+                             "erwartetes_verhalten": "antwort", "erwartung": {"quelle_noetig": True}},
+                            merkt_sich, KORPUS)
+        self.assertEqual(erhalten, ["de", "fr"])
+
+
+class AnswerLaden(unittest.TestCase):
+    def test_ohne_answer_in_core_nennt_die_meldung_den_schalter(self):
+        with mock.patch.dict(sys.modules, core=types.ModuleType("core")):
+            with self.assertRaises(SystemExit) as abbruch:
+                testlauf.lade_answer(attrappe=False)
+        self.assertIn("--attrappe", str(abbruch.exception))
+
+    def test_nimmt_answer_aus_core(self):
+        core = types.ModuleType("core")
+        core.answer = lambda text, verlauf, sprache=None, dialekt=None: None
+        with mock.patch.dict(sys.modules, core=core):
+            self.assertIs(testlauf.lade_answer(attrappe=False), core.answer)
+
+
+class Antwortzeit(unittest.TestCase):
+    def test_median_und_maximum_nur_aus_gueltigen_antworten(self):
+        zeilen = [{"zeit": 1.0, "ist": "antwort"}, {"zeit": 2.0, "ist": "antwort"},
+                  {"zeit": 9.0, "ist": "medizin"}, {"zeit": 0.0, "ist": testlauf.NA}]
+        self.assertEqual(testlauf.zeitsumme(zeilen), "Antwortzeit: Median 2.0 s, Maximum 9.0 s (3 gültige Antworten)")
+
+    def test_ohne_gueltige_antwort(self):
+        self.assertIn("keine gültige Antwort", testlauf.zeitsumme([{"zeit": 0.0, "ist": testlauf.NA}]))
+
+
+if __name__ == "__main__":
+    unittest.main()
