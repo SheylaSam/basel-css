@@ -6,7 +6,7 @@ Drei Stände von `core`, unten nebeneinander mit Commit. Die Namen hängen am Co
 
 - **«vor PR 55»**, Commit `f158e73`: `main`, wie es vor dem Merge von Pull Request 55 war.
 - **«PR 55»**, Commit `c0dc29b`: Formen je Dialekt im Prompt, zusätzliche Prüfungen in `umschreiben()`, ein Versuch statt drei, auch die feste Übergabe nach einer harten Regel wird umgeschrieben. Am 4.12.2026 zusammen mit `7d15553` als `1ab8762` in `main` gemergt. `7d15553` ändert nur das Basler Beispiel in `DIALEKTE["bs"]` («mir hän» statt «mir händ»); dieser Unterschied ist nicht gemessen.
-- **«Prompt-Korrektur»**, Commit `e3297a1`, Branch `core/dialekt-prompt`: drei Commits auf `main` `1ab8762`, Pull Request noch nicht eröffnet, **nicht in `main`**. Die Formen im Prompt gelten nur als Schreibhilfe («Keine davon neu einfügen …»), die Form für «wir haben» ist aus allen acht Listen entfernt, die Formenzeile nennt den Dialektnamen nicht mehr, und in der Berner Liste fehlt «es git».
+- **«Prompt-Korrektur»**, Commit `e3297a1`, Branch `core/dialekt-prompt`: drei Commits auf `main` `1ab8762`, offener Pull Request 59, **nicht in `main`**. Die Formen im Prompt gelten nur als Schreibhilfe («So klingen häufige Wörter in diesem Dialekt», dazu «Keine davon neu einfügen …»), die Form für «wir haben» ist aus allen acht Listen entfernt, und in der Berner Liste fehlt «es git».
 
 ## Ergebnis
 
@@ -25,13 +25,13 @@ Weitere Befunde:
 Diese Zwischenläufe stehen nur in diesem Abschnitt. Ihre Rohdaten liegen nicht in den Tabellen unten.
 
 1. **PR 55 (`c0dc29b`, heute in `main`):** Die Walliser Fassung in Teil 2 beginnt mit «Wier hei e Rechnung vo 1'000 Franke» statt «Bei einer Rechnung». Die Form «wier hei» (wir haben) steht wörtlich in `MERKMALE["vs"]`. Das Modell hat sie eingefügt, und der Sinn ändert sich.
-2. **Erste Korrektur (`542550a`, nur die Anweisung «Keine davon neu einfügen …»):** Die Form steht wieder drin, diesmal mitten im Satz, wo der Ausgangstext «Zuerst zahlen Sie» sagt: «Wier hei, dass Ihr zerscht 300 Franke selbst zahlt».
+2. **Erste Korrektur (`542550a`, die Anweisung «Keine davon neu einfügen …», die Formen selbst unverändert):** Die Form steht wieder drin, diesmal mitten im Satz, wo der Ausgangstext «Zuerst zahlen Sie» sagt: «Wier hei, dass Ihr zerscht 300 Franke selbst zahlt».
 3. **Form entfernt (`fa72601`):** An derselben Stelle steht «Zuerst zahlsch Sie 300 Franke selwer».
-4. **Formenzeile bereinigt (`e3297a1`, Stand «Prompt-Korrektur» in den Tabellen):** An derselben Stelle steht «Zuerst machu ds Ier 300 Franke sälber». «wier hei» kommt nicht vor. Dafür steht «machu» (machen) aus der Walliser Formenliste da, wo der Ausgangstext «zahlen» sagt; erst die folgenden Sätze haben «zalu».
+4. **Formenzeile ohne Dialektnamen (`e3297a1`, Stand «Prompt-Korrektur» in den Tabellen; der Zwischenstand hatte den Namen in die Zeile gesetzt, beim Basler Namen samt dessen Beispielen):** An derselben Stelle steht «Zuerst machu ds Ier 300 Franke sälber». «wier hei» kommt nicht vor. Dafür steht «machu» (machen) aus der Walliser Formenliste da, wo der Ausgangstext «zahlen» sagt; erst die folgenden Sätze haben «zalu».
 
-In allen 16 Fassungen des Laufs auf `e3297a1` (Teil 1 und Teil 2, jeder Dialekt) habe ich nach eingefügten «wir haben»-Formen gesucht (wier, mir, mer oder wir mit hei, hän, händ, hend, han) und nach «es git» / «es gibt». **In diesem Lauf keine gefunden.** «händ» kommt einmal vor («welche Franchise händ Eier», Fall 8); dort steht im Ausgangstext «haben Sie». Auch im Lauf auf `fa72601` gab es keinen Treffer. Ein einzelner Lauf zeigt nicht, dass solche Einfügungen dauerhaft weg sind.
+In allen 16 Fassungen des Laufs auf `e3297a1` (Teil 1 und Teil 2, jeder Dialekt) wurde nach eingefügten «wir haben»-Formen gesucht (wier, mir, mer oder wir mit hei, hän, händ, hend, han) und nach «es git» / «es gibt». **In diesem Lauf keine gefunden.** «händ» kommt einmal vor («welche Franchise händ Eier», Fall 8); dort steht im Ausgangstext «haben Sie». Auch im Lauf auf `fa72601` gab es keinen Treffer. Ein einzelner Lauf zeigt nicht, dass solche Einfügungen dauerhaft weg sind.
 
-Beim einmaligen Durchlesen der 16 Fassungen auf `e3297a1` fallen diese Stellen auf, an denen die Aussage vom Ausgangstext abweicht. Keine davon bemerkt eine Prüfung:
+Beim einmaligen Durchlesen der 16 Fassungen auf `e3297a1` fallen diese Stellen auf. Die ersten beiden lassen sich am Text ablesen, die letzten beiden sind eine Lesart, die ein Muttersprachler bestätigen müsste. Keine davon bemerkt eine Prüfung, und sie sind nicht alle neu: «Praminfo» (Fall 7, Wallis) und «dini» (Fall 5, Bern) stehen auch in den Fassungen vor PR 55 und auf PR 55.
 
 - **Fall 8, Wallis:** Der erste Satz («Die Kostenbeteiligung besteht aus einer Franchise und einem Selbstbehalt von 10 Prozent auf den Restbetrag.») fehlt, die Reihenfolge ist umgestellt, und ein Versprechen kommt dazu: «ich zeige Eier, wie viel vo 10 % Selbstbehalt scho angerechnet isch».
 - **Fall 7, Wallis:** «Laut Praminfo» statt «Laut Priminfo», der Name der Quelle ist verändert.
@@ -44,7 +44,7 @@ Die Tabellen «Zum Gegenlesen» unten enthalten alle Fassungen. Diese Stellen so
 
 - «zähle Sie … Franke», wo der Ausgangstext «zahlen» sagt: vor PR 55 in den Fassungen für Aargau, St. Gallen und Wallis, auf PR 55 für Aargau und Wallis (Teil 2). «zähle» kann im Dialekt «zählen» heissen. Auf Prompt-Korrektur kommt «zähle» nicht vor.
 - Die Abweichungen aus dem Abschnitt «Wier hei» oben.
-- Die Anrede: Die Fassungen schwanken zwischen «Sie», «Si», «Dir», «Ier» und «Eier».
+- Die Anrede: Die Fassungen schwanken zwischen «Sie», «Si», «Dir», «Ier» und «Eier», vereinzelt steht «du».
 
 ## Was die Automatik prüft und was nicht
 
