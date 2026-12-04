@@ -56,13 +56,15 @@ Erster Lauf mit der Regel: Im Testlauf strich sie 7 Sätze. Darunter waren eine 
 
 Nach Review #50 gilt zusätzlich: Gestrichen wird nur, wenn der belegte Teil trägt (mindestens 8 Wörter Sachaussage oder mehr als der unbelegte Teil). Sonst folgt eine Korrekturrunde, damit kein Rahmensatz wie «Das regelt Artikel 64 KVG.» allein übrig bleibt. Abkürzungen wie «z. B.» trennen keinen Satz mehr. Ein Zwischenstand ohne die 8-Wort-Grenze verlor F18 einmal an eine Übergabe, weil der unbelegte Zusatz länger war als der belegte Satz. Letzter Lauf (Zahlen oben): 9 Sätze gestrichen, alle nach einem belegten Satz, gesehen im Log (`core.antwort`, Stufe INFO).
 
+Nach Re-Review #50: «Datum ist kein Betrag» gilt jetzt auch im Rückfall ohne Router-Modell, und eine Jahreszahl ohne Währung («Rechnung 2024») ist kein Betrag. Testlauf danach erneut 81 von 81, Median 1,1 s, Maximum 4,7 s.
+
 ### Gespräche (`src/core/dialogtest.py`)
 
 11 Gespräche, **20 von 20 Runden richtig** (Tabelle unten). Die frühere Angabe «21 Runden» war falsch gezählt.
 
 ### Unit-Tests
 
-`cd src && python3 -m unittest core.test_core`: 96 Tests ohne Netz, alle grün.
+`cd src && python3 -m unittest core.test_core`: 98 Tests ohne Netz, alle grün.
 
 ---
 

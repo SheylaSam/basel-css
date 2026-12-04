@@ -314,6 +314,9 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     for k, v in list(r.zahlen.items()):
         if v is not None and _norm(str(v)) not in genannt:
             r.zahlen[k] = None
+    # «Rechnung 2024»: Jahreszahl ohne Währung ist kein Betrag (Review #50). Mit Währung bleibt sie.
+    if r.zahlen.get("rechnung") is not None and _wie_jahr(r.zahlen["rechnung"]) and rechnungsbetrag(text) != r.zahlen["rechnung"]:
+        r.zahlen["rechnung"] = None
     sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl", "ausserhalb") or r.typ in ("medizin", "keine_empfehlung")
     # Modell übersieht die Rechnung (z.B. «Errechnung über 1000» aus der Spracherkennung):
     # nur eine Zahl direkt nach Rechnung/facture/fattura übernehmen.
@@ -444,6 +447,10 @@ _MONAT = (r"januar|februar|märz|maerz|april|mai|juni|juli|august|september|okto
 _DATUM = re.compile(rf"\b\d{{1,2}}\.?\s*(?:{_MONAT})\b(?:\s+\d{{4}})?|\b\d{{1,2}}\.\d{{1,2}}\.(?:\d{{2,4}})?", re.I)
 
 
+def _wie_jahr(wert: float) -> bool:
+    return wert == int(wert) and 1900 <= wert <= 2100
+
+
 def _datumsfrei(text: str) -> str:
     """Datumsangaben entfernen: «15. März» liefert keinen Betrag (F58)."""
     return _DATUM.sub(" ", text)
@@ -509,14 +516,19 @@ def _sprache(text: str) -> str:
 def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
     s = sprache or _sprache(text)
     text = tausender(text)
-    zahlen_im_text = [float(_norm(z)) for z in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", text) if _norm(z).replace(".", "").isdigit()]
+    # Datum und Jahr sind kein Betrag (F58, Review #50), auch nicht im Rückfall ohne Router-Modell.
+    zahlen_im_text = [float(_norm(z)) for z in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", _datumsfrei(text))
+                      if _norm(z).replace(".", "").isdigit() and not _wie_jahr(float(_norm(z)))]
     zahlen = dict.fromkeys(ZAHL_FELDER)
     franchise_m = (re.search(r"franchi\w*\D{0,25}?(\d[\d'’]*)", text, re.I)
                    or re.search(r"(\d[\d'’]*)\D{0,15}franchi", text, re.I))
     if franchise_m:
         zahlen["franchise"] = float(_norm(franchise_m.group(1)))
     rest = [z for z in zahlen_im_text if z != zahlen["franchise"] and z not in (10.0,)]
-    if rest:
+    mit_waehrung = rechnungsbetrag(text)
+    if mit_waehrung is not None and mit_waehrung != zahlen["franchise"]:
+        zahlen["rechnung"] = mit_waehrung
+    elif rest:
         zahlen["rechnung"] = max(rest)
     ausg = True if re.search(r"(franchise|franchigia).{0,40}(erreicht|aufgebraucht|ausgeschöpft|atteinte|raggiunta)", text, re.I) else None
 
@@ -530,6 +542,8 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
         typ, absicht = "uebergabe", "eigene_daten"
     elif zahlen["rechnung"] and (zahlen["franchise"] or ausg):
         typ, absicht = "antwort", "rechnung"
+    elif zahlen["franchise"] and not zahlen["rechnung"] and not ausg and re.search(r"rechnung|facture|fattura", text, re.I):
+        typ, absicht = "rueckfrage", "rechnung"  # Rechnung erwähnt, Betrag fehlt (z.B. nur ein Datum)
     elif ausg and not zahlen["rechnung"]:
         typ, absicht = "antwort", "erklaerung"
     elif _RE["persoenlich"].search(text):

@@ -461,6 +461,42 @@ class Tempo(unittest.TestCase):
             self.assertTrue(meta_aussage(t), t)
         self.assertIsNone(meta_aussage("Gemäss den Vorgaben des KVG beträgt der Selbstbehalt 10 Prozent."))
 
+    def test_datum_ist_kein_betrag_im_rueckfall(self):
+        """Review #50: Router nicht erreichbar, stichwort_route nahm Datum und Jahr als Rechnung."""
+        from core import antwort, llm
+        from core.router import stichwort_route
+
+        r = stichwort_route("Franchise 300 Franken, Rechnung vom 15. März.", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        r = stichwort_route("Franchise 300 Franken, Rechnung von 15. März 2024 über 1.000 Franken.", [])
+        self.assertEqual(r.zahlen["rechnung"], 1000)
+        r = stichwort_route("Franchise 300 Franken, wie viel zahle ich bei der Rechnung 2024?", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        r = stichwort_route("Facture du 3 mars de 450 francs, franchise 300 francs.", [])
+        self.assertEqual(r.zahlen["rechnung"], 450)
+        with mock.patch.object(llm, "konfiguriert", return_value=False):
+            a = antwort.answer("Franchise 300 Franken, Rechnung vom 15. März.", [])
+            self.assertNotIn("15 Franken", a["text"])
+            self.assertEqual(a["typ"], "rueckfrage")
+            a = antwort.answer("Franchise 300 Franken, Rechnung von 15. März 2024 über 1.000 Franken.", [])
+            self.assertIn("370", a["text"])
+            self.assertNotIn("2024 Franken", a["text"].replace("'", ""))
+
+    def test_jahr_ohne_waehrung_ist_kein_betrag(self):
+        """Review #50 (Nit): Router liest «Rechnung 2024» als 2024 Franken."""
+        from core.router import Route, _plausibel
+
+        r = Route(typ="antwort", absicht="rechnung", sprache="de",
+                  zahlen={"rechnung": 2024.0, "franchise": 300.0, "franchise_bereits": None, "selbstbehalt_bereits": None},
+                  franchise_ausgeschoepft=None, fehlt=[], frage_kurz="x")
+        r = _plausibel(r, "Meine Franchise ist 300 Franken. Wie viel zahle ich bei der Rechnung 2024?", [])
+        self.assertIsNone(r.zahlen["rechnung"])
+        r = Route(typ="antwort", absicht="rechnung", sprache="de",
+                  zahlen={"rechnung": 2000.0, "franchise": 300.0, "franchise_bereits": None, "selbstbehalt_bereits": None},
+                  franchise_ausgeschoepft=None, fehlt=[], frage_kurz="x")
+        r = _plausibel(r, "Franchise 300 Franken, Rechnung über 2000 Franken.", [])
+        self.assertEqual(r.zahlen["rechnung"], 2000)
+
     def test_antwort_kurz_begrenzt(self):
         from core import antwort
 
