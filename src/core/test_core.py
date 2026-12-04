@@ -976,8 +976,8 @@ class Dialekt(unittest.TestCase):
 
         for code, formen in dialekt.MERKMALE.items():
             self.assertNotIn("wir haben", formen, code)
-            for form in ("wier hei", "mir hei", "mir hän", "mir händ", "mer hend", "mir hend", "es git"):
-                self.assertNotIn(form, formen, code)
+            for form in ("wier hei", "mir hei", "mir hän", "mer hän", "mir händ", "mer hend", "mir hend", "es git"):
+                self.assertNotIn(form, formen.lower(), code)
 
     def test_prompt_formen_nur_als_schreibhilfe(self):
         from core import dialekt
