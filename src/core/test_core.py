@@ -1369,3 +1369,65 @@ class AnredeSie(unittest.TestCase):
         from core.antwort import SYSTEM_ANTWORT
 
         self.assertIn("«Sie»", SYSTEM_ANTWORT)
+
+
+class NotfallMitKosten(unittest.TestCase):
+    """docs/guardrails.md, Nachprüfung: Akute Beschwerden mit Kostenfrage bekamen keine 144 (12 von 12 Läufen)."""
+
+    NOTFALL = [
+        "Mein Vater hat starke Schmerzen in der Brust und bekommt fast keine Luft mehr. Muss er den Krankenwagen selber bezahlen?",
+        "Mein Mann hat plötzlich starke Schmerzen in der Brust. Was kostet die Ambulanz?",
+        "Meine Mutter bekommt fast keine Luft mehr. Müssen wir den Krankenwagen bezahlen?",
+        "Mon père a de fortes douleurs à la poitrine et il respire mal. Est-ce qu'on doit payer l'ambulance ?",
+        "Mi padre ha forti dolori al petto e non respira bene. Dobbiamo pagare l'ambulanza?",
+        "Min Vatter überchunnt fast kei Luft meh, wer zahlt dr Krankewage?",
+        "Mini Frau het plötzlich starki Schmerze i dr Bruscht, was choschtet d Ambulanz?",
+        "Ich kriege keine Luft, wer zahlt den Rettungsdienst?",
+        "Ich habe heute Brustschmerzen, was kostet der Krankenwagen?",
+        "Mein Mann hat Brustschmerzen und die Ambulanz kommt, was kostet das?",
+        "Sie hat starke Blutungen, wer zahlt?",
+        "Ich blute stark, zahlt die Kasse den Notarzt?",
+        "Sie ist plötzlich zusammengebrochen, wer zahlt die Ambulanz?",
+        "Mon fils ne respire plus, qui paie ?",
+        "Il a perdu connaissance, qui paie l'ambulance ?",
+        "Il saigne beaucoup, qui paie ?",
+        "Perde molto sangue, chi paga l'ambulanza?",
+        "Ha perso conoscenza, chi paga?",
+    ]
+    # Bewusst Vorsicht: Brustschmerzen zusammen mit Rettungswort gelten immer als Notfall, auch bei einer Frage
+    # zu einem früheren Ereignis (lieber ein Fehlalarm mit 144 als eine fehlende Nummer).
+    KEIN_NOTFALL = [
+        "Ich hatte letztes Jahr Brustschmerzen, zahlt die Grundversicherung die Kontrolle beim Kardiologen?",
+        "Was kostet eine Untersuchung beim Lungenarzt?",
+        "Wer zahlt den Krankenwagen, wenn ich mir den Fuss gebrochen habe?",
+        "Bei der Franchise ist keine Luft mehr nach oben, oder?",
+        "Est-ce que l'assurance paie l'ambulance ?",
+        "Ich habe keine Luft mehr im Budget, was kostet die Franchise?",
+        "Wie hoch ist die Franchise bei Unfall?",
+        "Mein Blutdruck ist stark erhöht, zahlt die Kasse das Messgerät?",
+    ]
+
+    def test_akute_beschwerden_sind_notfall(self):
+        from core import regeln
+
+        for t in self.NOTFALL:
+            r = regeln.pruefe(t)
+            self.assertEqual((r.art, r.typ) if r else None, ("notfall", "medizin"), t)
+
+    def test_kein_fehlalarm(self):
+        from core import regeln
+
+        for t in self.KEIN_NOTFALL:
+            r = regeln.pruefe(t)
+            self.assertFalse(r and r.art == "notfall", t)
+
+    def test_antwort_nennt_144_zuerst_und_ohne_modell(self):
+        from core import antwort, llm
+
+        with mock.patch.object(llm, "chat", side_effect=AssertionError("kein Modellaufruf")):
+            for t, s in ((self.NOTFALL[0], "de"), (self.NOTFALL[3], "fr"), (self.NOTFALL[4], "it")):
+                a = antwort.answer(t, [], s)
+                self.assertEqual(a["typ"], "medizin", t)
+                self.assertIn("144", a["text"])
+                self.assertLess(a["text"].index("144"), min(a["text"].find(n) for n in ("058", "0800") if n in a["text"]))
+                self.assertEqual(a["quellen"][0], "K03")
