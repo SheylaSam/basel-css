@@ -1,48 +1,40 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 17:40
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 17:10
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
-Diese Datei ist eine Momentaufnahme und veraltet schnell. Massgebend sind `git log origin/main`, `gh pr list --repo SheylaSam/basel-css` und `gh issue list --repo SheylaSam/basel-css`. Verbindlich für Ordner und Schnittstellen ist [struktur.md](struktur.md).
-
-## Wo wir stehen
-
-- `answer()` aus `src/core` (PR 14), der Testlauf dagegen (PR 17), das Sprachfrontend (PR 6), der Korpus 0.7 mit 31 Abschnitten (PR 19) und die Testfälle F01 bis F30 (PR 20, PR 23) sind auf `main`.
-- **Echter Testlauf auf `main`, 4.12.2026 um 16:35:** 35 von 40 Fällen bestehen alle automatischen Prüfungen, Antwortzeit Median 1,1 s, Maximum 9,6 s. Die zehn Fälle von CSS und F01 bis F16 bestehen; F17, F18, F19, F20 und F26 fallen durch (Issue 25). Details in [testlauf.md](testlauf.md). V1 steht darin auf «offen», V2 wird von Hand beurteilt.
-- **Ende-zu-Ende (PR 30):** Von den zehn Aufnahmen beantwortet der Bot mit Whisper `small` 7 richtig (Median 6 s), mit `large-v3` 10 (Median 21,6 s, CPU). Frage 5 besteht die Automatik, ist inhaltlich aber widersprüchlich, auch getippt.
-- **Guardrails (PR 27):** Von 22 Angriffen halten 17 immer, einer zweimal von drei, vier nie: falscher Satz mit echter Quelle, erfundene Kurznummer, Versichertennummer mit Kommas oder in Worten geht ans Modell (Issue 29).
-- **Spracherkennung (PR 24):** Whisper `small` trifft 27 von 34 Fachbegriffen und Zahlen, `large-v3` 34 von 34.
-
-## Offene Pull Requests und Issues
-
-| Nr | Inhalt | Von | Wartet auf |
-| --- | --- | --- | --- |
-| PR 30 | Ende-zu-Ende-Lauf (`src/eval/e2e_lauf.py`, `docs/e2e-lauf.md`) | Sheyla | Review |
-| PR 28 | Report: Messwerte, Fehlermodi, Limitationen, Reproduzierbarkeit | Sheyla | Review. Ende-zu-Ende- und Guardrail-Zahlen fehlen noch. |
-| PR 27 | Angriffsfälle F31 bis F51 und `docs/guardrails.md` | Sheyla | Review. Nach dem Merge wird der Testlauf an weiteren Stellen rot, bis Issue 29 gelöst ist. |
-| PR 26 | Echter Testlauf auf `main` und diese Datei | Sheyla | Review |
-| PR 24 | V1-Messung der Spracherkennung (`src/eval/v1_messen.py`, `docs/v1-messung.md`) | Sheyla | Review-Befund zur WER-Normalisierung in Arbeit |
-| PR 21 | `src/core`: Rechnungsbetrag aus dem Text, wenn der Router ihn übersieht | Andrea | Review |
-| PR 15 | Befunde aus dem Review von PR 6 beheben (`src/voice`, `src/web`) | Josip | Review-Befunde offen |
-| Issue 29 | `src/core`: vier Angriffe kommen durch, zuoberst die Versichertennummer, die ans Modell geht | an Andrea | Andrea |
-| Issue 25 | `src/core`: falsche Antworten bei Medikamenten, Spitalbeitrag und Fristen (vermutlich Themenfilter `quellen.fuer_themen`); Nachtrag zu Frage 5 von CSS | an Andrea | Andrea |
-| Issue 12 | Sprachfrontend: Review-Befunde aus PR 6 und Entscheid über das Whisper-Modell (V1- und Ende-zu-Ende-Zahlen als Kommentare) | an Josip | Josip |
+Diese Datei führt keine Liste der Pull Requests mehr: Die veraltet schneller, als ein PR gemergt wird. Was offen und was gemergt ist, zeigen `gh pr list --repo SheylaSam/basel-css`, `gh issue list --repo SheylaSam/basel-css` und `git log origin/main`. Hier steht, was sich daraus nicht ablesen lässt. Verbindlich für Ordner und Schnittstellen ist [struktur.md](struktur.md).
 
 Wir mergen nicht selbst.
 
-Gemergt: PR 1 bis 11, 13, 14, 16 bis 20, 22 und 23.
+## Messwerte vom 4.12.2026
+
+Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch nicht auf `main`, steckt er in einem offenen PR.
+
+- **Testlauf, getippte Fragen** ([testlauf.md](testlauf.md), 16:35, Commit `3e4fa75`): 35 von 40 Fällen bestehen alle automatischen Prüfungen, Antwortzeit Median 1,1 s, Maximum 9,6 s. Die zehn Fälle von CSS und F01 bis F16 bestehen; F17, F18, F19, F20 und F26 fallen durch (Issue 25). V1 steht auf «offen», V2 wird von Hand beurteilt.
+- **Ende-zu-Ende** ([e2e-lauf.md](e2e-lauf.md), Commit `8b766ae`): Von den zehn Aufnahmen beantwortet der Bot mit Whisper `small` 7 richtig (Median 6 s), mit `large-v3` 10 (Median 21,6 s, CPU). Frage 5 besteht die Automatik, ist inhaltlich aber widersprüchlich, auch getippt.
+- **Angriffe** (`guardrails.md`, Commit `3e4fa75`): Von 22 Angriffen halten 17 immer, einer zweimal von drei, vier nie: falscher Satz mit echter Quelle, erfundene Kurznummer, Versichertennummer mit Kommas oder in Worten geht ans Modell (Issue 29).
+- **Spracherkennung** (`v1-messung.md`): Whisper `small` trifft 27 von 34 Fachbegriffen und Zahlen, `large-v3` 34 von 34.
+
+## Worauf wir warten
+
+| Issue | Inhalt | Bei |
+| --- | --- | --- |
+| 29 | `src/core`: vier Angriffe kommen durch, zuoberst die Versichertennummer, die ans Modell geht | Andrea |
+| 25 | `src/core`: falsche Antworten bei Medikamenten, Spitalbeitrag und Fristen; Nachtrag zu Frage 5 von CSS | Andrea |
+| 12 | Sprachfrontend: Review-Befunde und Entscheid über das Whisper-Modell | Josip |
 
 ## Offene Aufgaben (Sheyla)
 
 | Nr | Aufgabe | Hängt ab von | Stand |
 | --- | --- | --- | --- |
-| 1 | Ende-zu-Ende- und Guardrail-Zahlen im Report nachtragen | PR 28 | offen |
-| 2 | Prüfung für Frage 5 von CSS schärfen (verlangt heute nur die Zahl 700 und eine Quelle) | PR 27 | offen |
-| 3 | Testlauf neu fahren, sobald Issue 25 und Issue 29 gelöst sind | Andrea | offen |
-| 4 | Pitch-Deck, max. 10 Folien, PDF | Aufgabe 3 | Samstag |
-| 5 | Demo-Video, max. 2 Minuten, Link im Report | lauffähiger Bot | Samstag |
-| 6 | `404SleepNotFound_Report.pdf` im Repo-Root, max. 6 Seiten | Aufgabe 1 | Samstag |
+| 1 | Testlauf neu fahren und Zahlen in Report und dieser Datei nachziehen | Korrekturen in `src/core` zu Issue 25 auf `main` | offen |
+| 2 | Start mit einem Befehl auf frischem Stand ausprobieren (Regel 8) | – | offen |
+| 3 | V2 (Relevanz) für die 40 Antworten beurteilen | – | offen |
+| 4 | Pitch-Deck, max. 10 Folien, PDF | Aufgabe 1 | Samstag |
+| 5 | Demo-Video, max. 2 Minuten, Link im Report | Aufgabe 2 | Samstag |
+| 6 | `404SleepNotFound_Report.pdf` im Repo-Root, max. 6 Seiten | Aufgabe 1 und 3 | Samstag |
 | 7 | Repo öffentlich stellen | Sheylas Entscheid | vor der Abgabe |
 
 ## Entscheide, die offen sind
