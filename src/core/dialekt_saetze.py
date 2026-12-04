@@ -8,6 +8,7 @@ also jemand den Satz gelesen hat, der den Dialekt spricht.
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from pathlib import Path
@@ -22,6 +23,7 @@ def luecken(text: str) -> list[str]:
     return sorted(_LUECKE.findall(text))
 
 
+@functools.lru_cache(maxsize=None)
 def _muster(vorlage: str) -> re.Pattern:
     teile = _LUECKE.split(vorlage)  # abwechselnd Text und Name der Lücke
     regex = "".join(re.escape(t) if i % 2 == 0 else f"(?P<{t}>{_BETRAG})" for i, t in enumerate(teile))
@@ -29,7 +31,7 @@ def _muster(vorlage: str) -> re.Pattern:
 
 
 def zerlegen(text: str) -> list[tuple[str, dict[str, str]]] | None:
-    """Die Antwort als Folge von (Satzname, Beträge). None, sobald ein Teil nicht in der Datenbank steht."""
+    """Die Antwort als Folge von (Satzname, Beträge). None, sobald ein Teil nicht in der Datei steht."""
     muster = {name: _muster(satz["de"]) for name, satz in SAETZE.items()}
     text, pos, teile = text.strip(), 0, []
     while pos < len(text):
