@@ -88,10 +88,30 @@ GESPROCHEN = {
 }
 
 
+# Feste Dialektfassungen des Rechenwegs, von Muttersprachlern geschrieben (bs: Andrea).
+# Rechnungsantworten baut der Code; mit diesen Sätzen braucht die Mundart keinen Modellaufruf.
+GESPROCHEN_DIALEKT = {
+    "bs": {
+        "start": "Bi ere Rächnig vo {r} Frangge und ere Franchise vo {f} Frangge:",
+        "start_bereits": "Bi ere Rächnig vo {r} Frangge und ere Franchise vo {f} Frangge, wo scho {f0} Frangge dervo aagrächnet worde sin:",
+        "start_kind": "Bi ere Rächnig vo {r} Frangge für e Kind, ohni Franchise:",
+        "f": "Zerscht zahle Si {af} Frangge sälber, das isch dr Rescht vo Ihrer Franchise.",
+        "f_null": "Ihri Franchise isch scho uffbruucht, drum kunnt do nüt me drzue.",
+        "rest": "Vom Rescht, also {rest} Frangge, zahle Si 10 Prozänt Selbstbehalt, das sin {sb} Frangge.",
+        "rest_cap": "Vom Rescht, {rest} Frangge, wärs 10 Prozänt, aber dr Selbstbehalt isch uff {max} Frangge pro Joor begränzt. Si zahle drum numme {sb} Frangge.",
+        "kein_rest": "D ganzi Rächnig fallt under d Franchise, e Selbstbehalt kunnt no nit drzue.",
+        "total": "Zämme zahle Si {p} Frangge, d Versicherig ibernimmt {v} Frangge.",
+        "annahme": "Dbii gang i vom vereifachte Grundmodell us: D Rächnig isch aagno, ohni Spitalbytrag und ohni Sonderfäll.",
+        "kein_rat": "Das isch en allgemeini Information, kai verbindligi Beurteilig vo Ihrer Abrächnig.",
+    },
+}
+
+
 VOM_REST = {
     "de": ("Vom Rest, also", "Von der Rechnung,", "Vom Rest,"),
     "fr": ("Sur le reste, soit", "Sur la facture,", "Sur le reste,"),
     "it": ("Sul resto, cioè", "Sulla fattura,", "Sul resto,"),
+    "bs": ("Vom Rescht, also", "Vo dr Rächnig,", "Vom Rescht,"),
 }
 
 
@@ -242,8 +262,16 @@ def rechenweg(e: Ergebnis, sprache: str = "de", gesprochen: bool = False) -> lis
     return zeilen
 
 
+def rechenweg_dialekt(e: Ergebnis, dialekt: str) -> str | None:
+    """Ganze Rechnungsantwort im Dialekt aus festen Sätzen, oder None, wenn es für den Dialekt keine gibt."""
+    t = GESPROCHEN_DIALEKT.get(dialekt)
+    if not t:
+        return None
+    return " ".join(_gesprochen(e, dialekt) + [t["annahme"], t["kein_rat"]])
+
+
 def _gesprochen(e: Ergebnis, sprache: str) -> list[str]:
-    t = GESPROCHEN.get(sprache, GESPROCHEN["de"])
+    t = GESPROCHEN_DIALEKT.get(sprache) or GESPROCHEN.get(sprache, GESPROCHEN["de"])
     if e.kind and e.franchise == 0:
         start = t["start_kind"].format(r=chf(e.rechnung))
     elif e.franchise_bereits > 0 and e.franchise_bereits < e.franchise:
