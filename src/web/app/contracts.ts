@@ -9,6 +9,8 @@ export type Capabilities = {
   asr: boolean;
   tts: boolean;
   streaming: boolean;
+  /** Server nimmt getippte Fragen an (text.query). Fehlt bei älteren Servern. */
+  text?: boolean;
 };
 export type VoiceEvent =
   | { type: "conversation.ready"; capabilities: Capabilities }
@@ -41,11 +43,18 @@ export interface VoiceAdapter {
   startListening(mimeType: string, speak: boolean): void;
   sendAudioChunk(chunk: Blob): Promise<void>;
   stopListening(): void;
+  /** Getippte Frage: gleicher Weg wie Sprache, nur ohne Spracherkennung. */
+  sendText(text: string): void;
   interruptAssistant(): void;
   closeConversation(): void;
   onEvent(listener: (event: VoiceEvent) => void): () => void;
 }
 
+/**
+ * Unterstützte Interaktionssprachen, zentral und in verbindlicher Reihenfolge:
+ * Hochdeutsch, Schweizerdeutsch, Italienisch, Französisch.
+ * Dieselben Codes (`de`, `de-CH`, `it`, `fr`) gelten für den Flutter-Client.
+ */
 export const languages: { value: Language; label: string; note: string }[] = [
   {
     value: "de",
@@ -54,25 +63,27 @@ export const languages: { value: Language; label: string; note: string }[] = [
   },
   {
     value: "de-CH",
-    label: "Schweizerdeutsch · ungeprüft",
-    note: "Dialektqualität nicht validiert. Antwort vorerst auf Hochdeutsch.",
+    label: "Schweizerdeutsch",
+    note: "Dialekt wird nicht automatisch erkannt. Die Antwort erfolgt auf Hochdeutsch; die Dialektqualität ist ungeprüft.",
   },
   {
     value: "it",
-    label: "Italiano · vorbereitet",
-    note: "Lokale Spracherkennung anschliessbar; passende Antwortstimme noch nicht angebunden.",
+    label: "Italiano",
+    note: "Vorbereitet: Erkennung anschliessbar, passende Antwortstimme noch nicht angebunden.",
   },
   {
     value: "fr",
-    label: "Français · vorbereitet",
-    note: "Lokale Spracherkennung verfügbar; passende Antwortstimme noch nicht angebunden.",
-  },
-  {
-    value: "auto",
-    label: "Erkannte Sprache verwenden",
-    note: "Antwortsprache folgt der Erkennung. Audioausgabe ist derzeit nur auf Hochdeutsch angebunden; Dialekt bleibt ungeprüft.",
+    label: "Français",
+    note: "Vorbereitet: Erkennung verfügbar, passende Antwortstimme noch nicht angebunden.",
   },
 ];
+
+/** Erkennungsmodus, getrennt von den vier Interaktionssprachen oben. */
+export const AUTO_LANGUAGE: { value: Language; label: string; note: string } = {
+  value: "auto",
+  label: "Automatisch (Backend-Erkennung)",
+  note: "Die Antwortsprache folgt nur dann der Erkennung, wenn das Backend eine Sprache meldet. Schweizerdeutsch wird nicht automatisch erkannt.",
+};
 
 /** Allow only useful, non-executable links supplied by the backend. */
 export function safeLink(value?: string): string | undefined {

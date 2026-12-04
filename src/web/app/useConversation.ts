@@ -44,15 +44,19 @@ const emptyTurn = (id: number): Turn => ({
 export function useConversation(
   mode: "mock" | "server",
   language: Language,
-  speak: boolean,
+  speak = false,
 ) {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [connected, setConnected] = useState(false);
   const [capabilities, setCapabilities] = useState<Capabilities>();
+  // Für sendText: Capabilities sind direkt nach connect() bekannt, der
+  // State aber erst nach dem nächsten Render.
+  const capabilitiesRef = useRef<Capabilities | undefined>(undefined);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [level, setLevel] = useState(0);
+  const [playbackLevel, setPlaybackLevel] = useState(0);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const phaseRef = useRef<Phase>("idle");
@@ -84,8 +88,10 @@ export function useConversation(
     adapter.current = undefined;
     setConnected(false);
     setLevel(0);
+    setPlaybackLevel(0);
     setAudioBlocked(false);
     setCapabilities(undefined);
+    capabilitiesRef.current = undefined;
     setPhase("idle");
   }, [setPhase]);
 
@@ -115,6 +121,7 @@ export function useConversation(
         case "conversation.ready":
           setConnected(true);
           setCapabilities(event.capabilities);
+          capabilitiesRef.current = event.capabilities;
           break;
         case "transcript.partial":
         case "transcript.final":
@@ -186,6 +193,42 @@ export function useConversation(
       adapter.current?.stopListening();
   }, [setPhase]);
 
+  // Lautsprecher einmal pro Gespräch anlegen (Sprache und Text teilen ihn).
+  const ensureSpeaker = () => {
+    speaker.current ??= new Speaker((state) => {
+      if (state === "playing") {
+        playbackActive.current = true;
+        setAudioBlocked(false);
+        setPhase("speaking");
+      }
+      if (state === "idle") {
+        playbackActive.current = false;
+        if (turnFinished.current) setPhase("idle");
+      }
+      if (state === "blocked") {
+        setAudioBlocked(true);
+        setPhase("idle");
+      }
+      if (state === "error") {
+        playbackActive.current = false;
+        setAudioBlocked(false);
+        setNotice(
+          "Audio konnte nicht abgespielt werden. Die Textantwort ist verfügbar.",
+        );
+        setPhase("idle");
+      }
+    }, setPlaybackLevel);
+  };
+
+  const connect = async () => {
+    if (adapter.current) return;
+    setPhase("connecting");
+    adapter.current =
+      mode === "mock" ? new MockAdapter() : new WebSocketAdapter();
+    unsubscribe.current = adapter.current.onEvent(handleEvent);
+    await adapter.current.startConversation(language);
+  };
+
   const start = useCallback(async () => {
     if (["connecting", "permission", "listening"].includes(phaseRef.current))
       return;
@@ -201,37 +244,9 @@ export function useConversation(
         throw new Error(
           "Du bist offline. Stelle die Verbindung wieder her und starte erneut.",
         );
-      if (!adapter.current) {
-        setPhase("connecting");
-        adapter.current =
-          mode === "mock" ? new MockAdapter() : new WebSocketAdapter();
-        unsubscribe.current = adapter.current.onEvent(handleEvent);
-        await adapter.current.startConversation(language);
-      }
+      await connect();
       if (currentOperation !== operation.current) return;
-      speaker.current ??= new Speaker((state) => {
-        if (state === "playing") {
-          playbackActive.current = true;
-          setAudioBlocked(false);
-          setPhase("speaking");
-        }
-        if (state === "idle") {
-          playbackActive.current = false;
-          if (turnFinished.current) setPhase("idle");
-        }
-        if (state === "blocked") {
-          setAudioBlocked(true);
-          setPhase("idle");
-        }
-        if (state === "error") {
-          playbackActive.current = false;
-          setAudioBlocked(false);
-          setNotice(
-            "Audio konnte nicht abgespielt werden. Die Textantwort ist verfügbar.",
-          );
-          setPhase("idle");
-        }
-      });
+      ensureSpeaker();
       setPhase("permission");
       const mic = new Microphone();
       microphone.current = mic;
@@ -274,6 +289,48 @@ export function useConversation(
       if (currentOperation === operation.current) fail(microphoneError(error));
     }
   }, [fail, handleEvent, language, mode, setPhase, stopListening]);
+
+  const sendText = useCallback(
+    async (raw: string) => {
+      const text = raw.trim().slice(0, 1000);
+      if (!text || ["connecting", "permission", "listening"].includes(phaseRef.current))
+        return false;
+      const currentOperation = ++operation.current;
+      setError("");
+      setNotice("");
+      setAudioBlocked(false);
+      speaker.current?.stop();
+      playbackActive.current = false;
+      try {
+        if (!navigator.onLine && mode === "server")
+          throw new Error(
+            "Du bist offline. Stelle die Verbindung wieder her und versuche es erneut.",
+          );
+        await connect();
+        if (currentOperation !== operation.current) return false;
+        // Ältere Server ignorieren text.query: lieber sofort klar melden.
+        if (mode === "server" && capabilitiesRef.current?.text !== true)
+          throw new Error(
+            "Dieser Sprachserver kennt die Texteingabe noch nicht. Starte ihn neu oder nutze das Mikrofon.",
+          );
+        ensureSpeaker();
+        turnId.current++;
+        turnFinished.current = false;
+        setTurns((previous) =>
+          [...previous, { ...emptyTurn(turnId.current), transcript: text }].slice(-20),
+        );
+        setPhase("thinking");
+        adapter.current!.sendText(text);
+        return true;
+      } catch (error) {
+        if (currentOperation === operation.current)
+          fail(error instanceof Error ? error.message : "Senden fehlgeschlagen.");
+        return false;
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fail, handleEvent, language, mode, setPhase],
+  );
 
   const interrupt = useCallback(() => {
     speaker.current?.stop();
@@ -319,9 +376,11 @@ export function useConversation(
     error,
     notice,
     level,
+    playbackLevel,
     audioBlocked,
     online,
     start,
+    sendText,
     stopListening,
     interrupt,
     end,

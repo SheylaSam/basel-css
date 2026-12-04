@@ -64,6 +64,17 @@ Danach mehrere binäre Containersegmente, schliesslich:
 {"type":"assistant.interrupt","turn":2}
 ```
 
+Getippte Fragen (Texteingabe im Portal) kommen ohne Audio:
+
+```json
+{"type":"text.query","turn":3,"text":"Was zahle ich bei dieser Abrechnung selbst?"}
+```
+
+Der Server überspringt dann die Spracherkennung, sendet `transcript.final` mit
+dem Text und antwortet wie nach `audio.end`. Leerer Text oder mehr als 1000
+Zeichen ergibt `conversation.error`. Unterstützung meldet er mit
+`capabilities.text = true`.
+
 `turn` steigt streng monoton; Unterbrechung invalidiert den vorherigen Turn.
 `audio.start` beginnt ebenfalls einen neuen Turn. Doppelte/stale Steuerereignisse
 werden ignoriert. Ein Verbindungsende verwirft den Sitzungsverlauf.

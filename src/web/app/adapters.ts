@@ -112,6 +112,21 @@ export class MockAdapter extends Events implements VoiceAdapter {
       void this.respond(generation);
     }, 450);
   }
+  sendText(text: string) {
+    const generation = ++this.generation;
+    clearTimeout(this.timer);
+    this.emit({ type: "assistant.status", status: "thinking" });
+    this.timer = setTimeout(() => {
+      if (generation !== this.generation) return;
+      this.emit({ type: "transcript.final", text });
+      this.emit({
+        type: "assistant.text",
+        text: "Dies ist eine Demo der Oberfläche. Deine Nachricht wurde empfangen. Die fachlichen Antworten sind hier noch nicht verbunden.",
+        sources: [],
+      });
+      this.emit({ type: "turn.complete" });
+    }, 450);
+  }
   private async respond(generation: number) {
     if (generation !== this.generation) return;
     this.emit({
@@ -315,6 +330,20 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       .catch((error: Error) =>
         this.emit({ type: "conversation.error", message: error.message }),
       );
+  }
+  sendText(text: string) {
+    clearTimeout(this.turnTimer);
+    this.turn++;
+    this.pending = Promise.resolve();
+    this.send({ type: "text.query", turn: this.turn, text });
+    this.turnTimer = setTimeout(
+      () =>
+        this.emit({
+          type: "conversation.error",
+          message: "Die Verarbeitung dauert zu lange. Bitte erneut versuchen.",
+        }),
+      120_000,
+    );
   }
   interruptAssistant() {
     clearTimeout(this.turnTimer);
