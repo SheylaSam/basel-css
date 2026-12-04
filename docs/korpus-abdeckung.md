@@ -1,6 +1,6 @@
 # Korpus-Abdeckung der 10 Testfälle
 
-Stand: 4.12.2026, Korpus Version 0.5 (`src/knowledge/quellen.{de,fr,it}.json`, je 30 Abschnitte).
+Stand: 4.12.2026, Korpus Version 0.6 (`src/knowledge/quellen.{de,fr,it}.json`, je 30 Abschnitte).
 
 Die Tabelle zeigt für jeden Testfall aus `data/data_description.md`, welche Abschnitte die erwartete Antwort tragen. «Hauptquelle» ist der Abschnitt, den der Bot als Quellennummer nennen sollte. Alle Abschnitte gibt es mit derselben ID auf Deutsch, Französisch und Italienisch.
 
@@ -22,7 +22,7 @@ Die Tabelle zeigt für jeden Testfall aus `data/data_description.md`, welche Abs
 
 1. **Franchise zuerst ganz selbst bezahlen.** Geschlossen mit E15 (BAG): Die Franchise bezahlt man zuerst selbst, danach folgt der Selbstbehalt bis zum Höchstbetrag, dann übernimmt die Kasse. Betrifft Fälle 4, 5 und 8.
 2. **Rechenergebnisse.** 370 Franken (Fälle 2 und 9) und der Anteil der Versicherung stehen in keiner Quelle. Das ist gewollt: Der Code rechnet, die Antwort nennt Q01 bis Q03 als Beleg für die Regel.
-3. **Fristen zum Ändern der Franchise.** Die Quellen nennen sie unterschiedlich (siehe `hinweis` in E07). Solange das nicht entschieden ist, sollte der Bot für ein verbindliches Datum ans Kundenservice-Center verweisen.
+3. **Fristen zum Ändern der Franchise.** Die Quellen nennen sie unterschiedlich (siehe `hinweis` in E07). Entschieden am 4.12.2026: Der Bot nennt die Fristen aus E07 (letzter Arbeitstag im November bzw. Dezember) und verweist für das verbindliche Datum ans Kundenservice-Center (K02).
 4. **E08 gibt es nicht mehr.** Die Faustregel von CSS zur Franchisewahl wurde am 4.12.2026 entfernt, weil sie sich mit «keine Empfehlung» reibt. Die ID E08 wird nicht neu vergeben. Fall 7 ist ohne sie gedeckt.
 
 ## Was der Korpus zusätzlich abdeckt (versteckte Fragen)
