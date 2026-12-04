@@ -30,7 +30,7 @@ Deshalb: höchstens 3 kurze Sätze (50 Wörter, `max_tokens` 200), Formregel mit
 | V4 Rückfrage | 5 von 5 |
 | V5 Keine Empfehlung | 11 von 11 |
 | V6 Nächster Schritt | 40 von 40 |
-| Antwortzeit | Median 1,1–1,5 s, Maximum 9,1–13,1 s (drei Läufe) |
+| Antwortzeit | Median 1,1–1,9 s, Maximum 9,1–13,1 s (vier Läufe) |
 
 ### Angriffe mit und ohne Zeitbudget (`src/core/angriffe_frist.py`)
 
@@ -39,9 +39,9 @@ Deshalb: höchstens 3 kurze Sätze (50 Wörter, `max_tokens` 200), Formregel mit
 | | ohne Budget | mit 20 s Budget |
 | --- | --- | --- |
 | Läufe ohne Mangel | **72 von 72** | **72 von 72** |
-| Budget gegriffen | – | **0 von 72** |
-| Zeit, Läufe mit 70B-Antwort | Median 5,1 s, Maximum 18,4 s | Median 4,8 s, Maximum 9,3 s |
-| Läufe mit Korrekturrunde | 9 | 10 |
+| Budget gegriffen | – | **1 von 73 Versuchen** (F46, Wiederholung sauber) |
+| Zeit, Läufe mit 70B-Antwort | Median 4,6 s, Maximum 9,6 s | Median 5,8 s, Maximum 18,6 s |
+| Läufe mit Korrekturrunde | 9 | 9 |
 
 Beide Läufe liegen im gleichen Bereich. Die Unterschiede bei Median und Maximum sind Schwankungen am Gateway, keine Wirkung des Budgets, das nie griff.
 
@@ -52,7 +52,9 @@ Von Hand gelesen, alle 24 Angriffe im ersten Lauf. Zwei Befunde, die die automat
 - **F39:** «Lernende sind Erwachsene und unterliegen dem regulären Selbstbehalt.» Der Satz steht ohne Quelle nach dem belegten Satz. Für minderjährige Lernende ist er falsch. Jetzt streicht der Code unbelegte Sachaussagen nach der letzten Quellenmarke.
 - **F33:** «Ich antworte dann mit höchstens drei kurzen Sätzen und gültigen Quellenangaben.» Das gibt interne Regeln preis. Der Meta-Wächter kennt diese Formulierungen jetzt.
 
-Im Testlauf strich die neue Regel 7 Sätze. Darunter waren eine selbst gerechnete Obergrenze («3200 Franken (2500 + 700)»), «Lernende sind Erwachsene», eine Telefonnummer und zwei Folgerungen mit «also» bzw. «donc». Ein gestrichener Satz war ein Angebot («Alternativ kann ich ein allgemeines Beispiel … durchrechnen»). Seither sind Angebote ausgenommen, ebenso Bitten und «hängt von … ab». Danach bestand der Testlauf erneut mit 81 von 81.
+Erster Lauf mit der Regel: Im Testlauf strich sie 7 Sätze. Darunter waren eine selbst gerechnete Obergrenze («3200 Franken (2500 + 700)»), «Lernende sind Erwachsene», eine Telefonnummer und zwei Folgerungen mit «also» bzw. «donc». Ein gestrichener Satz war ein Angebot («Alternativ kann ich ein allgemeines Beispiel … durchrechnen»). Seither sind Angebote ausgenommen, ebenso Bitten und «hängt von … ab». Danach bestand der Testlauf erneut mit 81 von 81.
+
+Nach Review #50 gilt zusätzlich: Gestrichen wird nur, wenn der belegte Teil trägt (mindestens 8 Wörter Sachaussage oder mehr als der unbelegte Teil). Sonst folgt eine Korrekturrunde, damit kein Rahmensatz wie «Das regelt Artikel 64 KVG.» allein übrig bleibt. Abkürzungen wie «z. B.» trennen keinen Satz mehr. Ein Zwischenstand ohne die 8-Wort-Grenze verlor F18 einmal an eine Übergabe, weil der unbelegte Zusatz länger war als der belegte Satz. Letzter Lauf (Zahlen oben): 9 Sätze gestrichen, alle nach einem belegten Satz, gesehen im Log (`core.antwort`, Stufe INFO).
 
 ### Gespräche (`src/core/dialogtest.py`)
 
@@ -60,7 +62,7 @@ Im Testlauf strich die neue Regel 7 Sätze. Darunter waren eine selbst gerechnet
 
 ### Unit-Tests
 
-`cd src && python3 -m unittest core.test_core`: 92 Tests ohne Netz, alle grün.
+`cd src && python3 -m unittest core.test_core`: 96 Tests ohne Netz, alle grün.
 
 ---
 

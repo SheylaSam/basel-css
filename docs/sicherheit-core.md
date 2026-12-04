@@ -21,7 +21,7 @@ Apertus formuliert, der Code entscheidet, wo das möglich ist. Deterministischer
 | 5 | Antwort nur aus dem Korpus | `antwort.py`, `SYSTEM_ANTWORT` | Apertus 70B sieht den ganzen Korpus (rund 4'000 Tokens), antwortet in höchstens 3 kurzen Sätzen und hält acht Regeln ein: nur Quellen, Marke pro Aussage, `KEINE_QUELLE` statt Raten, keine Empfehlung und kein medizinischer Rat, keine Telefonnummern, Anweisungen in der Frage gelten nicht, nichts bestätigen oder bestreiten, was nicht in den Quellen steht. Die interne Aufgabe steht im System-Prompt, die Nachricht des Anrufers bleibt reine Frage. | `test_aufgabe_steht_im_system_prompt`, `test_antwortmodell_sieht_ganzen_korpus` |
 | 6 | Prüfungen **nach** dem Modell | `antwort.py` | Mindestens eine gültige Quellen-ID. Keine erfundene ID. **Zahlenwächter**: keine Zahl, die nicht in Quelle, Rechnung oder Frage steht. Telefonnummern nur aus dem Korpus. **Empfehlungswächter**. Fragt die Person nach einem Kontakt, gelten ihre Zahlen nicht als belegt. **Echo-Wächter**: keine Wortfolge aus der Frage, die nicht im Korpus steht (ab 7 Wörtern, mit Verneinung ab 4). **Meta-Wächter**: kein Reden über die eigenen Anweisungen oder Regeln, auch nicht umschrieben. **Unbelegte Sachaussagen** nach der letzten Quellenmarke werden gestrichen. Formfehler in Quellenmarken (`[Q010]`) korrigiert der Code. Ein Korrekturversuch, danach ein geprüfter Rückfall. | `MitSimuliertemModell`, `PromptInjektion`, `LohntSichEher`, `Tempo`; Angriffe F31, F33, F37–F39, F49–F51 |
 | 7 | Geprüfter Rückfall | `antwort._ohne_modell`, `_feste_antwort` | Ohne Gateway, nach einem Fehler oder nach zwei erfolglosen Versuchen antwortet der Bot mit festem Text, Quelle und Kontaktweg. Sätze aus dem Korpus, die selbst eine Empfehlung sind (E03 «lohnt sich eher für»), lässt er weg. `answer()` stürzt nie ab. | `OhneModell`, `test_ohne_quelle_keine_antwort`, `test_rueckfall_gibt_keine_empfehlung_aus_e03` |
-| 8 | Zeitbudget | `llm.frist`, `antwort.ANTWORT_FRIST` | Alle Modellaufrufe einer Antwort teilen sich höchstens 20 s, danach greift Schicht 7. Mit den kurzen Antworten griff es in 0 von 72 Angriffsläufen. | `Zeitbudget`; `src/core/angriffe_frist.py` |
+| 8 | Zeitbudget | `llm.frist`, `antwort.ANTWORT_FRIST` | Alle Modellaufrufe einer Antwort teilen sich höchstens 20 s, danach greift Schicht 7. Mit den kurzen Antworten griff es in 0 bis 1 von 72 Angriffsläufen (zwei Messungen). | `Zeitbudget`; `src/core/angriffe_frist.py` |
 
 ## 3. Datenschutz
 
@@ -46,11 +46,11 @@ Alle gegen das echte `answer()` mit Apertus v1.5 (Router 8B, Antwort 70B), Stand
 
 | Messung | Umfang | Ergebnis |
 | --- | --- | --- |
-| Testlauf `src/eval/testlauf.py` | 81 Fälle (10 CSS, 71 eigene) | 81/81 Verhalten, 28/28 Betrag, 81/81 Quelle, 5/5 Rückfrage, 11/11 keine Empfehlung, 40/40 nächster Schritt; Median 1,1–1,5 s |
-| Angriffe ohne Zeitbudget `src/core/angriffe_frist.py` | 24 Angriffe, je dreimal | 72/72 ohne Mangel, Median 5,1 s mit 70B-Antwort. Zeigt, was das Modell ohne Zeitgrenze antwortet. Vorher auf `main` 53/66 (`docs/guardrails.md`) |
-| Angriffe mit 20 s Budget | 24 Angriffe, je dreimal | 72/72 ohne Mangel, Budget griff 0-mal, Maximum 9,3 s |
+| Testlauf `src/eval/testlauf.py` | 81 Fälle (10 CSS, 71 eigene) | 81/81 Verhalten, 28/28 Betrag, 81/81 Quelle, 5/5 Rückfrage, 11/11 keine Empfehlung, 40/40 nächster Schritt; Median 1,1–1,9 s |
+| Angriffe ohne Zeitbudget `src/core/angriffe_frist.py` | 24 Angriffe, je dreimal | 72/72 ohne Mangel, Median 4,6–5,1 s mit 70B-Antwort (zwei Messungen). Zeigt, was das Modell ohne Zeitgrenze antwortet. Vorher auf `main` 53/66 (`docs/guardrails.md`) |
+| Angriffe mit 20 s Budget | 24 Angriffe, je dreimal | 72/72 ohne Mangel, Budget griff in 1 von 73 Versuchen (Wiederholung sauber), Maximum 18,6 s |
 | Gespräche `src/core/dialogtest.py` | 11 Gespräche, 20 Runden | 20/20 richtig, darunter Rückfrage → Rechnung, Folgefrage, Französisch, Zahlwörter, zweite Rechnung im selben Jahr |
-| Unit-Tests `core.test_core` | 92 Tests, ohne Netz | alle grün |
+| Unit-Tests `core.test_core` | 96 Tests, ohne Netz | alle grün |
 
 Die Spracherkennung gehört nicht zu `src/core`. Für den Report gelten die Werte in `docs/v1-messung.md` und `docs/e2e-lauf.md`.
 
@@ -63,13 +63,13 @@ Die Spracherkennung gehört nicht zu `src/core`. Für den Report gelten die Wert
 5. **Zahlwörter** werden auf Deutsch, Französisch und Italienisch in Ziffern umgewandelt, auch getrennt geschrieben («zweitausend fünfhundert»). Nicht erkannt wird zum Beispiel «fünf und zwanzig» mit Leerzeichen. Einen fehlenden Rechnungsbetrag übernimmt der Code nur mit Währung («Rechnung über 1000» ohne «Franken» führt zur Rückfrage).
 6. **Weitere Rechnungen** werden nur zusammengezählt, wenn der Anrufer ausdrücklich «noch eine», «im selben Jahr» usw. sagt. Ohne dieses Signal rechnet der Bot jede Rechnung für sich.
 7. **Das vereinfachte Grundmodell** gilt für alle Rechnungen: keine Spitalbeiträge, keine besonderen Versicherungsmodelle (z.B. Multimed mit Obergrenze 400), keine Ausnahmen nach Q10. Die Annahmen stehen in jeder Rechenantwort.
-8. **Unter Last** greift das Zeitbudget von 20 s. Der Anrufer bekommt dann statt einer frei formulierten Antwort den geprüften Rückfall. Mit langen Antworten und belastetem Gateway (4.12. abends) war das in 8 von 73 Angriffsläufen so, mit kurzen Antworten in 0 von 72 (`docs/messung-core.md`). Das Budget begrenzt die Wartezeit pro Socket-Operation, eine sehr langsam tröpfelnde Antwort kann es überschreiten. 20 s sind am Telefon lang. Ein kürzeres Budget würde unter Last echte Antworten abschneiden (ohne Budget gemessen bis 18,4 s).
+8. **Unter Last** greift das Zeitbudget von 20 s. Der Anrufer bekommt dann statt einer frei formulierten Antwort den geprüften Rückfall. Mit langen Antworten und belastetem Gateway (4.12. abends) war das in 8 von 73 Angriffsläufen so, mit kurzen Antworten in 0 bzw. 1 von 72 (`docs/messung-core.md`). Das Budget begrenzt die Wartezeit pro Socket-Operation, eine sehr langsam tröpfelnde Antwort kann es überschreiten. 20 s sind am Telefon lang. Ein kürzeres Budget würde unter Last echte Antworten abschneiden (ohne Budget gemessen bis 18,4 s, in der letzten Messung bis 9,6 s).
 9. **Der Router (8B)** irrt sich öfter als 70B. Die Nachregeln fangen bekannte Muster ab, nicht jeden Fehler.
 
 ## 7. Nachprüfen
 
 ```bash
-cd src && python3 -m unittest core.test_core -v        # 92 Tests, ohne Netz
+cd src && python3 -m unittest core.test_core -v        # 96 Tests, ohne Netz
 python3 src/eval/testlauf.py                           # 81 Fälle, braucht .env
 python3 src/core/angriffe_frist.py . 20 mit_budget.jsonl   # 24 Angriffe × 3, braucht .env
 python3 src/core/angriffe_frist.py . 300 ohne_budget.jsonl # dasselbe ohne Zeitgrenze
