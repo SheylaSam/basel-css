@@ -90,7 +90,7 @@ The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur
 | --- | --- |
 | Rules in code before the model | Privacy and refusal cases must not depend on model behaviour |
 | Arithmetic in code | Language models miscalculate; the amounts must be right |
-| Whole corpus in the prompt, no retrieval | 30 short passages fit; one less component that can fail. Embeddings only if the corpus grows |
+| Whole corpus in the prompt, no retrieval | 31 short passages fit; one less component that can fail. Embeddings only if the corpus grows |
 | Structured output, no tool calling | One predictable call; easier to test |
 | History in memory per session | Clarifying questions need context; nothing is persisted |
 | Push-to-talk, not open microphone | Clear turn boundaries, no voice-activity detection needed |
@@ -157,12 +157,13 @@ TODO add the libraries of `src/core` and `src/api` once they exist.
 | Federal law: KVG Art. 7 and 64; KVV Art. 93, 94, 95, 103, 104 (13 passages, verbatim) | Fedlex, consolidated versions, KVG as of 1 Jul 2026, KVV as of 22 Oct 2026 | Federal legislation, not protected by copyright | yes |
 | Official explanations (9 passages, own summaries) | Federal Office of Public Health (BAG), Priminfo | Public federal web content, summarised with link | yes |
 | Insurer explanations and contact routes (7 passages, own summaries) | css.ch public pages | Public web content of the challenge partner, summarised with link | yes |
+| Emergency number 144 (1 passage, own summary) | ch.ch, Swiss Federal Chancellery | Public federal web content, summarised with link | yes |
 | Sample bill «Lea» (1 passage) and 10 test cases | Challenge repository, `data/` | Synthetic, provided by CSS | yes |
 | Our own additional test questions | Written by the team | Synthetic | TODO |
 
-The corpus (`src/knowledge/quellen.{de,fr,it}.json`, version 0.6) has 30
+The corpus (`src/knowledge/quellen.{de,fr,it}.json`, version 0.7) has 31
 passages per language with identical IDs across languages. Each passage carries
-publisher, date, URL, licence class and whether the text is verbatim. All 30
+publisher, date, URL, licence class and whether the text is verbatim. All 31
 were read against the original. An automatic check on every pull request
 verifies the required fields and IDs. Coverage of the ten test cases is
 documented in [docs/korpus-abdeckung.md](docs/korpus-abdeckung.md).
@@ -202,9 +203,10 @@ Creative Commons Attribution 4.0 (CC-BY-4.0). All HackApertus projects are open-
 1. Bundesgesetz über die Krankenversicherung (KVG), SR 832.10, Fedlex.
 2. Verordnung über die Krankenversicherung (KVV), SR 832.102, Fedlex.
 3. Federal Office of Public Health (BAG), pages on cost sharing; Priminfo.
-4. CSS, public pages on Franchise, Selbstbehalt and contact routes.
-5. Model cards on Hugging Face: `swiss-ai/Apertus-v1.5-70B`, `swiss-ai/Apertus-v1.5-8B`, `gcoli/whisper-large-v3-swiss-german-mit`, `Systran/faster-whisper-small`, `d41k4n/piper-swissdial`, `rhasspy/piper-voices`.
-6. arc42 template for architecture documentation, arc42.org.
-7. Package metadata on PyPI and npm; licence files on GitHub: `SYSTRAN/faster-whisper`, `PyAV-Org/PyAV`, `OHF-Voice/piper1-gpl`; Apertus Acceptable Use Policy v1.5, `swiss-ai/apertus-legal`. Retrieved 4 Dec 2026.
+4. Swiss Federal Chancellery, ch.ch, page on emergency numbers.
+5. CSS, public pages on Franchise, Selbstbehalt and contact routes.
+6. Model cards on Hugging Face: `swiss-ai/Apertus-v1.5-70B`, `swiss-ai/Apertus-v1.5-8B`, `gcoli/whisper-large-v3-swiss-german-mit`, `Systran/faster-whisper-small`, `d41k4n/piper-swissdial`, `rhasspy/piper-voices`.
+7. arc42 template for architecture documentation, arc42.org.
+8. Package metadata on PyPI and npm; licence files on GitHub: `SYSTRAN/faster-whisper`, `PyAV-Org/PyAV`, `OHF-Voice/piper1-gpl`; Apertus Acceptable Use Policy v1.5, `swiss-ai/apertus-legal`. Retrieved 4 Dec 2026.
 
 The exact URL and retrieval date of every passage are in the corpus files.

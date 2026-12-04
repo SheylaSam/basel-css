@@ -1,6 +1,6 @@
 # Auslegeordnung – CSS Voicebot
 
-Team 404 Sleep Not Found · Hack Apertus Basel · Stand 4.12.2026, nach dem gemeinsamen Grill-me, abgeglichen mit [`docs/struktur.md`](struktur.md) und Korpus 0.6
+Team 404 Sleep Not Found · Hack Apertus Basel · Stand 4.12.2026, nach dem gemeinsamen Grill-me, abgeglichen mit [`docs/struktur.md`](struktur.md) und Korpus 0.7
 
 Quellen für dieses Dokument: `challenge_description.md`, `data/data_description.md`, das Intro-Deck des Hackathons, die CSS-Folien vom Pitch, das Erklärvideo (`data/explanation_video_transcript.md`), der Hinweis der Organisatoren auf Discord zu den Modellregeln.
 
@@ -62,7 +62,7 @@ Weitere Anforderungen aus Pitch und Video:
 - Er nimmt keine Versichertennummer und keine echten Rechnungsdaten entgegen.
 - Die Demo zeigt, was passiert, wenn die KI an ihre Grenze kommt.
 
-Themenumfang: Der Bot beantwortet nur, was im Quellenkorpus steht. Der Korpus hat 30 Abschnitte, je auf Deutsch, Französisch und Italienisch, und wächst, so weit die Zeit reicht. Was er abdeckt, steht in [`docs/korpus-abdeckung.md`](korpus-abdeckung.md).
+Themenumfang: Der Bot beantwortet nur, was im Quellenkorpus steht. Der Korpus hat 31 Abschnitte, je auf Deutsch, Französisch und Italienisch, und wächst, so weit die Zeit reicht. Was er abdeckt, steht in [`docs/korpus-abdeckung.md`](korpus-abdeckung.md).
 
 ## 6. Wie bewertet wird
 
