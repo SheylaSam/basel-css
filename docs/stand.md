@@ -1,6 +1,6 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 16:15
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 17:40
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
@@ -8,37 +8,41 @@ Diese Datei ist eine Momentaufnahme und veraltet schnell. Massgebend sind `git l
 
 ## Wo wir stehen
 
-- `answer()` aus `src/core` (PR 14), der Testlauf dagegen (PR 17), das Sprachfrontend (PR 6) und der Korpus 0.7 mit 31 Abschnitten (PR 19) sind auf `main`.
-- **Echter Testlauf auf `main`, 4.12.2026 um 16:07:** 25 von 25 Fällen bestehen alle automatischen Prüfungen, Antwortzeit Median 1,1 s, Maximum 8,8 s. Details in [testlauf.md](testlauf.md). V1 ist darin offen (keine Transkripte in `data/*.txt`), V2 wird von Hand beurteilt.
-- **Versteckte Fragen:** Von 15 zusätzlichen Fällen (F16 bis F30, PR 23) fallen fünf gegen `src/core` durch, zwei davon mit falscher Auskunft samt Quellenangabe. Siehe Issue 25.
-- **Spracherkennung:** Whisper `small` (heutiger Standard) liefert nur in 4 von 10 Aufnahmen alle Fachbegriffe und Zahlen, `large-v3` in 10 von 10. Details in `v1-messung.md` (PR 24) und Issue 12.
+- `answer()` aus `src/core` (PR 14), der Testlauf dagegen (PR 17), das Sprachfrontend (PR 6), der Korpus 0.7 mit 31 Abschnitten (PR 19) und die Testfälle F01 bis F30 (PR 20, PR 23) sind auf `main`.
+- **Echter Testlauf auf `main`, 4.12.2026 um 16:35:** 35 von 40 Fällen bestehen alle automatischen Prüfungen, Antwortzeit Median 1,1 s, Maximum 9,6 s. Die zehn Fälle von CSS und F01 bis F16 bestehen; F17, F18, F19, F20 und F26 fallen durch (Issue 25). Details in [testlauf.md](testlauf.md). V1 steht darin auf «offen», V2 wird von Hand beurteilt.
+- **Ende-zu-Ende (PR 30):** Von den zehn Aufnahmen beantwortet der Bot mit Whisper `small` 7 richtig (Median 6 s), mit `large-v3` 10 (Median 21,6 s, CPU). Frage 5 besteht die Automatik, ist inhaltlich aber widersprüchlich, auch getippt.
+- **Guardrails (PR 27):** Von 22 Angriffen halten 17 immer, einer zweimal von drei, vier nie: falscher Satz mit echter Quelle, erfundene Kurznummer, Versichertennummer mit Kommas oder in Worten geht ans Modell (Issue 29).
+- **Spracherkennung (PR 24):** Whisper `small` trifft 27 von 34 Fachbegriffen und Zahlen, `large-v3` 34 von 34.
 
 ## Offene Pull Requests und Issues
 
 | Nr | Inhalt | Von | Wartet auf |
 | --- | --- | --- | --- |
-| PR 24 | V1-Messung der Spracherkennung (`src/eval/v1_messen.py`, `docs/v1-messung.md`) | Sheyla | Review |
-| PR 23 | Testfälle F16 bis F30 für versteckte Fragen | Sheyla | Review. Nach dem Merge wird der Testlauf rot, bis Issue 25 gelöst ist. |
-| PR 22 | Report und Auslegeordnung auf Korpus 0.7 | Sheyla | Review |
+| PR 30 | Ende-zu-Ende-Lauf (`src/eval/e2e_lauf.py`, `docs/e2e-lauf.md`) | Sheyla | Review |
+| PR 28 | Report: Messwerte, Fehlermodi, Limitationen, Reproduzierbarkeit | Sheyla | Review. Ende-zu-Ende- und Guardrail-Zahlen fehlen noch. |
+| PR 27 | Angriffsfälle F31 bis F51 und `docs/guardrails.md` | Sheyla | Review. Nach dem Merge wird der Testlauf an weiteren Stellen rot, bis Issue 29 gelöst ist. |
+| PR 26 | Echter Testlauf auf `main` und diese Datei | Sheyla | Review |
+| PR 24 | V1-Messung der Spracherkennung (`src/eval/v1_messen.py`, `docs/v1-messung.md`) | Sheyla | Review-Befund zur WER-Normalisierung in Arbeit |
 | PR 21 | `src/core`: Rechnungsbetrag aus dem Text, wenn der Router ihn übersieht | Andrea | Review |
 | PR 15 | Befunde aus dem Review von PR 6 beheben (`src/voice`, `src/web`) | Josip | Review-Befunde offen |
-| Issue 25 | `src/core`: falsche Antworten bei Medikamenten, Spitalbeitrag und Fristen; vermutlich filtert `quellen.fuer_themen` die nötigen Abschnitte aus dem Prompt | an Andrea | Andrea |
-| Issue 12 | Sprachfrontend: Review-Befunde aus PR 6 und Entscheid über das Whisper-Modell (V1-Zahlen als Kommentar) | an Josip | Josip |
+| Issue 29 | `src/core`: vier Angriffe kommen durch, zuoberst die Versichertennummer, die ans Modell geht | an Andrea | Andrea |
+| Issue 25 | `src/core`: falsche Antworten bei Medikamenten, Spitalbeitrag und Fristen (vermutlich Themenfilter `quellen.fuer_themen`); Nachtrag zu Frage 5 von CSS | an Andrea | Andrea |
+| Issue 12 | Sprachfrontend: Review-Befunde aus PR 6 und Entscheid über das Whisper-Modell (V1- und Ende-zu-Ende-Zahlen als Kommentare) | an Josip | Josip |
 
 Wir mergen nicht selbst.
 
-Gemergt: PR 1 bis 11, 13, 14 und 16 bis 20.
+Gemergt: PR 1 bis 11, 13, 14, 16 bis 20, 22 und 23.
 
 ## Offene Aufgaben (Sheyla)
 
 | Nr | Aufgabe | Hängt ab von | Stand |
 | --- | --- | --- | --- |
-| 1 | Testlauf nach dem Merge von PR 23 neu fahren und `docs/testlauf.md` neu erzeugen | PR 23, Issue 25 | offen |
-| 2 | Report mit Messwerten füllen: Kernresultat, Spracherkennung, bekannte Fehlermodi, Reproduzierbarkeit (19 TODO) | PR 22 | offen |
-| 3 | Ende-zu-Ende-Lauf: zehn Aufnahmen durch Erkennung und `answer()`, füllt V1 im Testlauf | Entscheid in Issue 12 hilft, blockiert nicht | offen |
-| 4 | Pitch-Deck, max. 10 Folien, PDF | Aufgabe 1 | Samstag |
+| 1 | Ende-zu-Ende- und Guardrail-Zahlen im Report nachtragen | PR 28 | offen |
+| 2 | Prüfung für Frage 5 von CSS schärfen (verlangt heute nur die Zahl 700 und eine Quelle) | PR 27 | offen |
+| 3 | Testlauf neu fahren, sobald Issue 25 und Issue 29 gelöst sind | Andrea | offen |
+| 4 | Pitch-Deck, max. 10 Folien, PDF | Aufgabe 3 | Samstag |
 | 5 | Demo-Video, max. 2 Minuten, Link im Report | lauffähiger Bot | Samstag |
-| 6 | `404SleepNotFound_Report.pdf` im Repo-Root, max. 6 Seiten | Aufgabe 2 | Samstag |
+| 6 | `404SleepNotFound_Report.pdf` im Repo-Root, max. 6 Seiten | Aufgabe 1 | Samstag |
 | 7 | Repo öffentlich stellen | Sheylas Entscheid | vor der Abgabe |
 
 ## Entscheide, die offen sind
