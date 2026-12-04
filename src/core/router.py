@@ -11,7 +11,12 @@ import json
 import re
 from dataclasses import dataclass, field
 
-from . import llm, quellen
+from . import llm, quellen, regeln
+
+
+def tausender(text: str) -> str:
+    """«1.000» und «1 000» (Whisper) als 1000 lesen; «12.50» bleibt."""
+    return re.sub(r"(?<=\d)[.\u202f\u00a0 ](?=\d{3}(?!\d))", "", str(text))
 
 ABSICHTEN = (
     "erklaerung",      # Begriffe, Regeln, Ablauf
@@ -78,7 +83,7 @@ def _verlauf_text(verlauf: list[dict], max_nachrichten: int = 8) -> str:
     zeilen = []
     for n in verlauf[-max_nachrichten:]:
         wer = "Person" if n.get("rolle") == "nutzer" else "Bot"
-        zeilen.append(f"{wer}: {n.get('text', '')}")
+        zeilen.append(f"{wer}: {regeln.schwaerze(n.get('text', ''))}")
     return "\n".join(zeilen)
 
 
@@ -87,7 +92,7 @@ def _zahl(wert) -> float | None:
         return None
     if isinstance(wert, (int, float)):
         return float(wert) if wert >= 0 else None
-    m = re.search(r"\d[\d'’ ]*(?:[.,]\d+)?", str(wert))
+    m = re.search(r"\d[\d'’ ]*(?:[.,]\d+)?", tausender(wert))
     if not m:
         return None
     try:
@@ -149,7 +154,7 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
 def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     """Korrigiert offensichtliche Router-Fehler mit festen Regeln."""
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
-    gespraech = " ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"])
+    gespraech = tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]))
     genannt = {_norm(z) for z in re.findall(r"\d[\d'’ ]*(?:[.,]\d+)?", gespraech)}
     genannt |= {_norm(str(w)) for w in _zahlwoerter(gespraech)}
     for k, v in list(r.zahlen.items()):
@@ -171,8 +176,8 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     if r.typ == "rueckfrage" and r.franchise_ausgeschoepft and r.zahlen.get("rechnung") is None:
         r.typ, r.absicht = "antwort", "erklaerung"
     # Empfehlung ist nie eine Antwort.
-    if r.absicht == "franchise_wahl":
-        r.typ = "keine_empfehlung"
+    if r.absicht == "franchise_wahl" or (r.typ in ("antwort", "rueckfrage") and _RE["empfehlung"].search(text)):
+        r.typ, r.absicht = "keine_empfehlung", "franchise_wahl"
     if r.absicht == "medizinisch":
         r.typ = "medizin"
     return r
@@ -200,7 +205,7 @@ _ZAHLWOERTER = {
 
 def _zahlwoerter(text: str) -> list[int]:
     t = text.lower()
-    return [w for k, w in _ZAHLWOERTER.items() if k in t]
+    return [w for k, w in _ZAHLWOERTER.items() if re.search(rf"(?<![a-zäöüéè]){re.escape(k.strip())}(?![a-zäöüéè])", t)]
 
 
 _RE = {
@@ -237,6 +242,7 @@ def _sprache(text: str) -> str:
 
 def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
     s = sprache or _sprache(text)
+    text = tausender(text)
     zahlen_im_text = [float(_norm(z)) for z in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", text) if _norm(z).replace(".", "").isdigit()]
     zahlen = dict.fromkeys(ZAHL_FELDER)
     franchise_m = (re.search(r"franchi\w*\D{0,25}?(\d[\d'’]*)", text, re.I)

@@ -7,6 +7,7 @@ Inhalte von Gesprächen werden nicht geloggt.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -106,7 +107,7 @@ def chat(
             letzter_fehler = e
             detail = e.read().decode("utf-8", "replace")[:300]
             # Gateway kennt response_format nicht: einmal ohne versuchen.
-            if e.code == 400 and "response_format" in body:
+            if e.code == 400 and "response_format" in body and ("response_format" in detail or "json" in detail.lower()):
                 _json_modus_abgelehnt = True
                 body.pop("response_format")
                 continue
@@ -115,7 +116,8 @@ def chat(
                 time.sleep(min(warte, 10))
                 continue
             raise LLMFehler(f"HTTP {e.code}: {detail}") from e
-        except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, OSError, KeyError, IndexError,
+                TypeError, UnicodeDecodeError, json.JSONDecodeError) as e:
             letzter_fehler = e
             if versuch < versuche - 1:
                 time.sleep(1.0 * (versuch + 1))
