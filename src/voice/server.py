@@ -48,10 +48,14 @@ def load_callable(value):
     return function
 
 
+# Gespiegelt aus core.dialekt.DIALEKTE (Test test_dialect_codes_match_core haelt beide gleich).
+DIALECT_CODES = frozenset({"bs", "zh", "ag", "be", "lu", "sg", "gr", "vs"})
+
+
 def read_dialect(data):
     # Optional dialect code for the answer; None means standard German.
     dialect = data.get("dialect")
-    if dialect is not None and (not isinstance(dialect, str) or not re.fullmatch(r"[a-z]{2}", dialect)):
+    if dialect is not None and (not isinstance(dialect, str) or dialect not in DIALECT_CODES):
         raise ValueError()
     return dialect
 

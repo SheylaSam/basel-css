@@ -86,6 +86,17 @@ class DialectTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events[-1]["type"], "turn.complete")
         self.assertIsNone(self.calls[-1]["dialekt"])
 
+    async def test_unknown_dialect_code_rejected(self):
+        events = await self.turn(self.ws, 1, dialect="xx")
+        self.assertEqual(events[-1]["type"], "conversation.error")
+        self.assertEqual(self.calls, [])
+
+    def test_dialect_codes_match_core(self):
+        from core.dialekt import DIALEKTE
+        from voice.server import DIALECT_CODES
+
+        self.assertEqual(DIALECT_CODES, set(DIALEKTE))
+
     async def test_non_string_dialect_rejected(self):
         events = await self.turn(self.ws, 1, dialect=5)
         self.assertEqual(events[-1]["type"], "conversation.error")
