@@ -4,7 +4,7 @@
  *
  * - Läuft auf 8765 schon ein Server, wird er mitbenutzt statt doppelt gestartet.
  * - Mit src/core wird der echte Core verwendet (core:answer, liest .env selbst),
- *   sonst Demo-Antworten. VOICE_MODE=demo erzwingt den Demo-Modus.
+ *   sonst Demo-Antworten. `npm run dev -- --demo` erzwingt den Demo-Modus.
  * - Fehlt die Python-Umgebung, richtet `run.py --setup-only` sie einmalig ein.
  * - Ctrl+C beendet beide Prozesse.
  *
@@ -21,8 +21,15 @@ const ROOT = path.resolve(WEB, "../..");
 const VOICE = path.join(ROOT, "src", "voice");
 const PYTHON = path.join(VOICE, ".venv", "bin", "python");
 const TTS = path.join(VOICE, ".models", "de_DE-thorsten-medium.onnx");
-const PORT = Number(process.env.VOICE_PORT ?? 8765);
-const ASR = process.env.ASR_MODEL ?? "small";
+// Optionen per `npm run dev -- --asr medium --demo` (keine neuen Umgebungsvariablen, struktur.md Regel 2).
+const args = process.argv.slice(2);
+const option = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+const PORT = 8765; // fest, wie der Standard von voice.server und der Proxy in vite.config.ts
+const ASR = option("asr", "small");
+const DEMO = args.includes("--demo");
 
 const color = { voice: "\x1b[35m", web: "\x1b[36m", dev: "\x1b[33m", reset: "\x1b[0m" };
 const log = (name, text) => {
@@ -47,6 +54,11 @@ let stopping = false;
 
 function run(name, command, args, options = {}) {
   const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], ...options });
+  child.on("error", (error) => {
+    if (stopping) return;
+    log("dev", `${name} konnte nicht gestartet werden: ${error.message}`);
+    stop(1);
+  });
   child.stdout.on("data", (data) => log(name, data));
   child.stderr.on("data", (data) => log(name, data));
   child.on("exit", (code, signal) => {
@@ -86,7 +98,7 @@ if (await portInUse(PORT)) {
     }
   }
   const hasCore = existsSync(path.join(ROOT, "src", "core", "__init__.py"));
-  const useCore = hasCore && process.env.VOICE_MODE !== "demo";
+  const useCore = hasCore && !DEMO;
   if (!hasCore) log("dev", "Kein src/core auf diesem Branch – Sprachserver gibt Demo-Antworten.");
   else if (useCore && !existsSync(path.join(ROOT, ".env")))
     log("dev", "Achtung: .env fehlt im Repo-Root – der Core kann das Sprachmodell nicht erreichen.");

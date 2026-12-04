@@ -29,17 +29,16 @@ python3 src/voice/run.py --ui-only
 Für die Entwicklung startet ein Befehl Sprachserver und Oberfläche zusammen:
 
 ```sh
-npm run dev            # im Repo-Root oder in src/web
+cd src/web && npm run dev
 # http://127.0.0.1:5180  ·  Ctrl+C beendet beides
 ```
 
 - Mit `src/core` antwortet der echte Core (`core:answer`, liest `.env`), sonst
-  eine Demo. `VOICE_MODE=demo npm run dev` erzwingt die Demo.
+  eine Demo. `npm run dev -- --demo` erzwingt die Demo.
 - Läuft auf Port 8765 schon ein Sprachserver, wird er mitbenutzt. Für neuen
-  Servercode ihn vorher beenden.
+  Servercode ihn vorher beenden. Der Port ist fest 8765.
 - Fehlt die Python-Umgebung, richtet `run.py --setup-only` sie einmalig ein.
-- `ASR_MODEL=medium` wählt ein anderes Whisper-Modell, `VOICE_PORT` einen
-  anderen Port.
+- `npm run dev -- --asr medium` wählt ein anderes Whisper-Modell.
 - Nur die Oberfläche ohne Sprachserver: `npm run dev:web`.
 
 Vite leitet `/voice` einschliesslich WebSocket an den Sprachserver weiter.
