@@ -1,62 +1,197 @@
 # Technical report — `project name`, 404 Sleep Not Found
 
-A deeper write-up than the README: what you built, how it works, and what the
-numbers say.
+<!--
+Working draft, 4 Dec 2026. Lines marked TODO are still open; search for "TODO".
+Status words used in this draft: "built" = on main today, "planned" = decided, not built yet.
+Before export to 404SleepNotFound_Report.pdf: remove every TODO and every "planned",
+and check the length (max. 6 pages without references).
+-->
 
 - **Challenge partner:** CSS
 - **Challenge:** Voicebot for Swiss Health Insurance Customers
 - **Event:** On-site Basel
-- **Team:** 404 Sleep Not Found — `member`, `member`, `member`
-- **Demo:** `link to video`
+- **Team:** 404 Sleep Not Found — Josip (voice and UI), Andrea (core logic), Sheyla (knowledge, evaluation, report)
+- **Demo:** TODO link to video (max. 2 min)
 
 ## 1. Summary
 
-The problem, your approach, and the headline result in one paragraph.
+Customers ask a health insurer what they have to pay themselves, and they ask it
+in their own words and dialect. Our prototype takes a spoken question in Swiss
+German, French or Italian, transcribes it locally, and answers in text about
+four topics: Franchise (deductible), Selbstbehalt (co-payment), the annual cap,
+and the calendar year. Every answer names the numbered source passages it rests
+on. The bot shows one of five behaviours: it answers, asks a clarifying
+question, declines a personal recommendation, hands over to a human, or refers
+medical questions to the medical advice line. If no reliable source covers the
+question, it hands over and does not answer.
+
+Three design choices carry the result. Hard rules run in code before the model
+sees anything (for example, an insurance number is intercepted and never sent).
+Arithmetic is done in code, not by the model. The model may only cite passages
+from a small, curated corpus of federal law and official explanations.
+
+**Headline result:** TODO x of 10 known test cases pass all six criteria
+(V1–V6); median time from end of speech to answer TODO s.
 
 ## 2. Architecture
 
-Components, data flow, and where each one runs. Put diagrams in `docs/` and
-reference them here.
+### 2.1 Goals and constraints (arc42 §1–2)
+
+| Quality goal | How we address it |
+| --- | --- |
+| Nothing invented | Answers only from the corpus; no source means handover |
+| Verifiable | Each answer lists passage IDs; each passage has publisher, date and URL |
+| No personal recommendation, no medical advice | Dedicated behaviours with a helpful next step |
+| Sovereign deployment | Apertus plus open-weights models only at runtime; no proprietary AI API |
+| Data protection | No personal data to the model, no conversation storage |
+
+Constraints from the challenge: Apertus v1.5 as language model; at runtime only
+Apertus and open-weights models for supporting tasks; synthetic or public data
+only; configuration through `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`.
+
+### 2.2 Context and building blocks (arc42 §3, §5)
+
+```
+Browser (React)            Backend (Python, one process)                 Outside
+┌──────────────┐  audio   ┌───────────────────────────────────────┐
+│ push-to-talk │ ───────► │ api     HTTP server, session history  │
+│ answer text  │ ◄─────── │  ├ voice  transcribe (Whisper, local) │
+│ sources      │  JSON    │  ├ core   rules → router → answer     │ ──► Apertus v1.5
+└──────────────┘          │  │        calculation in code         │     (CSCS endpoint)
+                          │  └ knowledge  corpus de / fr / it     │
+                          └───────────────────────────────────────┘
+```
+
+| Block | Folder | Responsibility | Status |
+| --- | --- | --- | --- |
+| Contracts | `src/contracts.py` | Types for `transcribe`, `answer`, `lade_quellen`; the five behaviours | built |
+| Knowledge | `src/knowledge` | Corpus in three languages, loader, corpus check | built |
+| Core | `src/core` | Hard rules, router, calculation, Apertus call | planned |
+| Voice | `src/voice` | Speech-to-text, optional text-to-speech | planned |
+| API | `src/api` | HTTP server, serves the UI, keeps history in memory | planned |
+| Web | `src/web` | React UI with push-to-talk and source display | planned |
+| Evaluation | `src/eval` | Test cases and test run against `answer` | TODO status |
+
+The binding folder layout and interfaces are in [docs/struktur.md](docs/struktur.md).
+
+### 2.3 Runtime view (arc42 §6)
+
+1. The user holds the talk key; the browser records audio and sends it to the backend.
+2. `transcribe(audio) -> {text, sprache}` returns Standard German (also for dialect), French or Italian.
+3. **Hard rules** run on the text. Personal identifiers such as an insurance number lead directly to a handover; the text does not reach the model.
+4. **Router:** one Apertus call with structured output chooses one of the five behaviours and the passages that apply. All corpus passages are passed in, numbered. No tool calling.
+5. **Calculation:** if amounts are involved, code computes the customer's share. Check value: Franchise 300, bill 1,000 → customer pays 370.
+6. **Answer:** Apertus writes the answer in the language of the question from the chosen passages only. An `antwort` without at least one valid passage ID is rejected and becomes a handover.
+7. The UI shows the text, the behaviour and the sources. Optional: the answer is read aloud, and rewritten in a Swiss German dialect with a check that all numbers survived.
+
+### 2.4 Decisions (arc42 §9)
+
+| Decision | Reason |
+| --- | --- |
+| Rules in code before the model | Privacy and refusal cases must not depend on model behaviour |
+| Arithmetic in code | Language models miscalculate; the amounts must be right |
+| Whole corpus in the prompt, no retrieval | 30 short passages fit; one less component that can fail. Embeddings only if the corpus grows |
+| Structured output, no tool calling | One predictable call; easier to test |
+| History in memory per session | Clarifying questions need context; nothing is persisted |
+| Push-to-talk, not open microphone | Clear turn boundaries, no voice-activity detection needed |
 
 ### Target architecture (mandatory)
 
-State which of the three architectures your project is deployable in, and how
-it meets that constraint:
+**c) Sovereign Swiss cloud**, with a direct path to **a) on-premise**. TODO confirm in team.
 
-- **a) On-premise** — on the organisation's own infrastructure, under its own administration.
-- **b) Air-gapped** — with no external network connection at runtime.
-- **c) Sovereign Swiss cloud** — on a cloud platform operated in Switzerland, under Swiss jurisdiction, with Swiss data residency.
+- The language model runs on the CSCS inference endpoint in Switzerland
+  (`https://api.inference.cscs.ch/v1`, OpenAI-compatible).
+- Speech-to-text, the corpus, the rules and the web server run locally in one
+  process on the operator's machine.
+- All models are open-weights and can be self-hosted. Pointing `LLM_BASE_URL`
+  at a local Apertus server makes the same code run on-premise; no code change.
 
-List any external dependencies, and separate build time from runtime.
+| Dependency | Build time | Runtime |
+| --- | --- | --- |
+| Apertus v1.5 endpoint (CSCS) | – | yes; receives the question text and corpus passages, no audio, no personal identifiers |
+| Hugging Face (model download) | yes, once | no |
+| Package registries (PyPI, npm) | yes | no |
+| Fedlex, BAG, CSS web pages | yes, to build the corpus | no; the bot shows the URLs but does not fetch them |
+| Coding assistants (closed models) | yes, development only | no |
 
 ## 3. Use of Apertus
 
-- **Model:** `e.g. swiss-ai/Apertus-v1.5-8B`
-- **How it is used:** inference | fine-tuning | evaluation | red-teaming | agents / tool use
-- **Where it runs:** `local weights, hosted endpoint, ...`
+- **Model:** `swiss-ai/Apertus-v1.5-70B` (default). `swiss-ai/Apertus-v1.5-8B` only where latency matters. TODO final choice per call.
+- **How it is used:** inference. Two roles: router (structured output) and answer writer. Optional third role: rewriting the finished answer into a Swiss German dialect.
+- **Where it runs:** hosted endpoint at CSCS, set through `LLM_BASE_URL`; model name through `LLM_NAME`.
 
-Prompts, adapters, quantisation, serving stack — whatever a reader needs to
-rebuild your setup.
+No fine-tuning, no adapters, no quantisation on our side. Prompts live in
+`src/core` (TODO path). A connection test on 4 Dec 2026 returned a short
+completion from the 70B model in about 1.2 s (single call, not a benchmark).
+
+### Models and components (rule 6)
+
+| Model / component | Version | Role | Used at | Licence | Limitations |
+| --- | --- | --- | --- | --- | --- |
+| Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Router, answer, dialect rewrite | runtime | TODO verify on model card | Without sources it mixed up Franchise and Selbstbehalt in our test; hence source binding |
+| Apertus v1.5 8B | `swiss-ai/Apertus-v1.5-8B` | Fallback for latency | runtime (optional) | TODO verify on model card | Not evaluated yet |
+| Whisper Swiss German | `gcoli/whisper-large-v3-swiss-german-mit` | Speech-to-text, dialect → Standard German | runtime | MIT | Quality per dialect not measured yet |
+| Whisper large-v3 | `openai/whisper-large-v3` | Speech-to-text fallback, French and Italian | runtime | Apache-2.0 | Weaker on dialect |
+| faster-whisper / whisper.cpp | TODO version | Inference engine for Whisper | runtime | MIT | – |
+| Piper voice `de_DE-thorsten` | TODO version | Text-to-speech, Standard German (stretch goal) | runtime (optional) | Voice CC0; TODO engine licence | German accent, not Swiss |
+| `d41k4n/piper-swissdial` | TODO version | Text-to-speech, dialect (experimental) | runtime (optional) | CC-BY-NC-4.0 | Non-commercial licence; expects dialect text; quality unverified |
+| Claude (Anthropic) | – | Coding assistant, pull-request review | development only | proprietary | Not part of the running system |
+
+TODO add the Python and JavaScript libraries with licences once `src/api`, `src/core` and `src/web` exist.
 
 ## 4. Data
 
-What you used, where it came from, and its licence. Flag anything personal or
-non-redistributable, and keep it out of the repository (see `.gitignore`).
-If data comes from human subjects or contains personal information, describe
-how consent was obtained.
+| Data | Source | Licence / status | In the repo |
+| --- | --- | --- | --- |
+| Federal law: KVG Art. 7 and 64; KVV Art. 93, 94, 95, 103, 104 (13 passages, verbatim) | Fedlex, consolidated versions, KVG as of 1 Jul 2026, KVV as of 22 Oct 2026 | Federal legislation, not protected by copyright | yes |
+| Official explanations (9 passages, own summaries) | Federal Office of Public Health (BAG), Priminfo | Public federal web content, summarised with link | yes |
+| Insurer explanations and contact routes (7 passages, own summaries) | css.ch public pages | Public web content of the challenge partner, summarised with link | yes |
+| Sample bill «Lea» (1 passage) and 10 test cases | Challenge repository, `data/` | Synthetic, provided by CSS | yes |
+| Our own additional test questions | Written by the team | Synthetic | TODO |
+
+The corpus (`src/knowledge/quellen.{de,fr,it}.json`, version 0.6) has 30
+passages per language with identical IDs across languages. Each passage carries
+publisher, date, URL, licence class and whether the text is verbatim. All 30
+were read against the original. An automatic check on every pull request
+verifies the required fields and IDs. Coverage of the ten test cases is
+documented in [docs/korpus-abdeckung.md](docs/korpus-abdeckung.md).
+
+No personal data, no real customer data and no confidential CSS data are used.
+No human-subject data was collected. Test audio is TODO (recorded by team
+members with consent / provided in `data/`).
 
 ## 5. Limitations
 
-Where it breaks, what you did not test, and known failure modes.
+- **Scope:** four topics of basic insurance. Supplementary insurance, premiums in francs and individual contracts are out of scope and lead to a handover.
+- **Legal status:** the corpus reflects the law as of 4 Dec 2026. It is not updated automatically. The bot gives general information and makes no binding statement about a person's own bill.
+- **Conflicting sources:** deadlines for changing the Franchise differ between sources. The bot names the dates from one documented passage and refers to customer service for the binding date.
+- **Speech recognition:** TODO measured quality per dialect; expected to be weakest for dialects far from the training data and for insurance terms.
+- **Dialect output:** experimental. The dialect rewrite can change wording; numbers are checked, meaning is not. The dialect voice is under a non-commercial licence and would have to be replaced for production use.
+- **No personal data:** the bot cannot look up a customer's Franchise status; it explains where to find it.
+- **Not tested:** TODO (load, long conversations, interruptions, background noise).
+- **Known failure modes:** TODO from the test run.
 
 ## 6. Reproducibility
 
-What a judge needs to get your numbers back: hardware, runtime, seeds, and the
-exact commit.
-
+- **Commit:** TODO exact commit hash of the submission.
+- **Hardware:** TODO (developed on Apple-silicon laptops; language model remote, so no GPU is required locally).
+- **Runtime:** Python ≥ 3.11, Node TODO version; Mac and Linux.
+- **Configuration:** `cp .env.example .env`, then set `LLM_API_KEY`. `LLM_NAME` and `LLM_BASE_URL` are prefilled.
+- **Start:** TODO one command.
+- **Getting the numbers back:** TODO command for the test run in `src/eval`; it runs the 10 known test cases and reports V1–V6 per case. Model temperature TODO; seeds TODO.
+- **Checks:** `python .github/scripts/pruefen.py` runs the repository checks that also run on every pull request.
 
 ## License
 
 Creative Commons Attribution 4.0 (CC-BY-4.0). All HackApertus projects are open-sourced.
 
 ## References
+
+1. Bundesgesetz über die Krankenversicherung (KVG), SR 832.10, Fedlex.
+2. Verordnung über die Krankenversicherung (KVV), SR 832.102, Fedlex.
+3. Federal Office of Public Health (BAG), pages on cost sharing; Priminfo.
+4. CSS, public pages on Franchise, Selbstbehalt and contact routes.
+5. Model cards on Hugging Face: `swiss-ai/Apertus-v1.5-70B`, `swiss-ai/Apertus-v1.5-8B`, `gcoli/whisper-large-v3-swiss-german-mit`, `openai/whisper-large-v3`, `d41k4n/piper-swissdial`.
+6. arc42 template for architecture documentation, arc42.org.
+
+The exact URL and retrieval date of every passage are in the corpus files.
