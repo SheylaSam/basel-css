@@ -112,7 +112,7 @@ Audio → Spracherkennung → harte Regeln → Router → Quellen → Apertus fo
 
 - Die Spracherkennung läuft über eine Laufzeit, die auf Mac und Linux geht (`faster-whisper` oder `whisper.cpp`). Die Apple-Variante ist nur eine schnellere Option.
 - Alle Spracherkennungs-Modelle geben Hochdeutsch aus, keines schreibt Dialekt.
-- Beide Whisper-Modelle werden auf den 10 Dateien gemessen. Nimmt der Endpunkt Audio an, kommt Apertus als dritte Spalte dazu.
+- Beide Whisper-Modelle werden auf den 10 Dateien gemessen. Der Endpunkt nimmt Audio an. Apertus ist mitgemessen und als Spracherkennung für Schweizerdeutsch nicht brauchbar: Das 70B trifft bei wörtlicher Abschrift 11 von 34 Schlüsselinhalten, `large-v3` 34 von 34 ([`docs/apertus-audio.md`](apertus-audio.md)). Die Spracherkennung bleibt bei Whisper.
 - Die Dialekt-Stimmen sind nicht kommerziell nutzbar. Das steht im Report unter Limitationen, mit dem Weg zur eigenen Stimme als Ausblick für CSS.
 
 ### Verhalten
@@ -132,7 +132,7 @@ Schnittstellen: siehe [`docs/struktur.md`](struktur.md), Abschnitt 2. Verbindlic
 
 - Der Bot antwortet in der Sprache der Frage: Hochdeutsch, Französisch, Italienisch.
 - Dialekt ist ein zweiter Schritt: Apertus schreibt die geprüfte hochdeutsche Antwort um. Der Code kontrolliert, dass alle Zahlen erhalten sind. Schlägt die Kontrolle fehl, zeigt der Bot Hochdeutsch. Die hochdeutsche Fassung bleibt einblendbar.
-- Der Dialekt wird im UI gewählt, nicht aus der Stimme erkannt.
+- Der Dialekt wird im UI gewählt, nicht aus der Stimme erkannt. Apertus erkennt den Dialekt auch nicht: In der Audio-Messung nannte es ihn in keinem Lauf (0 von 8, [`docs/apertus-audio.md`](apertus-audio.md)).
 - Angeboten werden alle acht Dialekte der Stimmen: Aargau, Bern, Basel, Graubünden, Luzern, St. Gallen, Wallis, Zürich. Basel, Zürich und Aargau prüfen wir als Muttersprachler. Die anderen fünf sind als experimentell gekennzeichnet.
 - Baseldeutsch in der modernen Form («Rugge», «het»), nicht das traditionelle Baseldytsch.
 - Regeln für den Prompt: nur Perfekt, kein Genitiv, Relativsatz mit «wo», Verkleinerung auf -li, -ig statt -ung, End-n fällt weg, Huus/Ziit/guet, ss statt ß, Zahlen ausschreiben, Fachbegriffe (Franchise, Selbstbehalt, Prämie) unverändert.
@@ -186,9 +186,9 @@ Die Seite taugt auch als Quelle im Korpus: Die telefonische Erstberatung ist fü
 
 ## 13. Offene Punkte
 
-- **Audio am CSCS-Endpunkt:** Offen ist, ob er Audio annimmt.
+- **Audio am CSCS-Endpunkt:** geklärt. Er nimmt Audio an, Apertus taugt aber nicht als Spracherkennung für Schweizerdeutsch ([`docs/apertus-audio.md`](apertus-audio.md)).
 - **Zwei Versionen der Beispielabrechnung** liegen in `data/`. Gelesen ist v2 (CHF 1'200, Franchise 2'500, alles zulasten von Lea). Klären, welche gilt.
 - **Model-Requirements** auf Notion und die Abgabeseite auf Sprintd sind noch nicht vollständig gelesen.
-- **Qualität der Dialekt-Stimmen und von Apertus im Dialekt** ist ungeprüft. Beides hat keine veröffentlichte Messung. Die Probeläufe entscheiden.
+- **Qualität der Dialekt-Stimmen und von Apertus im Dialekt:** Die Dialekt-Stimmen sind ungeprüft. Die Dialektfassung von Apertus ist nur automatisch gemessen (`docs/dialekt-messung.md`, offener PR 60) und von keinem Muttersprachler beurteilt.
 - **Alle Zahlen zu den Modellen** in Abschnitt 8 stammen aus Model Cards, nicht aus eigenen Messungen.
 - Das Repo muss vor der Abgabe öffentlich sein.
