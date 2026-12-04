@@ -41,7 +41,11 @@ const emptyTurn = (id: number): Turn => ({
   contacts: [],
 });
 
-export function useConversation(mode: "mock" | "server", language: Language) {
+export function useConversation(
+  mode: "mock" | "server",
+  language: Language,
+  speak = false,
+) {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [connected, setConnected] = useState(false);
   const [capabilities, setCapabilities] = useState<Capabilities>();
@@ -64,6 +68,9 @@ export function useConversation(mode: "mock" | "server", language: Language) {
   const turnId = useRef(0);
   const turnFinished = useRef(false);
   const playbackActive = useRef(false);
+  // Read per turn, so toggling does not restart the conversation.
+  const speakRef = useRef(speak);
+  speakRef.current = speak;
   const setPhase = useCallback((value: Phase) => {
     phaseRef.current = value;
     setPhaseState(value);
@@ -255,7 +262,7 @@ export function useConversation(mode: "mock" | "server", language: Language) {
               emptyTurn(turnId.current),
             ].slice(-20),
           );
-          adapter.current!.startListening(mimeType);
+          adapter.current!.startListening(mimeType, speakRef.current);
           setPhase("listening");
         },
         (chunk) => {

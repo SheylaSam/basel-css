@@ -91,14 +91,16 @@ export class MockAdapter extends Events implements VoiceAdapter {
   private bytes = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private abort?: AbortController;
+  private speak = false;
   async startConversation(_language: Language) {
     this.emit({
       type: "conversation.ready",
       capabilities: { mock: true, asr: false, tts: true, streaming: false },
     });
   }
-  startListening(_mimeType: string) {
+  startListening(_mimeType: string, speak: boolean) {
     this.bytes = 0;
+    this.speak = speak;
   }
   async sendAudioChunk(chunk: Blob) {
     this.bytes += chunk.size;
@@ -136,6 +138,10 @@ export class MockAdapter extends Events implements VoiceAdapter {
       text: "Dies ist eine Demo der Sprachoberfläche. Deine Aufnahme wurde empfangen. Die Spracherkennung und die fachlichen Antworten sind hier noch nicht verbunden. Du kannst diese Antwort jederzeit mit dem Mikrofonknopf unterbrechen.",
       sources: [],
     });
+    if (!this.speak) {
+      this.emit({ type: "turn.complete" });
+      return;
+    }
     this.abort = new AbortController();
     try {
       const response = await fetch("/demo-response.wav", {
@@ -281,10 +287,10 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       throw new Error("Die Verbindung zum Sprachserver ist nicht bereit.");
     this.socket.send(JSON.stringify(value));
   }
-  startListening(mimeType: string) {
+  startListening(mimeType: string, speak: boolean) {
     this.turn++;
     this.pending = Promise.resolve();
-    this.send({ type: "audio.start", turn: this.turn, mimeType });
+    this.send({ type: "audio.start", turn: this.turn, mimeType, speak });
   }
   async sendAudioChunk(chunk: Blob) {
     const turn = this.turn;
