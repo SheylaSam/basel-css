@@ -26,7 +26,8 @@ medical questions to the medical advice line. If no reliable source covers the
 question, it hands over and does not answer.
 
 Three design choices carry the result. Hard rules run in code before the model
-sees anything (for example, most insurance numbers are intercepted; gaps in section 5).
+sees anything (for example, insurance numbers are intercepted unless they stand directly before
+a full stop or comma; section 5).
 Arithmetic is done in code, not by the model. The model may only cite passages
 from a small, curated corpus of federal law and official explanations.
 

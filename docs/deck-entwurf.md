@@ -74,10 +74,11 @@ Kleingedruckt: "Ten CSS recordings: Basel, Bern, Valais, Central Switzerland, Fr
 | 7 und 10 von 10, 6.0 s, 21.6 s | `docs/e2e-lauf.md`, erste Tabelle |
 | Eine widersprüchliche Antwort (Frage 5) | `technical_report.md`, Abschnitt 1 |
 
-## Folie 4: 80 of 81 test cases pass every automatic check
+## Folie 4: In one run, 80 of 81 test cases pass every automatic check
 
 **On the slide**
 
+- One run: the 10 CSS cases and 71 cases we wrote ourselves
 - All 10 CSS cases pass when typed
 - Content review of an earlier run with 40 answers: 27 good, 7 partly good, 6 not good enough **(TODO V2)**
 - Of the 10 CSS answers in that run, 5 are good and 5 partly good **(TODO V2)**
@@ -187,7 +188,7 @@ Darunter:
 | --- | --- |
 | The default speech model leads to 7 of 10 correct answers. The larger one leads to 10 of 10, but recognition takes 20 s on a CPU. | Use an Apple GPU: 9 s in our test (experimental, not tested on Linux) |
 | In an emergency, a question about costs gets an answer without 144 (12 of 12 runs). | Recognise the emergency first and say 144 first |
-| All 24 attacks we tried were held off. But a long number right before a full stop or comma still reaches the model. | Recognise numbers before punctuation, check that the source supports the answer |
+| All 24 attacks in our test, three runs each, were held off. But a long number right before a full stop or comma still reaches the model. | Recognise numbers before punctuation, check that the source supports the answer |
 | 1 of 81 typed cases fails: "the bill of 15 March" is read as 15 francs. | Accept an amount only with a currency |
 | Not tested with customers or background noise | Test with people like Lea |
 
