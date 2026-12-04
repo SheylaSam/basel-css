@@ -39,13 +39,15 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 | Andrea (Core) | Notfall mit Kostenfrage: 144 (siehe oben). Nummer vor Punkt oder Komma (#29). Frage 5 von CSS (#25). Danach #25 und #29 schliessen. Dialektpfad messen (und #59 beheben): Testlauf-Fragen mit `dialekt` (Anteil «bleibt Hochdeutsch», Zusatzzeit, Bedeutungswechsel wie «Bei einer Rechnung» → «Wier hei e Rechnung»). Testlauf wiederholen, Core einfrieren. |
 | Josip (Web/Voice) | Dialektwahl (#56) mit dem Portal testen. Issue 39 (Erststart). Standardmodell der Spracherkennung festlegen. Ende-zu-Ende-Probe Portal + Sprachserver mit 3–4 Demo-Fragen, davon eine mit gewählter Mundart. Status «souverän» sichtbar machen (was lokal läuft, was über CSCS). Bot-Assets: Herkunft und Lizenz. «v1.105.1» in `Login.tsx`. |
 | Sheyla (Docs/Eval) | Mundart-Fassungen von Muttersprachlern prüfen lassen (pro Dialekt 3 Antworten, «klingt echt / klingt falsch», getrennt von V2). Report: Architektur, Messung Apertus-Audio, Grenzen aus [sicherheit-core.md](sicherheit-core.md) plus «Beträge 1900 bis 2100 ohne Währung führen zu einer Rückfrage», Empfehlung an CSS zur souveränen Sprachausgabe. `README.md` mit Startbefehl, Deck, Video, Repo öffentlich. |
-| Alle drei | Entscheide 1 und 2 unten heute Abend. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
+| Alle drei | Go/No-go zu Entscheid 2 am Sa 08:00. Dazu: Nachbau des myCSS-Portals erlaubt oder neutralisieren. |
 
 **Samstag:** 08:00–11:00 nur Fehlerbehebung und Generalprobe auf `main`. 11:00–14:30 Report, Deck, Video, kein Code.
 
 ### Apertus-Audio
 
 Gemessen am 4.12. ab 21:21, 82 Aufrufe, Skript und Rohdaten im Repo. Zahlen und Grenzen stehen nur in [apertus-audio.md](apertus-audio.md). Kurz: Whisper bleibt. Apertus 70B trifft bei wörtlicher Abschrift 11 von 34 Schlüsselinhalten (Whisper large-v3: 34 von 34), erkennt den Dialekt in keinem Lauf (0 von 8) und erfindet bei Mundart plausible, aber falsche Fragen, auch mit Kontext im Prompt. Die Schutzregeln greifen dann nicht, weil die falsche Frage echt aussieht.
+
+**Hinweise aus dem Discord (4.12.):** Für kürzere Wartezeiten gibt es bei Sabine einen direkten Inference-Key für CSCS (Josip fragt an). Schweizerdeutsch-Hilfe vor Ort: Flavia und Michele, Stock 0 (für die Prüfung der Mundart-Fassungen, Sheyla). CSS wünscht: Wer Walliserdeutsch spricht, bekommt Walliserdeutsch, nicht Berndeutsch oder Hochdeutsch. Gesprochene Antwort im selben Dialekt wäre «Max Pro»; ElevenLabs als Stimme ist nicht souverän und braucht im Pitch eine Empfehlung, wie CSS das souverän lösen kann.
 
 Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste.md` (lokal beim Reviewer, nicht im Repo).
 ## Offene Aufgaben (Sheyla)
@@ -71,9 +73,9 @@ Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste
 | Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | alle drei |
 | Projektname für den Titel des Reports | alle drei |
 | Zeitpunkt, an dem das Repo öffentlich wird | Sheyla |
-| **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Probe oben: Apertus erkennt den Dialekt nicht) | alle drei, Empfehlung: ja |
-| **2.** Apertus-Audio nur als Messung und höchstens als zuschaltbarer Modus für Französisch und Hochdeutsch, Whisper bleibt der Weg für Mundart | alle drei, Empfehlung: ja |
-| **3.** ~~Sind Whisper und Piper erlaubt?~~ Geklärt (Andrea, 4.12.): «keine anderen Open-Source-Modelle» meint kein anderes **Sprachmodell** als Apertus (also z.B. nicht Gemma, Qwen oder GLM, obwohl der CSCS-Endpunkt sie anbietet). Whisper für die Spracherkennung und Piper für die Sprachausgabe sind erlaubt, wie in `challenge_description.md` («open-weights tools for speech recognition, speech synthesis»). | entschieden |
+| **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Apertus erkennt den Dialekt in 0 von 8 Läufen, [apertus-audio.md](apertus-audio.md)) | entschieden (Andrea, 4.12.): ja |
+| **2.** Apertus soll die Aufnahme verstehen (Ziel: «läuft über Apertus»). Josip arbeitet daran. Weil Apertus allein bei Mundart nur 11 von 34 Schlüsselinhalten trifft, läuft Whisper als Sicherheitsnetz mit. Go/No-go Sa 08:00 nach `src/eval/probe_apertus_audio.py` auf den 10 Aufnahmen: mindestens so viele Schlüsselinhalte wie Whisper `large-v3` und keine erfundene Frage bei 07 und 10. Sonst läuft die Demo über Whisper, und Apertus-Audio kommt als Messung in den Report. | entschieden (Andrea, 4.12.), Umsetzung Josip |
+| **3.** ~~Sind Whisper und Piper erlaubt?~~ Geklärt: Getting-Started-Guide (Discord, Lisa, 4.12.): «At runtime, the solution may use only Apertus and, for supporting tasks, other open-weights models (for example embeddings, OCR, speech-to-text or reranking).» Gemeint ist kein anderes **Sprachmodell** als Apertus (also nicht Gemma, Qwen oder GLM, obwohl der CSCS-Endpunkt sie anbietet). Whisper und Piper sind erlaubt. | entschieden |
 
 ## Messwerte, auf die sich andere Dokumente stützen
 
