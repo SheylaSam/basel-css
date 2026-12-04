@@ -9,6 +9,8 @@ export type Capabilities = {
   asr: boolean;
   tts: boolean;
   streaming: boolean;
+  /** Server nimmt getippte Fragen an (text.query). Fehlt bei älteren Servern. */
+  text?: boolean;
 };
 export type VoiceEvent =
   | { type: "conversation.ready"; capabilities: Capabilities }
@@ -35,6 +37,8 @@ export interface VoiceAdapter {
   startListening(mimeType: string): void;
   sendAudioChunk(chunk: Blob): Promise<void>;
   stopListening(): void;
+  /** Getippte Frage: gleicher Weg wie Sprache, nur ohne Spracherkennung. */
+  sendText(text: string): void;
   interruptAssistant(): void;
   closeConversation(): void;
   onEvent(listener: (event: VoiceEvent) => void): () => void;

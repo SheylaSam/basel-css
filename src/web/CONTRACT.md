@@ -63,7 +63,13 @@ Client → Server:
 {"type":"audio.start","turn":1,"mimeType":"audio/webm;codecs=opus"}
 {"type":"audio.end","turn":1}
 {"type":"assistant.interrupt","turn":2}
+{"type":"text.query","turn":3,"text":"Was ist der Unterschied zwischen Franchise und Selbstbehalt?"}
 ```
+
+`text.query` ist die getippte Frage (max. 1000 Zeichen): eigener Turn, keine
+Spracherkennung, sonst gleicher Ablauf wie nach `audio.end`. Nur senden, wenn
+`conversation.ready` `capabilities.text = true` meldet; ältere Server kennen
+das Ereignis nicht.
 
 Server → Client (`event.type`):
 
