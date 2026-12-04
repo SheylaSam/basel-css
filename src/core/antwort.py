@@ -292,7 +292,7 @@ _SACHAUSSAGE = re.compile(
 
 # Bitten, nächste Schritte und «hängt ab von»: keine Behauptung über Leistungen oder Beträge.
 _KEINE_BEHAUPTUNG = re.compile(
-    r"^\W*(bitte|nennen sie|nutzen sie|nutze|gib|sagen sie|wenden sie sich|rufen sie|melden sie sich|lassen sie|"
+    r"^\W*(alternativ|gerne?|ich kann|je peux|volontiers|posso|volentieri|bitte|nennen sie|nutzen sie|nutze|gib|sagen sie|wenden sie sich|rufen sie|melden sie sich|lassen sie|"
     r"veuillez|indiquez|utilisez|dites|adressez|contactez|mi (dica|indichi)|indichi|utilizzi|si rivolga|contatti)\b|"
     r"hängt\b.{0,80}\bab\b|dépend|dipende|\b(ohne|sans|senza)\b.{0,80}\b(kann ich|je ne peux|non posso)",
     re.I,
