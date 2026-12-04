@@ -1,16 +1,24 @@
-import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { AudioLab } from "./AudioLab";
-import { languages, safeLink } from "./contracts";
+import { APP_CONFIG } from "./config";
+import { safeLink } from "./contracts";
 import type { Language } from "./contracts";
 import { useConversation } from "./useConversation";
 import type { Phase } from "./useConversation";
+import { DevErrorBoundary, DevPanel, DevToggleButton } from "./DevPanel";
+import { createLogger, devModeRequested, persistDevMode } from "./devLog";
+import { BotPoster } from "./BotPoster";
+
+const log = createLogger("app");
+
+// three.js-Bundle wird erst beim ersten Rendern der Bühne geladen.
+const CloudAssistantAvatar = lazy(() => import("./CloudAssistantAvatar"));
 
 function Icon({
   name,
   size = 22,
 }: {
-  name: "mic" | "stop" | "arrow" | "shield" | "sound" | "close";
+  name: "mic" | "stop" | "arrow" | "shield" | "sound" | "close" | "wave";
   size?: number;
 }) {
   return (
@@ -32,15 +40,7 @@ function Icon({
         </>
       )}
       {name === "stop" && (
-        <rect
-          x="6"
-          y="6"
-          width="12"
-          height="12"
-          rx="2"
-          fill="currentColor"
-          stroke="none"
-        />
+        <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none" />
       )}
       {name === "arrow" && <path d="M7 17 17 7M7 7h10v10" />}
       {name === "shield" && (
@@ -55,20 +55,22 @@ function Icon({
         </>
       )}
       {name === "close" && <path d="m6 6 12 12M18 6 6 18" />}
+      {name === "wave" && <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />}
     </svg>
   );
 }
 
 const phaseLabels: Record<Phase, string> = {
-  idle: "Bereit, wenn du es bist",
-  connecting: "Verbindet …",
+  idle: "Bereit",
+  connecting: "Verbinde …",
   permission: "Mikrofon freigeben …",
   listening: "Ich höre zu",
-  thinking: "Wird verarbeitet",
-  speaking: "Die KI antwortet",
-  interrupted: "Antwort unterbrochen",
+  thinking: "Ich denke nach",
+  speaking: "Ich spreche",
+  interrupted: "Unterbrochen",
   error: "Gespräch pausiert",
 };
+
 const behaviorLabels = {
   antwort: "Antwort",
   rueckfrage: "Rückfrage",
@@ -77,9 +79,22 @@ const behaviorLabels = {
   medizin: "Medizinische Beratung",
 };
 
+const EXAMPLES = [
+  "Was ist der Unterschied zwischen Franchise und Selbstbehalt?",
+  "Meine Rechnung ist da. Was zahle ich selbst, was übernimmt die Versicherung?",
+  "Welche Franchise soll ich wählen?",
+];
+
 export default function App() {
-  const [mode, setMode] = useState<"mock" | "server">("mock");
-  const [language, setLanguage] = useState<Language>("de");
+  const [devOpen, setDevOpen] = useState(
+    () => devModeRequested() || import.meta.env.DEV,
+  );
+  const [modelStatus, setModelStatus] = useState<string>("loading");
+  // Bewusst einfach: fester Sprachserver-Modus, keine Einstellungsleiste.
+  // MockAdapter wird nicht mehr verwendet; Verbindung läuft über /voice/ws
+  // (Vite-Proxy auf 127.0.0.1:8765, siehe vite.config.ts / src/voice/run.py).
+  const [mode] = useState<"mock" | "server">("server");
+  const [language] = useState<Language>("de");
   const conversation = useConversation(mode, language);
   const { phase, turns, capabilities } = conversation;
   const micButton = useRef<HTMLButtonElement>(null);
@@ -87,7 +102,14 @@ export default function App() {
   const active = ["listening", "thinking", "speaking"].includes(phase);
   const busy = ["permission", "connecting"].includes(phase);
   const mock = mode === "mock" || capabilities?.mock;
-  const languageInfo = languages.find((item) => item.value === language)!;
+  const stageLevel =
+    phase === "listening"
+      ? conversation.level
+      : phase === "speaking"
+        ? conversation.playbackLevel
+        : 0;
+  const avatarSpeaking = phase === "speaking";
+
   const detectedLanguage =
     latest?.language === "de"
       ? "Deutsch"
@@ -97,10 +119,56 @@ export default function App() {
           ? "Italienisch"
           : latest?.language;
 
+  useEffect(() => {
+    document.title = `${APP_CONFIG.productName} · ${APP_CONFIG.productClaim}`;
+    log.info("App gestartet", { mode, language, devOpen });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggleDev = () => {
+    persistDevMode(!devOpen);
+    log.info(`Dev-Mode ${!devOpen ? "geöffnet" : "geschlossen"}`);
+    setDevOpen(!devOpen);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "KeyD") {
+        event.preventDefault();
+        toggleDev();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const previousPhase = useRef<Phase>(phase);
+  useEffect(() => {
+    if (previousPhase.current !== phase) {
+      log.info(`Phase: ${previousPhase.current} → ${phase}`, {
+        connected: conversation.connected,
+        online: conversation.online,
+      });
+      previousPhase.current = phase;
+    }
+  }, [phase, conversation.connected, conversation.online]);
+
+  useEffect(() => {
+    if (conversation.error) log.error(conversation.error);
+  }, [conversation.error]);
+  useEffect(() => {
+    if (conversation.notice) log.info(`Hinweis: ${conversation.notice}`);
+  }, [conversation.notice]);
+  useEffect(() => {
+    log.info(`Avatar-Modell: ${modelStatus}`, { speaking: avatarSpeaking });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelStatus]);
+
   function primaryAction() {
     if (phase === "listening") void conversation.stopListening();
     else void conversation.start();
   }
+
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (event.altKey && event.code === "KeyM" && !event.repeat) {
@@ -126,406 +194,241 @@ export default function App() {
               ? "Weiter sprechen"
               : "Gespräch beginnen";
 
+  const devContext: Record<string, unknown> = {
+    phase,
+    mode,
+    language,
+    verbunden: conversation.connected,
+    online: conversation.online,
+    mock: Boolean(mock),
+    modell: modelStatus,
+    spricht: avatarSpeaking,
+    pegel: conversation.playbackLevel.toFixed(2),
+    turns: turns.length,
+    fehler: conversation.error || "–",
+  };
+
   return (
-    <>
+    <div className="app-shell">
       <a className="skip-link" href="#conversation">
         Zum Gespräch
       </a>
-      <header className="site-header">
-        <a
-          className="brand"
-          href="#"
-          aria-label="CSS Sprachassistent Startseite"
-        >
-          <span className="brand-symbol" aria-hidden="true">
-            ✳
+      <DevErrorBoundary>
+      <>
+
+      <header className="topbar">
+        <a className="brand" href="#" aria-label={`${APP_CONFIG.productName} Startseite`}>
+          <span className="brand-mark" aria-hidden="true">
+            <Icon name="wave" size={20} />
           </span>
-          <span>css</span>
-          <span className="brand-divider" />
-          <span className="brand-caption">An deiner Seite.</span>
+          <span className="brand-text">
+            <strong>{APP_CONFIG.productName}</strong>
+            <small>{APP_CONFIG.productClaim}</small>
+          </span>
         </a>
-        <div className="project-badge">
-          <span className="tiny-cross">+</span> 404 Sleep Not Found{" "}
-          <span className="badge-line" /> Hack Apertus
+        <div className="topbar-meta">
+          <span className="ai-chip">{APP_CONFIG.aiDisclosure}</span>
+          <span
+            className={`connection-badge ${conversation.connected ? "is-connected" : ""}`}
+            role="status"
+          >
+            <i aria-hidden="true" />
+            {!conversation.online
+              ? "Offline"
+              : conversation.connected
+                ? "Server verbunden"
+                : "Nicht verbunden"}
+          </span>
+          <span className="project-label">{APP_CONFIG.projectLabel}</span>
+          <DevToggleButton open={devOpen} onToggle={toggleDev} />
         </div>
       </header>
-      <main>
-        <section className="intro" aria-labelledby="page-title">
-          <div>
-            <div className="eyebrow">
-              <span /> DEIN KI-SPRACHASSISTENT
-            </div>
-            <h1 id="page-title">
-              Einfach darüber
-              <br />
-              <span>sprechen.</span>
-            </h1>
-            <p>
-              Fragen zur Krankenversicherung?
-              <br className="mobile-break" /> Wir nehmen uns einen Moment dafür.
-            </p>
-          </div>
-          <div className="intro-aside">
-            <div className="privacy-icon">
-              <Icon name="shield" size={23} />
-            </div>
-            <p>
-              Eine Frage stellen.
-              <br />
-              In Ruhe verstehen.
-            </p>
-            <span>KI-Demo · keine persönlichen Daten angeben</span>
-          </div>
-        </section>
 
-        <div className="workspace" id="conversation">
-          <section
-            className={`call-card phase-${phase}`}
-            aria-labelledby="call-heading"
-          >
-            <div className="card-top">
-              <h2 id="call-heading">
-                <span className="section-number">01</span> Dein Gespräch
-              </h2>
-              <span
-                className={`connection-badge ${conversation.connected ? "is-connected" : ""}`}
-              >
-                <i />
-                {!conversation.online
-                  ? "Offline"
-                  : conversation.connected
-                    ? mock
-                      ? "Mock verbunden"
-                      : "Server verbunden"
-                    : "Nicht verbunden"}
-              </span>
-            </div>
-            <div className="call-body">
-              <div
-                className="voice-visual"
-                style={{ "--level": conversation.level } as CSSProperties}
-                aria-hidden="true"
-              >
-                <div className="orbit orbit-one" />
-                <div className="orbit orbit-two" />
-                <div className="voice-orb">
-                  <div className="orb-shine" />
-                  <div className="sound-bars">
-                    {[0, 1, 2, 3, 4].map((bar) => (
-                      <i
-                        key={bar}
-                        style={{
-                          height: `${(bar % 2 ? 18 : bar === 2 ? 30 : 10) + conversation.level * (20 + bar * 7)}px`,
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <span className="orb-spark spark-one" />
-                <span className="orb-spark spark-two" />
-              </div>
-              <div className="call-status" role="status" aria-live="polite">
-                <span className={active ? "status-dot active" : "status-dot"} />
-                {phaseLabels[phase]}
-              </div>
-              <p className="call-instruction">
-                {phase === "listening"
-                  ? "Sprich deine Frage. Zum Senden noch einmal klicken."
-                  : phase === "speaking"
-                    ? "Du kannst die Antwort jederzeit unterbrechen."
-                    : phase === "thinking"
-                      ? "Deine Aufnahme wird verarbeitet. Du kannst neu ansetzen."
-                      : "Ein Klick. Deine Frage. Ein Gespräch."}
-              </p>
-              <button
-                ref={micButton}
-                className={`mic-button ${phase === "listening" ? "recording" : ""}`}
-                onClick={primaryAction}
-                disabled={busy || (!conversation.online && mode === "server")}
-                aria-keyshortcuts="Alt+M"
-                aria-label={buttonLabel}
-              >
-                <Icon name={phase === "listening" ? "stop" : "mic"} />
-                <span>{buttonLabel}</span>
-              </button>
-              <div className="call-secondary">
-                {conversation.connected || busy ? (
-                  <button className="text-button" onClick={conversation.end}>
-                    Gespräch beenden <Icon name="close" size={14} />
-                  </button>
-                ) : (
-                  <span>
-                    <kbd>⌥</kbd> / <kbd>Alt</kbd> + <kbd>M</kbd> zum Sprechen
-                  </span>
-                )}
-                {(phase === "speaking" ||
-                  phase === "thinking" ||
-                  conversation.audioBlocked) && (
-                  <button
-                    className="text-button"
-                    onClick={conversation.interrupt}
-                  >
-                    Antwort stoppen
-                  </button>
-                )}
-              </div>
-              {conversation.audioBlocked && (
-                <button
-                  className="audio-unlock"
-                  onClick={conversation.resumeAudio}
-                >
-                  <Icon name="sound" size={18} /> Audioantwort abspielen
-                </button>
-              )}
-            </div>
-            {(conversation.error || conversation.notice) && (
-              <div
-                className={
-                  conversation.error ? "message error-message" : "message"
-                }
-                role={conversation.error ? "alert" : "status"}
-              >
-                {conversation.error || conversation.notice}
-              </div>
-            )}
-            <div className="call-settings">
-              <label>
-                <span>Antwortsprache</span>
-                <select
-                  value={language}
-                  onChange={(event) =>
-                    setLanguage(event.target.value as Language)
-                  }
-                  disabled={active || busy}
-                >
-                  {languages.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="fallback-label">
-                <span className="fallback-icon">↗</span>
-                <span>
-                  Sprechknopf-Modus<small>Aufnehmen → senden → zuhören</small>
-                </span>
-              </div>
-            </div>
-            {language !== "de" && (
-              <p className="language-note">{languageInfo.note}</p>
-            )}
-          </section>
-
-          <section
-            className="transcript-card"
-            aria-labelledby="transcript-heading"
-          >
-            <div className="card-top">
-              <h2 id="transcript-heading">
-                <span className="section-number">02</span> Zum Mitlesen
-              </h2>
-              <span className="memory-label">Nur diese Sitzung</span>
-            </div>
-            <div
-              className="transcript-scroll"
-              role="log"
-              tabIndex={0}
-              aria-label="Gesprächsverlauf"
-              aria-live="polite"
-              aria-relevant="additions text"
-            >
-              {turns.length === 0 ? (
-                <div className="empty-transcript">
-                  <div className="quote-mark" aria-hidden="true">
-                    “
-                  </div>
-                  <h3>Raum für deine Fragen.</h3>
-                  <p>
-                    Deine Worte und die Antwort erscheinen hier. Quellen findest
-                    du direkt bei der Antwort.
-                  </p>
-                  <div className="example-question">
-                    <span>ZUM BEISPIEL</span>
-                    <p>
-                      «Was ist eigentlich der Unterschied zwischen Franchise und
-                      Selbstbehalt?»
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                turns.map((turn) => (
-                  <article className="turn" key={turn.id}>
-                    <div className="speaker-label">
-                      <span className="user-avatar">Du</span>
-                      <span>
-                        Deine Frage {turn.partial ? "· wird erkannt" : ""}
-                      </span>
-                      {turn.language && <small>{turn.language}</small>}
-                    </div>
-                    <p className="user-text">
-                      {turn.transcript ||
-                        (phase === "listening" && turn === latest
-                          ? "Aufnahme läuft … Das Transkript folgt nach dem Senden."
-                          : "Transkript wird verarbeitet …")}
-                    </p>
-                    {turn.answer && (
-                      <div className="assistant-answer">
-                        <div className="speaker-label">
-                          <span className="bot-avatar">✳</span>
-                          <span>CSS KI-Assistent</span>
-                          {turn.behavior && (
-                            <small>{behaviorLabels[turn.behavior]}</small>
-                          )}
-                        </div>
-                        <p>{turn.answer}</p>
-                        {turn.sources.length > 0 ? (
-                          <div className="sources">
-                            <h4>Quellen zur Antwort</h4>
-                            {turn.sources.map((source, index) => {
-                              const href = safeLink(source.url);
-                              return href ? (
-                                <a
-                                  href={href}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  key={index}
-                                >
-                                  <span>{index + 1}</span>
-                                  {source.label}
-                                  <Icon name="arrow" size={15} />
-                                </a>
-                              ) : (
-                                <p key={index}>
-                                  <span>{index + 1}</span>
-                                  {source.label}
-                                </p>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <p className="source-note">
-                            {mock
-                              ? "UI-Demonstration · keine fachliche Antwort und keine Quellen."
-                              : "Keine Quellenangaben vom Backend geliefert."}
-                          </p>
-                        )}
-                        {turn.contacts.length > 0 && (
-                          <div className="contacts">
-                            <h4>Nächster Schritt</h4>
-                            {turn.contacts.map((contact, index) => {
-                              const href = safeLink(contact.url);
-                              return (
-                                <div key={index}>
-                                  {href ? (
-                                    <a
-                                      href={href}
-                                      target={
-                                        href.startsWith("http")
-                                          ? "_blank"
-                                          : undefined
-                                      }
-                                      rel="noopener noreferrer"
-                                    >
-                                      {contact.label} ↗
-                                    </a>
-                                  ) : (
-                                    <strong>{contact.label}</strong>
-                                  )}
-                                  {contact.detail && <p>{contact.detail}</p>}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                ))
-              )}
-            </div>
-            <div className="transcript-footer">
-              <span>
-                {detectedLanguage
-                  ? `Erkannt: ${detectedLanguage}`
-                  : "Transkript nach dem Senden"}
-                {detectedLanguage && language === "de-CH"
-                  ? " · Dialekt ungeprüft"
-                  : ""}
-              </span>
-              <button
-                className="text-button"
-                disabled={!turns.length}
-                onClick={conversation.clear}
-              >
-                Verlauf löschen
-              </button>
-            </div>
-          </section>
-        </div>
-
+      <main className="layout">
         <section
-          className={`mode-banner ${mock ? "demo" : ""}`}
-          aria-label="Betriebsmodus"
+          className={`stage phase-${phase}`}
+          id="conversation"
+          aria-labelledby="stage-heading"
         >
-          <div>
-            <span className="mode-tag">{mock ? "DEMO" : "LOKAL"}</span>
-            <p>
-              {mode === "mock" ? (
-                <>
-                  <strong>Du testest gerade die Oberfläche.</strong> Echte
-                  Mikrofonaufnahme, vorbereitete Audioantwort. Keine
-                  Spracherkennung oder Versicherungsberatung.
-                </>
-              ) : capabilities?.mock ? (
-                <>
-                  <strong>Lokale Sprache, Demo-Antwort.</strong>{" "}
-                  {capabilities.asr
-                    ? "Whisper erkennt deine Aufnahme."
-                    : "ASR ist noch nicht konfiguriert."}{" "}
-                  Die fachliche Core-Logik ist nicht verbunden.
-                </>
-              ) : (
-                <>
-                  <strong>Verbindung mit deinem Sprachserver.</strong>{" "}
-                  {capabilities
-                    ? `${capabilities.asr ? "ASR bereit" : "ASR fehlt"} · ${capabilities.tts ? "Audioausgabe bereit" : "Audioausgabe fehlt"}`
-                    : "Der Server meldet seine verfügbaren Funktionen beim Gesprächsstart."}
-                </>
-              )}
-            </p>
+          <h1 id="stage-heading" className="stage-title">
+            Hoi, ich bin din virtuelle Assistent für Krankeversicherig.
+          </h1>
+
+          <div className="cloud-wrap">
+            <Suspense fallback={<BotPoster level={stageLevel} />}>
+              <CloudAssistantAvatar
+                speaking={avatarSpeaking}
+                level={conversation.playbackLevel}
+                onStatus={setModelStatus}
+              />
+            </Suspense>
           </div>
-          <label>
-            <span className="sr-only">Betriebsmodus wählen</span>
-            <select
-              value={mode}
-              disabled={active || busy}
-              onChange={(event) =>
-                setMode(event.target.value as "mock" | "server")
-              }
+
+          <p className="sr-only" role="status" aria-live="polite">
+            {phaseLabels[phase]}
+          </p>
+
+          <button
+            ref={micButton}
+            className={`mic-button ${phase === "listening" ? "recording" : ""}`}
+            onClick={primaryAction}
+            disabled={busy || (!conversation.online && mode === "server")}
+            aria-keyshortcuts="Alt+M"
+            aria-label={buttonLabel}
+          >
+            <Icon name={phase === "listening" ? "stop" : "mic"} size={24} />
+            <span>{buttonLabel}</span>
+          </button>
+
+          {conversation.audioBlocked && (
+            <button className="audio-unlock" onClick={conversation.resumeAudio}>
+              <Icon name="sound" size={18} /> Audioantwort abspielen
+            </button>
+          )}
+
+          {(conversation.error || conversation.notice) && (
+            <div
+              className={conversation.error ? "message error-message" : "message"}
+              role={conversation.error ? "alert" : "status"}
             >
-              <option value="mock">UI-Mock</option>
-              <option value="server">Lokaler Sprachserver</option>
-            </select>
-          </label>
+              {conversation.error || conversation.notice}
+            </div>
+          )}
+
         </section>
+
+        <section className="transcript-card" aria-labelledby="transcript-heading">
+          <div className="card-top">
+            <h2 id="transcript-heading">Gesprächsverlauf</h2>
+            <span className="memory-label">Nur diese Sitzung · nichts wird gespeichert</span>
+          </div>
+          <div
+            className="transcript-scroll"
+            role="log"
+            tabIndex={0}
+            aria-label="Gesprächsverlauf"
+            aria-live="polite"
+            aria-relevant="additions text"
+          >
+            {turns.length === 0 ? (
+              <div className="empty-transcript">
+                <h3>Raum für deine Fragen.</h3>
+                <p>
+                  Deine Worte und die Antwort erscheinen hier, Quellen direkt bei der
+                  Antwort. Stell zum Beispiel eine dieser Fragen:
+                </p>
+                <ul className="example-list">
+                  {EXAMPLES.map((example) => (
+                    <li key={example}>«{example}»</li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              turns.map((turn) => (
+                <article className="turn" key={turn.id}>
+                  <div className="speaker-label">
+                    <span className="user-avatar">Du</span>
+                    <span>Deine Frage {turn.partial ? "· wird erkannt" : ""}</span>
+                    {turn.language && <small>{turn.language}</small>}
+                  </div>
+                  <p className="user-text">
+                    {turn.transcript ||
+                      (phase === "listening" && turn === latest
+                        ? "Aufnahme läuft … Das Transkript folgt nach dem Senden."
+                        : "Transkript wird verarbeitet …")}
+                  </p>
+                  {turn.answer && (
+                    <div className="assistant-answer">
+                      <div className="speaker-label">
+                        <span className="bot-avatar" aria-hidden="true">
+                          <Icon name="wave" size={13} />
+                        </span>
+                        <span>{APP_CONFIG.productName}</span>
+                        {turn.behavior && <small>{behaviorLabels[turn.behavior]}</small>}
+                      </div>
+                      <p>{turn.answer}</p>
+                      {turn.sources.length > 0 ? (
+                        <div className="sources">
+                          <h4>Quellen zur Antwort</h4>
+                          {turn.sources.map((source, index) => {
+                            const href = safeLink(source.url);
+                            return href ? (
+                              <a href={href} target="_blank" rel="noopener noreferrer" key={index}>
+                                <span>{index + 1}</span>
+                                {source.label}
+                                <Icon name="arrow" size={15} />
+                              </a>
+                            ) : (
+                              <p key={index}>
+                                <span>{index + 1}</span>
+                                {source.label}
+                              </p>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="source-note">
+                          {mock
+                            ? "UI-Demonstration · keine fachliche Antwort und keine Quellen."
+                            : "Keine Quellenangaben vom Backend geliefert."}
+                        </p>
+                      )}
+                      {turn.contacts.length > 0 && (
+                        <div className="contacts">
+                          <h4>Nächster Schritt</h4>
+                          {turn.contacts.map((contact, index) => {
+                            const href = safeLink(contact.url);
+                            return (
+                              <div key={index}>
+                                {href ? (
+                                  <a
+                                    href={href}
+                                    target={href.startsWith("http") ? "_blank" : undefined}
+                                    rel="noopener noreferrer"
+                                  >
+                                    {contact.label} ↗
+                                  </a>
+                                ) : (
+                                  <strong>{contact.label}</strong>
+                                )}
+                                {contact.detail && <p>{contact.detail}</p>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
+          </div>
+          <div className="transcript-footer">
+            <span>
+              {detectedLanguage ? `Erkannt: ${detectedLanguage}` : "Transkript nach dem Senden"}
+            </span>
+            <button className="text-button" disabled={!turns.length} onClick={conversation.clear}>
+              Verlauf löschen
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer className="page-footer">
         <div className="trust-row">
           <Icon name="shield" size={18} />
-          <p>
-            Du sprichst mit einer KI. Bitte keine Versichertennummern,
-            persönlichen Rechnungsdaten oder Gesundheitsangaben nennen. Keine
-            medizinische Beratung.
-          </p>
+          <p>{APP_CONFIG.privacyHint}</p>
           <span>Keine dauerhafte Speicherung</span>
         </div>
         <AudioLab enabled={mode === "server" && !active && !busy} />
-      </main>
-      <footer className="site-footer">
-        <span>
-          404 Sleep Not Found <span>×</span> Hack Apertus Basel
-        </span>
-        <span>Ein Prototyp. Für verständliche Antworten.</span>
+        <div className="site-footer">
+          <span>{APP_CONFIG.projectLabel}</span>
+          <span>Ein Prototyp. Für verständliche Antworten.</span>
+        </div>
       </footer>
-    </>
+      </>
+      </DevErrorBoundary>
+      <DevPanel open={devOpen} onClose={toggleDev} context={devContext} />
+    </div>
   );
 }

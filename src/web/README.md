@@ -1,7 +1,17 @@
-# Stimme & Oberfläche
+# CSS Voice — Stimme & Oberfläche
 
 Verantwortlich: Josip. React + TypeScript + Vite, ohne Komponentenbibliothek oder
 Cloud-Sprachdienste. [Verbindliche Struktur](../../docs/struktur.md).
+
+Der Produktname **CSS Voice** steht zentral in `app/config.ts`
+(`APP_CONFIG.productName`) und wird von Kopfzeile, Titel und Transkript
+gelesen — für eine Umbenennung nur dort ändern. Der CSS-Bot auf der Bühne
+(3D-Modell, `app/CloudAssistantAvatar.tsx`; 2D-Vorschaubild
+`app/BotPoster.tsx`) hängt am echten Gesprächszustand
+(Bereit / Ich höre zu / Ich denke nach / Ich spreche / Unterbrochen / Fehler)
+und folgt beim Sprechen dem Wiedergabepegel.
+Der plattformneutrale Backend-Vertrag für Web und die spätere Flutter-App
+steht in [CONTRACT.md](CONTRACT.md).
 
 ## Lokal starten
 
@@ -58,9 +68,13 @@ Der Vite-Entwicklungsserver leitet `/voice` einschliesslich WebSocket zu Port
 
 `app/contracts.ts` ist ein **additiver Transportvorschlag**; `src/contracts.py`
 bleibt unverändert und verbindlich. `app/adapters.ts` trennt `MockAdapter` und
-`WebSocketAdapter` von Aufnahme (`audio.ts`), Sitzungssteuerung
-(`useConversation.ts`) und Darstellung (`App.tsx`). Backendseitig können später
-echte partielle Transkripte und Audiosegmente dieselben Events verwenden.
+`WebSocketAdapter` von Aufnahme/Wiedergabe (`audio.ts`, WebAudio nur dort),
+Sitzungssteuerung (`useConversation.ts`) und Darstellung (`App.tsx`,
+`CloudAssistantAvatar.tsx`/`BotPoster.tsx`). Backendseitig können später echte partielle Transkripte
+und Audiosegmente dieselben Events verwenden. Die unterstützten Sprachen
+stehen geordnet (Hochdeutsch, Schweizerdeutsch, Italienisch, Französisch)
+in `languages` in `app/contracts.ts`; Flutter bildet Vertrag und Reihenfolge
+nach [CONTRACT.md](CONTRACT.md) in Dart nach.
 
 Details, Nachrichtenformat, Core-Anbindung und offene Punkte stehen in
 [src/voice/INTEGRATION.md](../voice/INTEGRATION.md). Die Routen sind hier neu
@@ -94,3 +108,33 @@ Backend. Die öffentliche WAV-Datei enthält ausschliesslich den festen Demotext
 Exakte Versionen und transitive Pakete: `package-lock.json`. Sprachbibliotheken
 und Modelle: [Voice-README](../voice/README.md). `technical_report.md` wird gemäss
 Aufgabenteilung von Sheyla aktualisiert; hier wurde er nicht geändert.
+
+## 3D-Avatar CSS-Bot
+
+Die Bühne zeigt den CSS-Bot (Roboterkopf mit Display-Gesicht,
+`app/CloudAssistantAvatar.tsx`, React Three Fiber); per Häkchen «3D-Avatar»
+auf das 2D-Vorschaubild (`app/BotPoster.tsx`, `public/images/css-bot.webp`)
+umschaltbar, das auch als Lade-Fallback dient. Mundsteuerung: Der Mund ist ein Display-Element (Pixel-Animation in
+`app/displayMouth.ts`, Shader-Projektion aufs Display) – das Modell hat
+keine Morph Targets und verformt sich nie. Öffnung primär aus dem
+Wiedergabepegel (`playbackLevel`, AnalyserNode in `app/audio.ts`,
+Attack ~40 ms / Release ~120 ms), ohne Audioquelle per Hüllkurve beim
+Sprechen; Ruhe = Lächeln. Augen/Brauen sind statisch (kein Blinzeln).
+Bei `prefers-reduced-motion` entfällt nur die Schwebebewegung.
+Modell neu erzeugen (Blender-Skript
+`scripts/blender/css_bot_display_mouth.py`) und optimieren:
+siehe `public/models/README.md` (`npm run optimize:model`,
+21 MB Quelle → ca. 4 MB Web-Datei). Ohne GLB rendert ein prozeduraler
+Platzhalter mit gleicher Mundlogik.
+
+## Dev-Mode (Logs & Fehler)
+
+Button «</> Dev» oben rechts, Ctrl+Shift+D oder `?dev=1` öffnet das
+Dev-Panel (`app/DevPanel.tsx` + `app/devLog.ts`): Live-Kontext (Phase,
+Modellstatus, Pegel, Modus), Log-Liste mit Level-/Scope-Filter und Suche,
+letzter Fehler prominent, Export als JSON oder Kopieren. Aufgezeichnet
+werden console.*, globale Fehler, unhandledrejection, Ressourcen-Fehler
+und App-Ereignisse (Phasenwechsel, Avatar-Modellstatus, Test-Sprechen) –
+Ringpuffer mit 300 Einträgen, Aufzeichnung läuft ab Seitenstart, auch
+bevor das Panel geöffnet wird. Render-Abstürze fängt eine Fehlergrenze
+mit Hinweis aufs Panel ab.
