@@ -128,13 +128,13 @@ completion from the 70B model in about 1.2 s (single call, not a benchmark).
 
 | Model / component | Version | Role | Used at | Licence | Limitations |
 | --- | --- | --- | --- | --- | --- |
-| Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Router, answer, dialect rewrite | runtime | TODO verify on model card | Without sources it mixed up Franchise and Selbstbehalt in our test; hence source binding |
-| Apertus v1.5 8B | `swiss-ai/Apertus-v1.5-8B` | Fallback for latency | runtime (optional) | TODO verify on model card | Not evaluated yet |
+| Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Router, answer, dialect rewrite | runtime | Apache-2.0, plus Acceptable Use Policy v1.5 | Without sources it mixed up Franchise and Selbstbehalt in our test; hence source binding |
+| Apertus v1.5 8B | `swiss-ai/Apertus-v1.5-8B` | Fallback for latency | runtime (optional) | Apache-2.0, plus Acceptable Use Policy v1.5 | Not evaluated yet |
 | Whisper Swiss German | `gcoli/whisper-large-v3-swiss-german-mit` | Speech-to-text, dialect → Standard German | runtime | MIT | Quality per dialect not measured yet |
 | Whisper large-v3 | `openai/whisper-large-v3` | Speech-to-text fallback, French and Italian | runtime | Apache-2.0 | Weaker on dialect |
 | faster-whisper / whisper.cpp | TODO version | Inference engine for Whisper | runtime | MIT | – |
-| Piper voice `de_DE-thorsten` | TODO version | Text-to-speech, Standard German (stretch goal) | runtime (optional) | Voice CC0; TODO engine licence | German accent, not Swiss |
-| `d41k4n/piper-swissdial` | TODO version | Text-to-speech, dialect (experimental) | runtime (optional) | CC-BY-NC-4.0 | Non-commercial licence; expects dialect text; quality unverified |
+| Piper voice `de_DE-thorsten` | TODO version | Text-to-speech, Standard German (stretch goal) | runtime (optional) | Voice CC0 (`medium` only; `low` and `high` build on non-commercial base voices); engine `OHF-Voice/piper1-gpl` GPL-3.0-or-later | German accent, not Swiss |
+| `d41k4n/piper-swissdial` | v1.0.1 | Text-to-speech, dialect (experimental) | runtime (optional) | CC-BY-NC-4.0 | Non-commercial licence; expects dialect text; quality unverified |
 | Claude (Anthropic) | – | Coding assistant, pull-request review | development only | proprietary | Not part of the running system |
 
 TODO add the Python and JavaScript libraries with licences once `src/api`, `src/core` and `src/web` exist.
@@ -191,7 +191,8 @@ Creative Commons Attribution 4.0 (CC-BY-4.0). All HackApertus projects are open-
 2. Verordnung über die Krankenversicherung (KVV), SR 832.102, Fedlex.
 3. Federal Office of Public Health (BAG), pages on cost sharing; Priminfo.
 4. CSS, public pages on Franchise, Selbstbehalt and contact routes.
-5. Model cards on Hugging Face: `swiss-ai/Apertus-v1.5-70B`, `swiss-ai/Apertus-v1.5-8B`, `gcoli/whisper-large-v3-swiss-german-mit`, `openai/whisper-large-v3`, `d41k4n/piper-swissdial`.
+5. Model cards on Hugging Face: `swiss-ai/Apertus-v1.5-70B`, `swiss-ai/Apertus-v1.5-8B`, `gcoli/whisper-large-v3-swiss-german-mit`, `openai/whisper-large-v3`, `d41k4n/piper-swissdial`, `rhasspy/piper-voices`.
 6. arc42 template for architecture documentation, arc42.org.
+7. Licence files on GitHub: `SYSTRAN/faster-whisper`, `ggml-org/whisper.cpp`, `OHF-Voice/piper1-gpl`; Apertus Acceptable Use Policy v1.5, `swiss-ai/apertus-legal`. Retrieved 4 Dec 2026.
 
 The exact URL and retrieval date of every passage are in the corpus files.
