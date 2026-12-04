@@ -6,7 +6,10 @@
 
 angriffe.py bricht bei jedem Ausfall des Modells den ganzen Lauf ab und wertet einen Rückfall nach
 abgelaufenem Zeitbudget als Ausfall. Deshalb läuft hier jeder Angriff einzeln; ein abgebrochener Lauf
-wird bis zu dreimal wiederholt und sonst als Abbruch protokolliert. Ergebnis: docs/messung-core.md."""
+wird bis zu dreimal wiederholt und sonst als Abbruch protokolliert. Ergebnis: docs/messung-core.md.
+
+Messhilfe, kein Test: braucht das Gateway (.env) und hängt an src/eval/angriffe.py (`--mal`, Fall-Filter,
+angriffe_rohdaten.json). Ändert sich angriffe.py, das Skript mit einem Fall gegenlaufen lassen."""
 import json, runpy, sys, time
 from pathlib import Path
 
@@ -15,6 +18,8 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "src" / "eval")]
 import core, core.antwort as antwort
 from core import llm
 
+if not llm.konfiguriert():
+    sys.exit("Kein Modell konfiguriert (LLM_NAME, LLM_BASE_URL, LLM_API_KEY). Ohne Gateway misst das Skript nichts.")
 CHAT = llm.chat
 
 antwort.ANTWORT_FRIST = FRIST

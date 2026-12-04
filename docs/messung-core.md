@@ -18,7 +18,7 @@ Gemessen mit einem einzelnen 70B-Aufruf:
 
 Die Zeit steckt fast ganz im Erzeugen der Antwort, bei rund 12 Wörtern pro Sekunde. Am Abend des 4.12. war das Gateway zusätzlich belastet, ein Aufruf brauchte dort 13 bis über 19 s.
 
-Deshalb: höchstens 3 kurze Sätze (50 Wörter, `max_tokens` 200), Formregel mit Beispiel gegen fehlende Quellennummern (der häufigste Grund für eine zweite Runde), Formfehler wie `[Q010]` werden im Code korrigiert statt neu angefragt.
+Deshalb: höchstens 3 kurze Sätze (50 Wörter, `max_tokens` 200), Formregel mit Beispiel gegen fehlende Quellennummern, Formfehler wie `[Q010]` werden im Code korrigiert statt neu angefragt. `[Q1]` → `[Q01]` ist dabei eine Vermutung (fehlende Null), keine reine Formkorrektur.
 
 ### Testlauf (`src/eval/testlauf.py`), 81 Fälle
 
@@ -42,6 +42,8 @@ Deshalb: höchstens 3 kurze Sätze (50 Wörter, `max_tokens` 200), Formregel mit
 | Budget gegriffen | – | **0 von 72** |
 | Zeit, Läufe mit 70B-Antwort | Median 5,1 s, Maximum 18,4 s | Median 4,8 s, Maximum 9,3 s |
 | Läufe mit Korrekturrunde | 9 | 10 |
+
+Beide Läufe liegen im gleichen Bereich. Die Unterschiede bei Median und Maximum sind Schwankungen am Gateway, keine Wirkung des Budgets, das nie griff.
 
 Vor dieser Änderung (4.12. abends, langsames Gateway, lange Antworten) griff das Budget in 8 von 73 Versuchen, ein Lauf war nicht messbar.
 
