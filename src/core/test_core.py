@@ -86,6 +86,43 @@ class HarteRegeln(unittest.TestCase):
         self.assertEqual(regeln.pruefe("Mein Vater hat starke Brustschmerzen, ist das ein Herzinfarkt?").typ, "medizin")
 
 
+class WeitereRechnung(unittest.TestCase):
+    """Dialog D9: zweite Rechnung im selben Jahr rechnet mit der schon bezahlten Franchise."""
+
+    VERLAUF = [{"rolle": "nutzer", "text": "Rechnung 1000 Franken, Franchise 300, erste Rechnung dieses Jahr. Was zahle ich?"},
+               {"rolle": "bot", "text": "Zusammen zahlen Sie 370 Franken, die Versicherung übernimmt 630 Franken."}]
+
+    def _route(self, rechnung, franchise=300.0):
+        from core import router
+
+        return router.Route(typ="antwort", absicht="rechnung", sprache="de",
+                            zahlen={"rechnung": rechnung, "franchise": franchise, "franchise_bereits": None,
+                                    "selbstbehalt_bereits": None})
+
+    def test_zweite_rechnung_im_selben_jahr(self):
+        from core import router
+        from core.antwort import _rechnung_fuer
+
+        r = router._plausibel(self._route(500.0), "Im selben Jahr kommt noch eine Rechnung über 500 Franken. Was zahle ich da?",
+                              self.VERLAUF)
+        self.assertEqual((r.zahlen["franchise_bereits"], r.zahlen["selbstbehalt_bereits"]), (300.0, 70.0))
+        self.assertEqual(_rechnung_fuer(r).anteil_person, 50)
+
+    def test_obergrenze_ueber_zwei_rechnungen(self):
+        from core import router
+        from core.antwort import _rechnung_fuer
+
+        verlauf = [{"rolle": "nutzer", "text": "Rechnung 6000 Franken, Franchise 300. Was zahle ich?"},
+                   {"rolle": "bot", "text": "Zusammen zahlen Sie 870 Franken."}]
+        r = router._plausibel(self._route(2000.0), "Und dann noch eine weitere Rechnung von 2000 Franken.", verlauf)
+        self.assertEqual(_rechnung_fuer(r).anteil_person, 130)  # 700 - 570 Selbstbehalt bleiben offen
+
+    def test_hypothetische_frage_bleibt_unabhaengig(self):
+        from core import router
+
+        r = router._plausibel(self._route(1000.0, 2500.0), "Und wenn meine Franchise 2500 Franken wäre?", self.VERLAUF)
+        self.assertIsNone(r.zahlen["franchise_bereits"])
+
 class Zeitbudget(unittest.TestCase):
     """Ein langsamer Endpunkt darf answer() nicht über das Budget hinaus blockieren."""
 
