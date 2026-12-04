@@ -61,11 +61,21 @@ def kontakte(sprache: str = "de") -> list[dict]:
     return [q for q in _lade(sprache) if q.get("typ") == "kontakt"]
 
 
-def als_prompt(sprache: str = "de", ohne_kontakte: bool = False) -> str:
-    """Alle Abschnitte nummeriert, so wie das Modell sie sieht."""
+def fuer_themen(themen: list[str], sprache: str = "de") -> list[str]:
+    """IDs der Abschnitte zu den Themen, immer mit dem Grundprinzip. Leer = alle."""
+    if not themen:
+        return [q["id"] for q in _lade(sprache) if q.get("typ") != "kontakt"]
+    gewuenscht = set(themen) | {"grundprinzip"}
+    return [q["id"] for q in _lade(sprache) if q.get("thema") in gewuenscht and q.get("typ") != "kontakt"]
+
+
+def als_prompt(sprache: str = "de", ohne_kontakte: bool = False, ids: list[str] | None = None) -> str:
+    """Abschnitte nummeriert, so wie das Modell sie sieht."""
     zeilen = []
     for q in _lade(sprache):
         if ohne_kontakte and q.get("typ") == "kontakt":
+            continue
+        if ids is not None and q["id"] not in ids:
             continue
         kopf = f"[{q['id']}] {q.get('titel', '')} ({q.get('herausgeber', '')}, Stand {q.get('stand', '')})"
         zeilen.append(kopf + "\n" + q.get("text", "").strip())

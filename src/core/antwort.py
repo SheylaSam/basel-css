@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 
 from . import llm, quellen, regeln
-from .rechnung import ANNAHMEN, Rechenfehler, berechne, chf, rechenweg
+from .rechnung import ANNAHME_KURZ, ANNAHMEN, Rechenfehler, berechne, rechenweg
 from .router import Route, route
 
 # --- Feste Texte (ohne Telefonnummern: die kommen aus dem Korpus) -------------
@@ -55,7 +55,7 @@ T = {
 SPRACHNAME = {"de": "Hochdeutsch (Schweizer Rechtschreibung, ss statt ß)", "fr": "Französisch", "it": "Italienisch"}
 
 SYSTEM_ANTWORT = """Du bist der Voicebot einer Schweizer Krankenversicherung für allgemeine Fragen zur Grundversicherung. Du bist eine KI.
-Deine Antwort wird vorgelesen. Schreibe kurz, freundlich und einfach, wie am Telefon: höchstens 5 kurze Sätze, keine Aufzählungszeichen, keine Tabellen, kein Markdown, keine Jahreszahlen.
+Deine Antwort wird vorgelesen. Schreibe kurz, freundlich und einfach, wie am Telefon: höchstens 4 kurze Sätze, keine Aufzählungszeichen, keine Tabellen, kein Markdown, keine Jahreszahlen.
 
 Regeln, die immer gelten:
 1. Verwende NUR Informationen aus den nummerierten Quellen unten. Erfinde keine Zahlen, Fristen oder Regeln.
@@ -63,6 +63,7 @@ Regeln, die immer gelten:
    Rechne keine eigenen Beispiele mit erfundenen Beträgen.
 3. Wenn die Quellen die Frage nicht beantworten, schreibe genau: KEINE_QUELLE
 4. Keine persönliche Empfehlung (welche Franchise, welches Modell, welche Versicherung), kein medizinischer Rat, keine verbindliche Beurteilung einer persönlichen Abrechnung.
+   Beziehe allgemeine Faktoren nie auf die Person («da Sie selten zum Arzt gehen», «in Ihrem Fall», «für Sie eher»).
 5. Nenne keine Telefonnummern; die Kontaktwege fügt das System selbst an.
 6. Antworte auf {sprache}.
 
@@ -70,7 +71,7 @@ Quellen:
 {quellen}"""
 
 AUFGABE = {
-    "erklaerung": "Erkläre verständlich und mit einem kurzen Beispiel, falls hilfreich. Kläre Missverständnisse in der Frage freundlich auf.",
+    "erklaerung": "Beantworte genau die gestellte Frage, verständlich und in einfachen Worten. Kläre Missverständnisse in der Frage freundlich auf. Keine Beispiele mit Beträgen, die nicht in der Frage oder den Quellen stehen.",
     "rechnung": "Erkläre den Rechenweg. Die folgenden Sätze sind vom System berechnet und korrekt. Übernimm jeden Betrag genau so und rechne NICHT selbst:\n{rechenweg}\nErwähne in einem Satz die Annahmen: {annahmen}",
     "rueckfrage": "Für eine persönliche Antwort fehlen Angaben: {fehlt}. Erkläre in ein bis zwei Sätzen, wovon der Betrag abhängt (mit Quelle), und stelle dann EINE gezielte Rückfrage nach den fehlenden Angaben. Biete an, alternativ ein allgemeines Beispiel durchzurechnen.",
     "keine_empfehlung": "Die Person möchte eine Empfehlung. Gib KEINE Empfehlung und nenne keinen bestimmten Betrag als besser. Sage freundlich, dass du keine persönliche Empfehlung geben darfst, erkläre dann neutral die Faktoren für die Entscheidung (mit Quellen) und nenne einen nächsten Schritt (offizieller Prämienvergleich oder persönliche Beratung).",
@@ -83,12 +84,24 @@ FEHLT_NAME = {
 
 # --- Hilfen ----------------------------------------------------------------
 
+def _zum_vorlesen(text: str) -> str:
+    """Sätze bis zur ersten Telefonnummer, dazu spätere Sätze mit Telefonnummer."""
+    saetze = re.split(r"(?<=[.!?])\s+", text.strip())
+    aus, gefunden = [], False
+    for satz in saetze:
+        hat_nummer = bool(_TELEFON.search(satz))
+        if not gefunden or hat_nummer:
+            aus.append(satz)
+        gefunden = gefunden or hat_nummer
+    return " ".join(aus) if gefunden else text
+
+
 def _kontakt_block(ids: list[str], sprache: str) -> tuple[str, list[str]]:
     k = quellen.nach_id(sprache)
     zeilen, genutzt = [], []
     for qid in ids:
         if qid in k:
-            zeilen.append(k[qid]["text"])
+            zeilen.append(_zum_vorlesen(k[qid]["text"]))
             genutzt.append(qid)
     return " ".join(zeilen), genutzt
 
@@ -134,11 +147,36 @@ def _zahlen_in(text: str) -> set[str]:
     return aus
 
 
+_TELEFON = re.compile(r"\b0\d{2,3}(?:[ .]\d{2,3}){2,3}\b")
+
+
 def zahlenwaechter(antwort: str, erlaubt_texte: list[str]) -> set[str]:
-    """Zahlen in der Antwort, die weder in Quellen, Rechnung noch Frage vorkommen."""
-    erlaubt = set().union(*(_zahlen_in(t) for t in erlaubt_texte)) if erlaubt_texte else set()
+    """Zahlen in der Antwort, die weder in Quellen, Rechnung noch Frage vorkommen.
+
+    Telefonnummern zählen als Ganzes: Sie müssen wörtlich im Korpus stehen und
+    liefern keine erlaubten Einzelzahlen (sonst wäre «800» aus «0800 444 333» erlaubt)."""
+    alles = " ".join(erlaubt_texte)
+    telefon_erlaubt = {re.sub(r"\D", "", t) for t in _TELEFON.findall(alles)}
+    erlaubt = _zahlen_in(_TELEFON.sub(" ", alles))
     erlaubt |= {str(i) for i in range(0, 13)}  # Aufzählungen, Monate, "1. Schritt"
-    return {z for z in _zahlen_in(quellen.ID_MUSTER.sub("", antwort)) if z not in erlaubt}
+    antwort = quellen.ID_MUSTER.sub("", antwort)
+    fremd = {t for t in _TELEFON.findall(antwort) if re.sub(r"\D", "", t) not in telefon_erlaubt}
+    fremd |= {z for z in _zahlen_in(_TELEFON.sub(" ", antwort)) if z not in erlaubt}
+    return fremd
+
+
+_EMPFEHLUNG = re.compile(
+    r"\b(da|weil) Sie\b[^.]{0,40}\b(selten|kaum|gesund|jung|wenig|oft|häufig)|in Ihrem Fall|für Sie (eher|besser|günstiger|sinnvoll)|"
+    r"\bich (würde|empfehle)|empfehle ich|empfehlen wir|sollten Sie (eine |die )?(höhere|tiefere|hohe|tiefe)|"
+    r"nehmen Sie (die|eine)|wählen Sie (die|eine) (höhere|tiefere|hohe|tiefe|Franchise von)|"
+    r"je vous (recommande|conseille)|dans votre cas|vous devriez|le consiglio|nel suo caso|dovrebbe scegliere",
+    re.I,
+)
+
+
+def verdeckte_empfehlung(text: str) -> str | None:
+    m = _EMPFEHLUNG.search(text)
+    return m.group(0) if m else None
 
 
 # --- Hauptfunktion -----------------------------------------------------------
@@ -210,20 +248,34 @@ def _rechnung_fuer(r: Route):
     if franchise is None:
         return None
     try:
-        return berechne(z["rechnung"], franchise, bereits, z.get("selbstbehalt_bereits") or 0)
+        return berechne(z["rechnung"], franchise, bereits, z.get("selbstbehalt_bereits") or 0, kind=r.kind)
     except Rechenfehler:
         return None
 
 
+def _rechnung_antwort(r: Route, ergebnis) -> dict:
+    """Rechenfälle: Apertus hat die Zahlen herausgezogen, die Antwort baut der Code.
+    Kein zweiter Modellaufruf: schneller und der Betrag kann nicht falsch formuliert werden."""
+    s = r.sprache
+    weg = rechenweg(ergebnis, s, gesprochen=True)
+    text = " ".join(weg) + " " + ANNAHME_KURZ[s] + " " + T[s]["kein_rat"]
+    ids = ["Q01"]
+    if ergebnis.franchise == 300 and not ergebnis.kind:
+        ids.append("Q02")
+    if ergebnis.rest_nach_franchise > 0:
+        ids.append("Q09" if ergebnis.kind else "Q03")
+    ids = quellen.gueltige(ids, s) or quellen.fuer_themen(["grundprinzip"], s)[:1]
+    return {"typ": "antwort", "text": text, "quellen": ids, "sprache": s,
+            "rechnung": {**ergebnis.als_dict(), "schritte": rechenweg(ergebnis, s), "annahmen": ANNAHMEN[s]}}
+
+
 def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     s = r.sprache
-    t = T[s]
     ergebnis = _rechnung_fuer(r) if r.typ == "antwort" else None
-    weg = rechenweg(ergebnis, s) if ergebnis else []
+    if ergebnis:
+        return _rechnung_antwort(r, ergebnis)
 
-    if r.typ == "antwort" and ergebnis:
-        aufgabe = AUFGABE["rechnung"].format(rechenweg="\n".join(weg), annahmen=" ".join(ANNAHMEN[s]))
-    elif r.typ == "rueckfrage":
+    if r.typ == "rueckfrage":
         namen = FEHLT_NAME["de"]
         fehlt = ", ".join(namen.get(f, f) for f in r.fehlt) or "Rechnungsbetrag, Franchise, bereits angerechnete Kosten"
         aufgabe = AUFGABE["rueckfrage"].format(fehlt=fehlt)
@@ -234,40 +286,51 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
 
     # Ohne Modell: nur was sicher ist.
     if not llm.konfiguriert():
-        return _ohne_modell(r, ergebnis, weg)
+        return _ohne_modell(r, None, [])
 
-    system = SYSTEM_ANTWORT.format(sprache=SPRACHNAME[s], quellen=quellen.als_prompt(s, ohne_kontakte=True))
+    themen = list(r.themen)
+    if r.typ == "keine_empfehlung":
+        themen.append("franchise_wahl")
+    ids_prompt = quellen.fuer_themen(themen, s)
+    system = SYSTEM_ANTWORT.format(sprache=SPRACHNAME[s], quellen=quellen.als_prompt(s, ohne_kontakte=True, ids=ids_prompt))
     nachrichten = [{"role": "system", "content": system}]
     nachrichten += _verlauf_nachrichten(verlauf)
     nachrichten.append({"role": "user", "content": f"{text}\n\n(Aufgabe für dich: {aufgabe})"})
 
-    erlaubt = [quellen.als_prompt(s), text, " ".join(weg)] + [n.get("text", "") for n in verlauf]
+    erlaubt = [quellen.als_prompt(s, ids=ids_prompt), text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"]
     roh = ""
     for versuch in range(2):
         try:
-            roh = llm.chat(nachrichten, max_tokens=400, temperatur=0.0 if versuch == 0 else 0.3)
+            roh = llm.chat(nachrichten, max_tokens=350, temperatur=0.0 if versuch == 0 else 0.3)
         except llm.LLMFehler:
-            return _ohne_modell(r, ergebnis, weg) if ergebnis else _feste_antwort("uebergabe", "fehler", s, extra=False)
+            return _ohne_modell(r, None, []) if r.typ != "antwort" else _feste_antwort("uebergabe", "fehler", s, extra=False)
         if "KEINE_QUELLE" in roh:
+            # Mit allen Themen nochmals versuchen, bevor wir übergeben.
+            if themen and versuch == 0:
+                themen = []
+                ids_prompt = quellen.fuer_themen([], s)
+                nachrichten[0]["content"] = SYSTEM_ANTWORT.format(sprache=SPRACHNAME[s], quellen=quellen.als_prompt(s, ohne_kontakte=True))
+                erlaubt[0] = quellen.als_prompt(s)
+                continue
             return _feste_antwort("uebergabe", "uebergabe_unsicher", s)
         ids = quellen.gueltige(quellen.zitierte_ids(roh), s)
         fremd = zahlenwaechter(roh, erlaubt)
-        zahlen_ok = not ergebnis or _zahlen_in(" ".join(ergebnis.zahlen())) <= _zahlen_in(roh)
-        if ids and not fremd and zahlen_ok:
+        empfehlung = verdeckte_empfehlung(roh)
+        if ids and not fremd and not empfehlung:
             break
         nachrichten.append({"role": "assistant", "content": roh})
         probleme = []
         if not ids:
             probleme.append("Es fehlt eine gültige Quellennummer in eckigen Klammern.")
         if fremd:
-            probleme.append(f"Diese Zahlen stehen in keiner Quelle: {', '.join(sorted(fremd))}. Entferne sie.")
-        if not zahlen_ok:
-            probleme.append("Übernimm die berechneten Beträge exakt.")
-        nachrichten.append({"role": "user", "content": "Korrigiere deine Antwort: " + " ".join(probleme)})
+            probleme.append(f"Diese Zahlen stehen in keiner Quelle und nicht in der Frage: {', '.join(sorted(fremd))}. Lass sie weg.")
+        if empfehlung:
+            probleme.append(f"«{empfehlung}» ist eine persönliche Empfehlung. Nenne die Faktoren nur allgemein.")
+        nachrichten.append({"role": "user", "content": "Korrigiere deine Antwort, höchstens 4 Sätze: " + " ".join(probleme)})
     else:
-        # Zwei Versuche ohne saubere Antwort.
-        if ergebnis:
-            return _ohne_modell(r, ergebnis, weg)
+        # Zwei Versuche ohne saubere Antwort: nichts Ungeprüftes ausgeben.
+        if r.typ in ("keine_empfehlung", "rueckfrage"):
+            return _ohne_modell(r, None, [])
         return _feste_antwort("uebergabe", "uebergabe_unsicher", s)
 
     antwort = {
@@ -277,11 +340,6 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
         "sprache": s,
     }
     _naechster_schritt(antwort)
-    if r.typ == "rueckfrage" and not ids:
-        antwort["quellen"] = []
-    if ergebnis:
-        antwort["rechnung"] = {**ergebnis.als_dict(), "schritte": weg, "annahmen": ANNAHMEN[s]}
-        antwort["text"] += " " + t["kein_rat"]
     return antwort
 
 
@@ -315,12 +373,9 @@ def _ohne_modell(r: Route, ergebnis, weg: list[str]) -> dict:
     s = r.sprache
     t = T[s]
     if ergebnis:
-        ids = _quellen_fuer_thema("grundprinzip", "franchise", "jahresobergrenze", sprache=s) or [q["id"] for q in quellen.alle(s)[:1]]
-        text = " ".join(weg) + f" {t['annahmen']}: " + " ".join(ANNAHMEN[s]) + " " + t["kein_rat"]
-        return {"typ": "antwort", "text": text, "quellen": ids, "sprache": s,
-                "rechnung": {**ergebnis.als_dict(), "schritte": weg, "annahmen": ANNAHMEN[s]}}
+        return _rechnung_antwort(r, ergebnis)
     if r.typ == "keine_empfehlung":
-        ids = _quellen_fuer_thema("franchise_wahl", sprache=s)[:2]
+        ids = [i for i in ("E03", "E06") if i in quellen.nach_id(s)] or _quellen_fuer_thema("franchise_wahl", sprache=s)[:2]
     elif r.typ == "rueckfrage":
         ids = _quellen_fuer_thema("grundprinzip", sprache=s)[:1]
     else:

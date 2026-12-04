@@ -11,7 +11,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
-from . import llm
+from . import llm, quellen
 
 ABSICHTEN = (
     "erklaerung",      # Begriffe, Regeln, Ablauf
@@ -36,6 +36,8 @@ class Route:
     fehlt: list[str] = field(default_factory=list)
     frage_kurz: str = ""
     quelle: str = "apertus"   # "apertus" oder "stichwort"
+    themen: list[str] = field(default_factory=list)
+    kind: bool = False
 
 
 SYSTEM = """Du bist der Router eines Voicebots für Fragen zur Schweizer Grundversicherung (Krankenkasse).
@@ -60,9 +62,16 @@ Zahlen ("zahlen"), nur was die Person im Gespräch selbst genannt hat, sonst nul
 "fehlt": Liste der Angaben, die für eine persönliche Rechnung fehlen (z.B. ["franchise", "franchise_bereits"]), sonst [].
 "sprache": Sprache der Frage: "de", "fr" oder "it". Schweizerdeutsch zählt als "de".
 "frage_kurz": die Frage in einem Satz auf Hochdeutsch, inklusive nötigem Kontext aus dem Verlauf.
+"kind": true, wenn es um ein Kind unter 18 geht, sonst false.
+"themen": 1 bis 3 Themen aus dieser Liste, die für die Antwort nötig sind: {themen}
 
 Gib nur das JSON-Objekt zurück, ohne Text davor oder danach:
-{"typ": "...", "absicht": "...", "sprache": "...", "zahlen": {"rechnung": null, "franchise": null, "franchise_bereits": null, "selbstbehalt_bereits": null}, "franchise_ausgeschoepft": null, "fehlt": [], "frage_kurz": "..."}"""
+{{"typ": "...", "absicht": "...", "sprache": "...", "zahlen": {{"rechnung": null, "franchise": null, "franchise_bereits": null, "selbstbehalt_bereits": null}}, "franchise_ausgeschoepft": null, "fehlt": [], "frage_kurz": "...", "kind": false, "themen": ["..."]}}"""
+
+
+def _system() -> str:
+    themen = sorted({q.get("thema", "") for q in quellen.alle("de") if q.get("typ") != "kontakt"} - {""})
+    return SYSTEM.format(themen=", ".join(themen))
 
 
 def _verlauf_text(verlauf: list[dict], max_nachrichten: int = 8) -> str:
@@ -89,9 +98,15 @@ def _zahl(wert) -> float | None:
 
 def _bereinige(roh: dict, sprache_vorgabe: str | None) -> Route:
     typ = roh.get("typ")
+    absicht = str(roh.get("absicht") or "").replace("ä", "ae")
+    # Kleine Modelle verwechseln die Felder: {"typ": "rechnung"} ist eine Absicht.
+    if typ in ABSICHTEN:
+        typ, absicht = None, typ
+    if absicht not in ABSICHTEN:
+        absicht = "erklaerung"
     if typ not in ("antwort", "rueckfrage", "keine_empfehlung", "uebergabe", "medizin"):
-        typ = "uebergabe"
-    absicht = roh.get("absicht") if roh.get("absicht") in ABSICHTEN else "erklaerung"
+        typ = {"rechnung": "antwort", "franchise_wahl": "keine_empfehlung", "eigene_daten": "uebergabe",
+               "medizinisch": "medizin", "ausserhalb": "uebergabe"}.get(absicht, "antwort")
     sprache = sprache_vorgabe or roh.get("sprache")
     if sprache not in ("de", "fr", "it"):
         sprache = "de"
@@ -107,6 +122,8 @@ def _bereinige(roh: dict, sprache_vorgabe: str | None) -> Route:
         franchise_ausgeschoepft=ausg if isinstance(ausg, bool) else None,
         fehlt=fehlt,
         frage_kurz=str(roh.get("frage_kurz") or "")[:500],
+        themen=[t for t in (roh.get("themen") or []) if isinstance(t, str)][:4],
+        kind=roh.get("kind") is True,
     )
 
 
@@ -116,18 +133,14 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
         if verlauf:
             nutzer += "Bisheriger Verlauf:\n" + _verlauf_text(verlauf) + "\n\n"
         nutzer += "Aktuelle Frage:\n" + text
-        try:
-            roh = llm.json_aus(
-                llm.chat(
-                    [{"role": "system", "content": SYSTEM}, {"role": "user", "content": nutzer}],
-                    max_tokens=350,
-                    json_modus=True,
-                )
-            )
-            r = _bereinige(roh, sprache)
-            return _plausibel(r, text, verlauf)
-        except llm.LLMFehler:
-            pass
+        nachrichten = [{"role": "system", "content": _system()}, {"role": "user", "content": nutzer}]
+        for modell in dict.fromkeys([llm.router_modell(), llm.modellname()]):
+            try:
+                roh = llm.json_aus(llm.chat(nachrichten, max_tokens=350, json_modus=True, modell=modell, versuche=2))
+                r = _bereinige(roh, sprache)
+                return _plausibel(r, text, verlauf)
+            except llm.LLMFehler:
+                continue
     return stichwort_route(text, verlauf, sprache)
 
 
@@ -142,11 +155,18 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     for k, v in list(r.zahlen.items()):
         if v is not None and _norm(str(v)) not in genannt:
             r.zahlen[k] = None
+    sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl") or r.typ in ("medizin", "keine_empfehlung")
+    hat_rechnung = r.zahlen.get("rechnung") is not None
+    hat_franchise = r.zahlen.get("franchise") is not None or bool(r.franchise_ausgeschoepft)
     # Rechnung mit allen nötigen Zahlen ist eine Antwort, keine Rückfrage.
-    if r.absicht == "rechnung" and r.zahlen.get("rechnung") is not None and (
-        r.zahlen.get("franchise") is not None or r.franchise_ausgeschoepft
+    if not sonderfall and hat_rechnung and hat_franchise:
+        r.typ, r.absicht = "antwort", "rechnung"
+    # Rechnungsbetrag ohne Franchise, oder «was muss ich zahlen» ohne Zahlen: nachfragen.
+    elif not sonderfall and r.typ != "uebergabe" and not r.franchise_ausgeschoepft and (
+        hat_rechnung or _BETRAG_FRAGE.search(text)
     ):
-        r.typ = "antwort"
+        r.typ, r.absicht = "rueckfrage", "rechnung"
+        r.fehlt = r.fehlt or [k for k in ("rechnung", "franchise", "franchise_bereits") if r.zahlen.get(k) is None]
     # Franchise erreicht, aber kein Betrag: allgemeine Regel erklären, nicht nachfragen.
     if r.typ == "rueckfrage" and r.franchise_ausgeschoepft and r.zahlen.get("rechnung") is None:
         r.typ, r.absicht = "antwort", "erklaerung"
@@ -190,11 +210,20 @@ _RE = {
                              r"am besten|conseill|recommand|quelle franchise|consigli|raccomand|quale franchigia", re.I),
     "eigene": re.compile(r"eigene[nr]? (rechnung|abrechnung)|mein(e)? konto|nachschauen|mit einem menschen|"
                          r"mitarbeiter|berater|conseiller|consulente", re.I),
-    "persoenlich": re.compile(r"(wie ?viel|was) (muss|müsste) ich|combien (dois|vais)-je|quanto devo|"
+    "persoenlich": re.compile(r"(wie ?viel|was) (muss|müsste) ich|(wie ?viel|was) ich\b.{0,30}\b(zahlen|bezahlen|tragen) muss|"
+                              r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|quanto devo|"
                               r"selber (zahlen|bezahlen)|moi-même|io stesso", re.I),
     "thema": re.compile(r"franchise|selbstbehalt|kostenbeteiligung|obergrenze|kalenderjahr|prämie|grundversicherung|"
                         r"quote-part|franchigia|aliquota|rechnung|facture|fattura", re.I),
 }
+
+
+# Frage nach dem eigenen Betrag (enger als "persoenlich", ohne «selber bezahlen»).
+_BETRAG_FRAGE = re.compile(
+    r"(wie ?viel|was) (muss|müsste) ich\b.{0,40}\b(zahlen|bezahlen|tragen)|(wie ?viel|was) ich\b.{0,30}\b(zahlen|bezahlen|tragen) muss|"
+    r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|quanto devo|quanto mi resta",
+    re.I,
+)
 
 
 def _sprache(text: str) -> str:

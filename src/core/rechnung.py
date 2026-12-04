@@ -45,6 +45,56 @@ ANNAHMEN = {
 }
 
 
+ANNAHME_KURZ = {
+    "de": "Dabei gehe ich vom vereinfachten Grundmodell aus: Die Rechnung ist anerkannt, ohne Spitalbeitrag und ohne Sonderfälle.",
+    "fr": "Je pars du modèle de base simplifié : la facture est reconnue, sans contribution hospitalière ni cas particuliers.",
+    "it": "Parto dal modello di base semplificato: la fattura è riconosciuta, senza contributo ospedaliero né casi particolari.",
+}
+
+GESPROCHEN = {
+    "de": {
+        "start": "Bei einer Rechnung von {r} Franken und einer Franchise von {f} Franken:",
+        "start_bereits": "Bei einer Rechnung von {r} Franken, einer Franchise von {f} Franken, von der schon {f0} Franken angerechnet sind:",
+        "start_kind": "Bei einer Rechnung von {r} Franken für ein Kind, ohne Franchise:",
+        "f": "Zuerst zahlen Sie {af} Franken selbst, das ist der noch offene Teil Ihrer Franchise.",
+        "f_null": "Ihre Franchise ist schon ausgeschöpft, dafür fällt nichts mehr an.",
+        "rest": "Vom Rest, also {rest} Franken, zahlen Sie zehn Prozent Selbstbehalt, das sind {sb} Franken.",
+        "rest_cap": "Vom Rest, {rest} Franken, wären es zehn Prozent, aber der Selbstbehalt ist auf {max} Franken pro Jahr begrenzt. Sie zahlen deshalb noch {sb} Franken.",
+        "kein_rest": "Die ganze Rechnung fällt unter die Franchise, ein Selbstbehalt kommt noch nicht dazu.",
+        "total": "Zusammen zahlen Sie {p} Franken, die Versicherung übernimmt {v} Franken.",
+    },
+    "fr": {
+        "start": "Pour une facture de {r} francs et une franchise de {f} francs :",
+        "start_bereits": "Pour une facture de {r} francs et une franchise de {f} francs, dont {f0} francs sont déjà payés :",
+        "start_kind": "Pour une facture de {r} francs pour un enfant, sans franchise :",
+        "f": "Vous payez d'abord {af} francs vous-même, la part encore ouverte de votre franchise.",
+        "f_null": "Votre franchise est déjà épuisée, vous ne payez plus rien à ce titre.",
+        "rest": "Sur le reste, soit {rest} francs, vous payez dix pour cent de quote-part, soit {sb} francs.",
+        "rest_cap": "Sur le reste, {rest} francs, ce serait dix pour cent, mais la quote-part est plafonnée à {max} francs par an. Vous payez donc encore {sb} francs.",
+        "kein_rest": "Toute la facture tombe dans la franchise, il n'y a pas encore de quote-part.",
+        "total": "Au total, vous payez {p} francs, l'assurance prend en charge {v} francs.",
+    },
+    "it": {
+        "start": "Con una fattura di {r} franchi e una franchigia di {f} franchi:",
+        "start_bereits": "Con una fattura di {r} franchi e una franchigia di {f} franchi, di cui {f0} franchi già pagati:",
+        "start_kind": "Con una fattura di {r} franchi per un bambino, senza franchigia:",
+        "f": "Prima paga {af} franchi di tasca propria, la parte ancora aperta della franchigia.",
+        "f_null": "La franchigia è già esaurita, per questa non paga più nulla.",
+        "rest": "Sul resto, cioè {rest} franchi, paga il dieci per cento di aliquota percentuale, cioè {sb} franchi.",
+        "rest_cap": "Sul resto, {rest} franchi, sarebbe il dieci per cento, ma l'aliquota è limitata a {max} franchi all'anno. Paga quindi ancora {sb} franchi.",
+        "kein_rest": "Tutta la fattura rientra nella franchigia, l'aliquota percentuale non si aggiunge ancora.",
+        "total": "In totale paga {p} franchi, l'assicurazione assume {v} franchi.",
+    },
+}
+
+
+VOM_REST = {
+    "de": ("Vom Rest, also", "Von der Rechnung,", "Vom Rest,"),
+    "fr": ("Sur le reste, soit", "Sur la facture,", "Sur le reste,"),
+    "it": ("Sul resto, cioè", "Sulla fattura,", "Sul resto,"),
+}
+
+
 class Rechenfehler(ValueError):
     """Ungültige Eingabe, etwa eine negative Rechnung."""
 
@@ -173,8 +223,12 @@ SCHRITTE = {
 }
 
 
-def rechenweg(e: Ergebnis, sprache: str = "de") -> list[str]:
-    """Der Rechenweg in Sätzen. Diese Sätze sind die Wahrheit für die Antwort."""
+def rechenweg(e: Ergebnis, sprache: str = "de", gesprochen: bool = False) -> list[str]:
+    """Der Rechenweg in Sätzen. Diese Sätze sind die Wahrheit für die Antwort.
+
+    gesprochen=True: ohne Nummerierung und «CHF», zum Vorlesen."""
+    if gesprochen:
+        return _gesprochen(e, sprache)
     t = SCHRITTE.get(sprache, SCHRITTE["de"])
     f_info = t["f_info"].format(f=chf(e.franchise)) if e.anteil_franchise > 0 else ""
     zeilen = [t["f"].format(r=chf(e.rechnung), af=chf(e.anteil_franchise), f_info=f_info)]
@@ -184,5 +238,33 @@ def rechenweg(e: Ergebnis, sprache: str = "de") -> list[str]:
         zeilen.append(t["rest_cap"].format(rest=chf(e.rest_nach_franchise), sb=chf(e.anteil_selbstbehalt)))
     else:
         zeilen.append(t["rest"].format(rest=chf(e.rest_nach_franchise), sb=chf(e.anteil_selbstbehalt)))
+    zeilen.append(t["total"].format(p=chf(e.anteil_person), v=chf(e.anteil_versicherung)))
+    return zeilen
+
+
+def _gesprochen(e: Ergebnis, sprache: str) -> list[str]:
+    t = GESPROCHEN.get(sprache, GESPROCHEN["de"])
+    if e.kind and e.franchise == 0:
+        start = t["start_kind"].format(r=chf(e.rechnung))
+    elif e.franchise_bereits > 0 and e.franchise_bereits < e.franchise:
+        start = t["start_bereits"].format(r=chf(e.rechnung), f=chf(e.franchise), f0=chf(e.franchise_bereits))
+    else:
+        start = t["start"].format(r=chf(e.rechnung), f=chf(e.franchise))
+    zeilen = [start]
+    if e.anteil_franchise > 0:
+        zeilen.append(t["f"].format(af=chf(e.anteil_franchise)))
+    elif e.franchise > 0:
+        zeilen.append(t["f_null"])
+    if e.rest_nach_franchise <= 0:
+        zeilen.append(t["kein_rest"])
+    else:
+        if e.selbstbehalt_gedeckelt:
+            max_sb = (MAX_SELBSTBEHALT_KINDER if e.kind else MAX_SELBSTBEHALT_ERWACHSENE) / 100
+            satz = t["rest_cap"].format(rest=chf(e.rest_nach_franchise), max=chf(max_sb), sb=chf(e.anteil_selbstbehalt))
+        else:
+            satz = t["rest"].format(rest=chf(e.rest_nach_franchise), sb=chf(e.anteil_selbstbehalt))
+        if e.anteil_franchise == 0:
+            satz = satz.replace(VOM_REST[sprache][0], VOM_REST[sprache][1]).replace(VOM_REST[sprache][2], VOM_REST[sprache][1])
+        zeilen.append(satz)
     zeilen.append(t["total"].format(p=chf(e.anteil_person), v=chf(e.anteil_versicherung)))
     return zeilen

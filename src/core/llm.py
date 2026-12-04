@@ -51,6 +51,15 @@ def modellname() -> str:
     return os.environ.get("LLM_NAME", "")
 
 
+def router_modell() -> str:
+    """Schnelles Modell für den Router: dieselbe Familie in 8B, abgeleitet aus LLM_NAME.
+
+    Gemessen am 4.12.2026: 8B-Router mit festen Nachregeln 20/20 im Testlauf,
+    1–3 s statt 5–9 s mit 70B. Ist LLM_NAME kein 70B-Modell, gilt LLM_NAME."""
+    name = modellname()
+    return name.replace("70B", "8B") if "70B" in name else name
+
+
 def chat(
     nachrichten: list[dict],
     *,
@@ -59,6 +68,7 @@ def chat(
     json_modus: bool = False,
     timeout: float = 60.0,
     versuche: int = 3,
+    modell: str | None = None,
 ) -> str:
     """Ein Chat-Completions-Aufruf. Gibt den Text der ersten Antwort zurück."""
     global _json_modus_abgelehnt
@@ -67,7 +77,7 @@ def chat(
 
     url = os.environ["LLM_BASE_URL"].rstrip("/") + "/chat/completions"
     body: dict = {
-        "model": os.environ["LLM_NAME"],
+        "model": modell or os.environ["LLM_NAME"],
         "messages": nachrichten,
         "max_tokens": max_tokens,
         "temperature": temperatur,

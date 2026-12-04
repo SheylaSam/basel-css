@@ -140,7 +140,7 @@ class MitSimuliertemModell(unittest.TestCase):
             "Zusammen CHF 370, die Versicherung zahlt CHF 630 [E02]. Rechnung CHF 1'000.",
         ])
         self.assertEqual(a["typ"], "antwort")
-        self.assertEqual(a["quellen"], ["E01", "E02"])
+        self.assertEqual(a["quellen"], ["Q01", "Q02", "Q03"])  # Rechnung: Text aus dem Code
         self.assertNotIn("[E01]", a["text"])
         self.assertEqual(a["rechnung"]["anteil_person"], 370)
 
