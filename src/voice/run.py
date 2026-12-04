@@ -17,6 +17,8 @@ WEB = ROOT / "src" / "web"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ui-only", action="store_true", help="Nur UI-Mock, ohne Sprachmodelle")
+    parser.add_argument("--setup-only", action="store_true",
+                        help="Nur Python-Umgebung und Stimme einrichten (für npm run dev)")
     parser.add_argument("--core", help="Später: vorhandene Core-Funktion, z.B. core:answer")
     parser.add_argument("--sources", help="Alternativer Quellenloader (Standard: knowledge:lade_quellen)")
     parser.add_argument("--asr-model", default="small")
@@ -31,7 +33,7 @@ def main():
         subprocess.run([npm, "ci"], cwd=WEB, check=True)
     if args.ui_only:
         os.chdir(WEB)
-        os.execv(npm, [npm, "run", "dev"])
+        os.execv(npm, [npm, "run", "dev:web"])
     python = VOICE / ".venv" / "bin" / "python"
     if python.exists():
         probe = subprocess.run(
@@ -54,6 +56,8 @@ def main():
     if not voice.exists() or not Path(str(voice) + ".json").exists():
         print("Lade deutsche Piper-Stimme (einmalig) …", flush=True)
         subprocess.run([str(python), "-m", "piper.download_voices", "--data-dir", str(models), "de_DE-thorsten-medium"], check=True)
+    if args.setup_only:
+        return
     subprocess.run([npm, "run", "build"], cwd=WEB, check=True)
     command = [str(python), "-m", "voice.server", "--asr-model", args.asr_model,
                "--tts-model", str(voice), "--web-dist", str(WEB / "dist"), "--port", args.port]
