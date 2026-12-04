@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { AudioLab } from "./AudioLab";
 import { APP_CONFIG } from "./config";
-import { safeLink } from "./contracts";
+import { dialects, safeLink } from "./contracts";
 import type { Language } from "./contracts";
+import { DialectAnswer } from "./DialectAnswer";
 import { useConversation } from "./useConversation";
 import type { Phase } from "./useConversation";
 import { DevErrorBoundary, DevPanel, DevToggleButton } from "./DevPanel";
@@ -91,14 +92,16 @@ export default function App() {
     () => devModeRequested() || import.meta.env.DEV,
   );
   const [modelStatus, setModelStatus] = useState<string>("loading");
-  // Bewusst einfach: fester Sprachserver-Modus, keine Einstellungsleiste.
+  // Bewusst einfach: fester Sprachserver-Modus, nur die Dialektwahl.
   // MockAdapter wird nicht mehr verwendet; Verbindung läuft über /voice/ws
   // (Vite-Proxy auf 127.0.0.1:8765, siehe vite.config.ts / src/voice/run.py).
   const [mode] = useState<"mock" | "server">("server");
   const [language] = useState<Language>("de");
   // Vorlesen ist ein optionales Zusatzziel; die Textantwort zählt.
   const [speak] = useState(false);
-  const conversation = useConversation(mode, language, speak);
+  // Dialekt der Antwort, pro Frage gelesen; "" = Hochdeutsch.
+  const [dialect, setDialect] = useState("");
+  const conversation = useConversation(mode, language, speak, dialect);
   const { phase, turns, capabilities } = conversation;
   const micButton = useRef<HTMLButtonElement>(null);
   const latest = turns.at(-1);
@@ -279,6 +282,28 @@ export default function App() {
             <span>{buttonLabel}</span>
           </button>
 
+          <div className="settings-bar">
+            <label className="setting">
+              <span>Dialekt der Antwort</span>
+              <select
+                value={dialect}
+                onChange={(event) => setDialect(event.target.value)}
+                disabled={phase === "listening"}
+              >
+                {dialects.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {dialect && (
+            <p className="language-note">
+              Von Apertus umgeschrieben · nicht von Muttersprachlern geprüft
+            </p>
+          )}
+
           {conversation.audioBlocked && (
             <button className="audio-unlock" onClick={conversation.resumeAudio}>
               <Icon name="sound" size={18} /> Audioantwort abspielen
@@ -345,7 +370,7 @@ export default function App() {
                         <span>{APP_CONFIG.productName}</span>
                         {turn.behavior && <small>{behaviorLabels[turn.behavior]}</small>}
                       </div>
-                      <p>{turn.answer}</p>
+                      <DialectAnswer turn={turn} />
                       {turn.sources.length > 0 ? (
                         <div className="sources">
                           <h4>Quellen zur Antwort</h4>

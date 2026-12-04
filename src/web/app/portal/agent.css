@@ -317,6 +317,25 @@
   color: var(--p-muted);
   padding-left: 4px;
 }
+.p-agent-dialect {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  padding-left: 4px;
+  font-size: 12px;
+  color: var(--p-muted);
+}
+.p-agent-dialect select {
+  margin-left: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--p-line);
+  border-radius: 8px;
+  background: #f6f9fb;
+  color: var(--p-ink);
+  font-size: 13px;
+}
 .p-agent-chips {
   display: flex;
   flex-wrap: wrap;

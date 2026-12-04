@@ -29,6 +29,11 @@ export type Turn = {
   contacts: Contact[];
   language?: string;
   behavior?: Behavior;
+  /** Dialektfassung der Antwort, falls Core eine geliefert hat. */
+  answerDialect?: string;
+  dialect?: string;
+  /** Beim Start der Frage gewählter Dialektcode ("" oder fehlend = Hochdeutsch). */
+  dialectRequested?: string;
   /** Turn ended without a transcript (error or interruption). */
   failed?: boolean;
 };
@@ -45,6 +50,7 @@ export function useConversation(
   mode: "mock" | "server",
   language: Language,
   speak = false,
+  dialect = "",
 ) {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [connected, setConnected] = useState(false);
@@ -71,6 +77,8 @@ export function useConversation(
   // Read per turn, so toggling does not restart the conversation.
   const speakRef = useRef(speak);
   speakRef.current = speak;
+  const dialectRef = useRef(dialect);
+  dialectRef.current = dialect;
   const setPhase = useCallback((value: Phase) => {
     phaseRef.current = value;
     setPhaseState(value);
@@ -142,6 +150,8 @@ export function useConversation(
             sources: event.sources ?? [],
             contacts: event.contacts ?? [],
             behavior: event.behavior,
+            answerDialect: event.dialectText,
+            dialect: event.dialect,
           });
           break;
         case "assistant.audio":
@@ -254,15 +264,20 @@ export function useConversation(
         (mimeType) => {
           turnId.current++;
           turnFinished.current = false;
+          const dialectRequested = dialectRef.current;
           setTurns((previous) =>
             [
               ...previous.map((turn) =>
                 turn.transcript ? turn : { ...turn, failed: true },
               ),
-              emptyTurn(turnId.current),
+              { ...emptyTurn(turnId.current), dialectRequested },
             ].slice(-20),
           );
-          adapter.current!.startListening(mimeType, speakRef.current);
+          adapter.current!.startListening(
+            mimeType,
+            speakRef.current,
+            dialectRequested,
+          );
           setPhase("listening");
         },
         (chunk) => {
@@ -316,11 +331,15 @@ export function useConversation(
         ensureSpeaker();
         turnId.current++;
         turnFinished.current = false;
+        const dialectRequested = dialectRef.current;
         setTurns((previous) =>
-          [...previous, { ...emptyTurn(turnId.current), transcript: text }].slice(-20),
+          [
+            ...previous,
+            { ...emptyTurn(turnId.current), transcript: text, dialectRequested },
+          ].slice(-20),
         );
         setPhase("thinking");
-        adapter.current!.sendText(text);
+        adapter.current!.sendText(text, dialectRequested);
         return true;
       } catch (error) {
         if (currentOperation === operation.current)
