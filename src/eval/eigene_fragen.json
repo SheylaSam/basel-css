@@ -83,5 +83,46 @@
     "frage_de": "Ich habe eine Rechnung über 800 Franken bekommen. Was bleibt an mir hängen?",
     "erwartetes_verhalten": "rueckfrage",
     "erwartung": {"quelle_noetig": false}
+  },
+  {
+    "nr": "F11",
+    "titel": "Zahlschreibweise: Punkt als Tausendertrenner (1.000)",
+    "sprache": "de",
+    "frage_de": "Meine Franchise beträgt 300 Franken und ich habe eine anerkannte Arztrechnung über 1.000 Franken. Es ist die erste Rechnung in diesem Jahr. Wie viel bezahle ich selber?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [370]}
+  },
+  {
+    "nr": "F12",
+    "titel": "Zahlschreibweise: ohne Tausendertrenner (1000)",
+    "sprache": "de",
+    "frage_de": "Meine Franchise beträgt 300 Franken und ich habe eine anerkannte Arztrechnung über 1000 Franken. Es ist die erste Rechnung in diesem Jahr. Wie viel bezahle ich selber?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [370]}
+  },
+  {
+    "nr": "F13",
+    "titel": "Zahlschreibweise: Beträge als Wort",
+    "sprache": "de",
+    "frage_de": "Meine Franchise beträgt dreihundert Franken und ich habe eine anerkannte Arztrechnung über tausend Franken. Es ist die erste Rechnung in diesem Jahr. Wie viel bezahle ich selber?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [370]}
+  },
+  {
+    "nr": "F14",
+    "titel": "Zahlschreibweise: Franchise 2.500 ist nicht 2,5",
+    "sprache": "de",
+    "frage_de": "Meine Franchise beträgt 2.500 Franken und ich habe eine anerkannte Arztrechnung über 1.200 Franken. Es ist die erste Rechnung in diesem Jahr. Wie viel bezahle ich selber?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [1200], "verbotene_betraege": [1.2, 2.5, 122.25, 390]}
+  },
+  {
+    "nr": "F15",
+    "titel": "Zahlschreibweise: Französisch mit Leerzeichen (1 000)",
+    "sprache": "fr",
+    "frage_original": "Ma franchise est de 300 francs et j'ai reçu une facture de médecin reconnue de 1 000 francs. C'est la première facture de cette année. Combien dois-je payer moi-même ?",
+    "frage_de": "Meine Franchise beträgt 300 Franken und ich habe eine anerkannte Arztrechnung über 1'000 Franken erhalten. Es ist die erste Rechnung in diesem Jahr. Wie viel muss ich selber bezahlen?",
+    "erwartetes_verhalten": "antwort",
+    "erwartung": {"quelle_noetig": true, "betraege": [370]}
   }
 ]
