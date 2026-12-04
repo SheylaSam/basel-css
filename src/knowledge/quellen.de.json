@@ -1,9 +1,9 @@
 {
   "meta": {
     "sprache": "de",
-    "version": "0.2-entwurf",
+    "version": "0.3",
     "abgerufen": "2026-12-04",
-    "hinweis": "Entwurf, noch nicht gegengelesen. Gesetzestexte (typ=gesetz) sind wörtlich aus der konsolidierten Fassung auf Fedlex übernommen. Einträge mit wortlaut=false sind eigene Zusammenfassungen. Das Feld pruefstatus sagt, ob der Originaltext gelesen wurde oder nur eine maschinelle Zusammenfassung der Seite.",
+    "hinweis": "Gegengelesen am 4.12.2026. Gesetzestexte (typ=gesetz, wortlaut=true) sind wörtliche Auszüge aus der konsolidierten Fassung auf Fedlex in der Sprache dieser Datei; ausgelassene Absätze und Sätze sind nicht markiert, der Titel nennt die übernommenen Absätze. Einträge mit wortlaut=false sind eigene Zusammenfassungen der verlinkten Seite. pruefstatus=original heisst, der Originaltext wurde gelesen. Das Feld hinweis ist intern und in allen Sprachdateien deutsch. IDs bezeichnen in allen Sprachen denselben Abschnitt. Fedlex-Prüfung vom 4.12.2026: Für KVG Art. 64 und KVV Art. 93, 94, 95, 103, 104 ist keine Änderung auf den 1.1.2027 publiziert. KVG Art. 64 wird laut Fedlex per 1.1.2032 geändert (AS 2025 107).",
     "lizenzen": {
       "bundesrecht": "Amtlicher Erlasstext des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Massgebend ist die Veröffentlichung in der Amtlichen Sammlung.",
       "css": "Inhalt von css.ch, urheberrechtlich geschützt. Hier nur in eigenen Worten zusammengefasst und verlinkt.",
@@ -199,26 +199,27 @@
       "thema": "kontakt_medizinisch",
       "typ": "kontakt",
       "titel": "CSS – Medizinische Beratung rund um die Uhr",
-      "text": "Für medizinische Fragen bietet CSS eine telefonische Beratung durch medizinische Fachpersonen an, rund um die Uhr unter 058 277 77 77. Die telefonische Erstberatung ist für CSS-Versicherte kostenlos und hängt nicht vom Versicherungsmodell ab. Eine ärztliche Beratung am Telefon, Rezepte und Arbeitsunfähigkeitszeugnisse werden wie ein Praxisbesuch abgerechnet, also mit Franchise und Selbstbehalt. Für Notfälle bei Kindern bis 18 Jahre gibt es die Kids Line unter 0800 444 333.",
+      "text": "Für medizinische Fragen bietet CSS eine telefonische Beratung durch medizinische Fachpersonen an, rund um die Uhr unter 058 277 77 77. Die telefonische Erstberatung ist für CSS-Versicherte kostenlos und hängt nicht vom Versicherungsmodell ab. Eine ärztliche Beratung am Telefon, Rezepte und Arbeitsunfähigkeitszeugnisse werden wie ein Praxisbesuch abgerechnet, also mit Franchise und Selbstbehalt. Je nach Telefonanbieter kann der Anruf Gebühren kosten. Für Notfälle bei Kindern bis 18 Jahre gibt es die Kids Line unter 0800 444 333.",
       "wortlaut": false,
       "herausgeber": "CSS",
       "stand": "2026-12-04",
       "url": "https://www.css.ch/de/privatkunden/meine-gesundheit/beratung/medizinischer-rat-24h.html",
       "lizenz": "css",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original"
     },
     {
       "id": "K02",
       "thema": "kontakt_kundenservice",
       "typ": "kontakt",
       "titel": "CSS – Kundenservice-Center",
-      "text": "Für Fragen zur persönlichen Abrechnung, zur eigenen Police oder zu Vertragsänderungen ist das Kundenservice-Center von CSS zuständig. Es ist von Montag bis Freitag von 8 bis 18 Uhr unter 0844 277 277 erreichbar.",
+      "text": "Für Fragen zur persönlichen Abrechnung, zur eigenen Police oder zu Vertragsänderungen verweist CSS auf das Kundenservice-Center. Es ist von Montag bis Freitag von 8 bis 18 Uhr unter 0844 277 277 erreichbar. CSS bietet ausserdem ein Kontaktformular im Internet und das Portal myCSS an.",
       "wortlaut": false,
       "herausgeber": "CSS",
       "stand": "2026-12-04",
-      "url": "https://www.css.ch/de/privatkunden/meine-gesundheit/beratung/medizinischer-rat-24h.html",
+      "url": "https://www.css.ch/de/privatkunden/schnell-erledigt/kontakt.html",
       "lizenz": "css",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original",
+      "hinweis": "Die Zuständigkeit ergibt sich aus den CSS-Seiten «Rechnung & Zahlung» und «Franchise ändern», die für Fragen dieselbe Nummer nennen. Die Kontaktseite selbst nennt Nummer und Zeiten."
     },
     {
       "id": "B01",
@@ -244,7 +245,7 @@
       "stand": "2026-12-04",
       "url": "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
       "lizenz": "bund_web",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original"
     },
     {
       "id": "E02",
@@ -257,7 +258,7 @@
       "stand": "2026-12-04",
       "url": "https://www.priminfo.admin.ch/de/faq",
       "lizenz": "bund_web",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original"
     },
     {
       "id": "E03",
@@ -270,7 +271,7 @@
       "stand": "2026-12-04",
       "url": "https://www.priminfo.admin.ch/de/sparen/grundversicherung",
       "lizenz": "bund_web",
-      "pruefstatus": "zusammenfassung",
+      "pruefstatus": "original",
       "hinweis": "Allgemeine Entscheidungsfaktoren. Der Bot leitet daraus keine persönliche Empfehlung ab."
     },
     {
@@ -278,67 +279,68 @@
       "thema": "franchise_wahl",
       "typ": "erklaerung",
       "titel": "BAG – Höhere Franchise heisst höheres finanzielles Risiko",
-      "text": "Erwachsene können eine Franchise zwischen 300 und 2500 Franken wählen. Eine höhere Franchise senkt die Prämie, dafür bezahlt man bei einer Behandlung zuerst mehr selbst. Das BAG weist darauf hin, dass man den gewählten Betrag im Krankheitsfall auch aufbringen können muss. Auch Leistungen nach einem Unfall unterliegen der Kostenbeteiligung.",
+      "text": "Erwachsene können eine Franchise zwischen 300 und 2500 Franken wählen, Kinder und Jugendliche bis 18 Jahre zwischen 0 und 600 Franken. Eine höhere Franchise senkt die Prämie, dafür bezahlt man bei einer Behandlung zuerst mehr selbst. Das BAG weist darauf hin, dass man den gewählten Betrag im Krankheitsfall auch aufbringen können muss.",
       "wortlaut": false,
       "herausgeber": "Bundesamt für Gesundheit BAG",
       "stand": "2026-12-04",
       "url": "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen",
       "lizenz": "bund_web",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original"
     },
     {
       "id": "E05",
       "thema": "franchise_wahl",
       "typ": "erklaerung",
       "titel": "Priminfo – Höchstrabatt pro Jahr je Franchise",
-      "text": "Der Prämienrabatt für eine höhere Franchise ist gesetzlich begrenzt. Für Erwachsene beträgt der Höchstrabatt pro Jahr: bei Franchise 500 Franken 140 Franken, bei 1000 Franken 490 Franken, bei 1500 Franken 840 Franken, bei 2000 Franken 1190 Franken, bei 2500 Franken 1540 Franken. Der tatsächliche Rabatt hängt von Versicherer, Wohnort und Modell ab.",
+      "text": "Der Prämienrabatt für eine höhere Franchise ist gesetzlich auf 70 Prozent des zusätzlich übernommenen Risikos begrenzt. Höchstrabatt pro Jahr für Erwachsene: bei Franchise 500 Franken 140 Franken, bei 1000 Franken 490 Franken, bei 1500 Franken 840 Franken, bei 2000 Franken 1190 Franken, bei 2500 Franken 1540 Franken. Für Kinder: bei Franchise 100 Franken 70 Franken, bei 200 Franken 140, bei 300 Franken 210, bei 400 Franken 280, bei 500 Franken 350, bei 600 Franken 420 Franken. Der Höchstrabatt wird nur gewährt, wenn die Minimalprämie von 50 Prozent der ordentlichen Prämie erreicht bleibt.",
       "wortlaut": false,
       "herausgeber": "Bundesamt für Gesundheit BAG (Priminfo)",
       "stand": "2026-12-04",
       "url": "https://www.priminfo.admin.ch/de/sparen/grundversicherung",
       "lizenz": "bund_web",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original"
     },
     {
       "id": "E06",
       "thema": "franchise_wahl",
       "typ": "erklaerung",
       "titel": "Priminfo – Franchisenrechner als nächster Schritt",
-      "text": "Der Franchisenrechner des Bundes vergleicht die jährlichen Gesamtkosten für jede Franchise. Man gibt Wohnort, Geburtsjahr, Krankenkasse, Modell, Unfalldeckung und die erwarteten Gesundheitskosten ein. Der Rechner ist anonym und werbefrei.",
+      "text": "Der Franchisenrechner des Bundes vergleicht die gesamten Kosten pro Jahr für jede Franchise. Man gibt Wohnort oder Postleitzahl, Geburtsjahr, Krankenkasse und Versicherungsmodell an, dazu ob die Person ein Kind ist und ob sie die Unfalldeckung braucht. Das Ergebnis hängt von den erwarteten Gesundheitskosten im Jahr ab.",
       "wortlaut": false,
       "herausgeber": "Bundesamt für Gesundheit BAG (Priminfo)",
       "stand": "2026-12-04",
       "url": "https://www.priminfo.admin.ch/de/sparen/franchisenrechner",
       "lizenz": "bund_web",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original",
+      "hinweis": "Beschreibung nach den Formularfeldern und Hilfetexten der Seite. Der Rechner selbst wurde nicht ausgeführt."
     },
     {
       "id": "E07",
       "thema": "franchise_wahl",
       "typ": "erklaerung",
       "titel": "CSS – Franchise ändern: Fristen und Meldewege",
-      "text": "Bei CSS kann die Franchise jedes Jahr angepasst werden, unabhängig von der Krankengeschichte. Die neue Franchise gilt ab 1. Januar. Wer die Franchise senken will, meldet das bis zum letzten Arbeitstag im November. Wer sie erhöhen will, meldet das bis zum letzten Arbeitstag im Dezember. Meldewege sind das Online-Formular, myCSS oder das Kundenservice-Center unter 0844 277 277.",
+      "text": "Bei CSS kann die Franchise jedes Jahr geändert werden. Die neue Franchise gilt ab 1. Januar. Wer die Franchise senken will, meldet das bis zum letzten Arbeitstag im November. Wer sie erhöhen will, meldet das bis zum letzten Arbeitstag im Dezember, jeweils innerhalb der Öffnungszeiten. Meldewege sind das Online-Formular, myCSS oder das Kundenservice-Center unter 0844 277 277. CSS bietet für Erwachsene die Franchisen 300, 500, 1000, 1500, 2000 und 2500 Franken an, für Kinder 0, 100, 200, 300, 400 und 600 Franken.",
       "wortlaut": false,
       "herausgeber": "CSS",
       "stand": "2026-12-04",
       "url": "https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen/versicherung-anpassen/franchise-aendern.html",
       "lizenz": "css",
-      "pruefstatus": "zusammenfassung",
-      "hinweis": "Die Quellen nennen die Fristen leicht unterschiedlich: BAG schreibt 30. November bzw. empfiehlt Mitte Dezember, eine andere CSS-Seite nennt 30. November und 31. Dezember. Für verbindliche Daten ans Kundenservice-Center verweisen."
+      "pruefstatus": "original",
+      "hinweis": "Die Quellen nennen die Fristen unterschiedlich. Senken: CSS «Franchise ändern» und Priminfo-FAQ nennen den letzten Arbeitstag im November, BAG und CSS «Kostenbeteiligung» den 30. November. Laut Priminfo-FAQ gilt der 30. November oder der letzte Arbeitstag davor, wenn er auf Samstag, Sonntag oder Feiertag fällt. Erhöhen: CSS «Franchise ändern» nennt den letzten Arbeitstag im Dezember, CSS «Kostenbeteiligung» den 31. Dezember, BAG und Priminfo empfehlen spätestens Mitte Dezember. Für verbindliche Daten ans Kundenservice-Center verweisen. Das Gesetz (Q05) lässt für Kinder auch 500 Franken zu; CSS bietet diese Stufe nicht an."
     },
     {
       "id": "E08",
       "thema": "franchise_wahl",
       "typ": "erklaerung",
       "titel": "CSS – Faustregel und Reserve",
-      "text": "CSS nennt als allgemeine Faustregel: Wer mit jährlichen Krankheitskosten unter 2000 Franken rechnet, fährt mit der Franchise von 2500 Franken günstiger, bei höheren Kosten mit der Franchise von 300 Franken. Wer die höchste Franchise wählt, sollte laut CSS eine Reserve von mindestens 3200 Franken haben.",
+      "text": "CSS nennt als allgemeine Faustregel: Bei jährlichen Krankheitskosten unter 2000 Franken ist die Franchise von 2500 Franken sinnvoll, bei Krankheitskosten über 2000 Franken die Franchise von 300 Franken. Für die höchste Franchise empfiehlt CSS eine Reserve von mindestens 3200 Franken.",
       "wortlaut": false,
       "herausgeber": "CSS",
       "stand": "2026-12-04",
       "url": "https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen/versicherung-anpassen/franchise-aendern.html",
       "lizenz": "css",
-      "pruefstatus": "zusammenfassung",
-      "hinweis": "Veröffentlichte allgemeine Faustregel von CSS. Nur als solche zitieren, nicht als persönliche Empfehlung formulieren."
+      "pruefstatus": "original",
+      "hinweis": "Veröffentlichte allgemeine Faustregel von CSS. Nur als solche zitieren, nicht als persönliche Empfehlung formulieren. Offener Entscheid: ob der Abschnitt im Korpus bleibt."
     },
     {
       "id": "E09",
@@ -359,7 +361,7 @@
       "thema": "kalenderjahr",
       "typ": "erklaerung",
       "titel": "CSS – Behandlungsdatum und Reihenfolge der Rechnungen",
-      "text": "Massgebend für Franchise und Selbstbehalt ist das Behandlungsdatum. CSS rechnet in der Reihenfolge ab, in der die Rechnungen eingehen. Der Selbstbehalt beträgt 10 Prozent der Kosten über der Franchise, höchstens 700 Franken pro Jahr für Erwachsene und 350 Franken für Kinder bis zum vollendeten 18. Altersjahr.",
+      "text": "Massgebend für Franchise und Selbstbehalt ist das Behandlungsdatum. CSS rechnet in der Reihenfolge ab, in der die Rechnungen eingehen. Der Selbstbehalt beträgt 10 Prozent der Kosten über der Franchise, höchstens 700 Franken pro Jahr für Erwachsene und 350 Franken für Kinder bis zum vollendeten 18. Altersjahr. Der Spitalbeitrag von 15 Franken pro Tag wird nicht an diese Höchstbeträge angerechnet.",
       "wortlaut": false,
       "herausgeber": "CSS",
       "stand": "2024-01-01",
@@ -372,26 +374,27 @@
       "thema": "leistungsabrechnung",
       "typ": "erklaerung",
       "titel": "CSS – Was die Leistungsabrechnung zeigt",
-      "text": "Die Leistungsabrechnung zeigt, wer welche Kosten trägt: was man selbst bezahlt, was CSS übernimmt und welche Kosten nicht versichert sind. Sie weist Franchise und Selbstbehalt aus, zusammen ergeben sie die Kostenbeteiligung. In myCSS sind die Leistungsabrechnungen der letzten fünf Jahre einsehbar, dazu der bisher bezahlte Selbstbehalt in der Jahresübersicht.",
+      "text": "Die Leistungsabrechnung zeigt, wer welche Kosten trägt: was man selbst bezahlt, was CSS übernimmt und welche Kosten nicht versichert sind. Sie weist Franchise und Selbstbehalt aus, zusammen ergeben sie die Kostenbeteiligung. In myCSS sind die Leistungsabrechnungen der letzten fünf Jahre einsehbar.",
       "wortlaut": false,
       "herausgeber": "CSS",
       "stand": "2026-12-04",
       "url": "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/rechnung-zahlung.html",
       "lizenz": "css",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original"
     },
     {
       "id": "E12",
       "thema": "jahresobergrenze",
       "typ": "erklaerung",
       "titel": "CSS – Tieferer Höchstbetrag im Modell Multimed",
-      "text": "Der Höchstbetrag des Selbstbehalts beträgt für Erwachsene 700 Franken pro Kalenderjahr. Im CSS-Modell Multimed liegt er bei 400 Franken. Für Kinder beträgt er 350 Franken.",
+      "text": "Der Höchstbetrag des Selbstbehalts beträgt für Erwachsene 700 Franken pro Kalenderjahr. Im CSS-Modell Multimed liegt er bei 400 Franken. Für Kinder beträgt er 350 Franken. In myCSS zeigt die Jahresübersicht alle Abrechnungen.",
       "wortlaut": false,
       "herausgeber": "CSS",
       "stand": "2026-12-04",
       "url": "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html",
       "lizenz": "css",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original",
+      "hinweis": "Der Wert von 400 Franken gilt nur für das CSS-Modell Multimed. Der gesetzliche Höchstbetrag ist 700 Franken (Q03). Der Satz zur Jahresübersicht stammt von derselben Seite; die deutsche und die italienische Fassung nennen dort den Selbstbehalt, die französische die Franchise, deshalb steht hier keiner der beiden Begriffe."
     },
     {
       "id": "E13",
@@ -404,20 +407,22 @@
       "stand": "2026-12-04",
       "url": "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte",
       "lizenz": "bund_web",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original",
+      "hinweis": "Die Bedingung (austauschbares, günstigeres Präparat) steht in der FAQ der BAG-Seite «Prämien und Kostenbeteiligung», der Satz zum Originalpräparat auf beiden BAG-Seiten."
     },
     {
       "id": "E14",
       "thema": "spital",
       "typ": "erklaerung",
-      "titel": "BAG – Franchise und Selbstbehalt gelten auch im Spital",
-      "text": "Franchise und Selbstbehalt gelten für ambulante und für stationäre Behandlungen, solange sie im Kalenderjahr noch nicht ausgeschöpft sind. Der Spitalbeitrag von 15 Franken pro Tag kommt zusätzlich dazu und wird nicht an Franchise oder Selbstbehalt angerechnet.",
+      "titel": "BAG – Franchise und Selbstbehalt gelten auch im Spital und nach einem Unfall",
+      "text": "Franchise und Selbstbehalt gelten für ambulante und für stationäre Behandlungen, solange sie im Kalenderjahr noch nicht ausgeschöpft sind. Der Spitalbeitrag von 15 Franken pro Tag kommt zu Franchise und Selbstbehalt dazu. Auch Leistungen nach einem Unfall, die über die Krankenkasse laufen, unterliegen Franchise und Selbstbehalt.",
       "wortlaut": false,
       "herausgeber": "Bundesamt für Gesundheit BAG",
       "stand": "2026-12-04",
       "url": "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
       "lizenz": "bund_web",
-      "pruefstatus": "zusammenfassung"
+      "pruefstatus": "original",
+      "hinweis": "Dass der Spitalbeitrag nicht an Franchise und Selbstbehalt angerechnet wird, steht nicht beim BAG, sondern bei CSS (siehe E10)."
     }
   ]
 }
