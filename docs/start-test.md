@@ -63,7 +63,7 @@ Das Auswahlfeld «Lokaler Sprachserver» liegt weiter unten auf der Seite und is
 `python3` ist auf diesem Mac Version 3.10.13. Der Start installiert rund 30 Sekunden lang alles und bricht dann ab:
 
 ```
-ImportError: cannot import name 'NotRequired' from 'typing' (/Users/sheyla/.pyenv/versions/3.10.13/lib/python3.10/typing.py)
+ImportError: cannot import name 'NotRequired' from 'typing' (<Pfad>/python3.10/typing.py)
 ```
 
 Danach kommt **derselbe Fehler auch mit `python3.12`**, weil `run.py` das vorhandene `src/voice/.venv` weiterverwendet. Abhilfe:
@@ -130,7 +130,9 @@ Auf der Festplatte kommen `.venv` (300 MB) und `node_modules` (75 MB) dazu.
 
 ## Vorlage für README und Report
 
-Voraussetzung: Python 3.11 oder neuer, Node.js 22.12 oder neuer. Zeigt `python3 --version` 3.11 oder mehr, geht auch `python3` statt `python3.11`.
+**Übergangslösung.** `struktur.md` verlangt genau drei Umgebungsvariablen (Regel 2) und den Start mit einem Befehl (Regel 8). Der Präfix `HF_HUB_DISABLE_XET=1` ist eine zusätzliche Variable. Er entfällt, sobald `run.py` sie selbst setzt ([Issue 39](https://github.com/SheylaSam/basel-css/issues/39)). Das Anlegen der `.env` bleibt als einmalige Vorbereitung, danach ist der Start ein Befehl.
+
+Voraussetzung: Node.js 22.12 oder neuer und Python 3.11 oder neuer. Jede Version ab 3.11 geht, zum Beispiel `python3.12` statt `python3.11` (geprüft sind 3.11 und 3.14), aber kein Python von `uv` (Blocker 4). Liegt von einem früheren Versuch noch ein altes `src/voice/.venv` da, vorher `rm -rf src/voice/.venv` ausführen.
 
 ```bash
 cp .env.example .env
