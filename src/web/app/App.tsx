@@ -480,14 +480,6 @@ export default function App() {
               </div>
             )}
           </div>
-          {speak && (
-            // Der Sprachserver wertet speak/dialectVoice bei text.query noch nicht aus
-            // (src/voice/server.py). Entfernen, sobald er getippte Fragen vorliest.
-            <p className="language-note">
-              Vorgelesen werden zurzeit nur gesprochene Fragen; getippte Fragen und
-              Beispielfragen beantwortet der Assistent als Text.
-            </p>
-          )}
           {dialectAllowed && dialect && (
             <p className="language-note">
               {v2Active && dialect === AUTO_DIALECT

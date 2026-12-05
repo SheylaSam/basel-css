@@ -78,7 +78,10 @@ Getippte Fragen (Texteingabe im Portal) kommen ohne Audio:
 ```
 
 `dialect` gilt hier genauso wie bei `audio.start`; ein ungültiger Wert ergibt
-`conversation.error`, und die Frage wird nicht verarbeitet.
+`conversation.error`, und die Frage wird nicht verarbeitet. Ebenso optional wie
+bei `audio.start`: `"speak": true` liest die Antwort vor, `"dialectVoice": true`
+spricht die geprüfte Dialektfassung mit der Dialektstimme (nur zusammen mit
+`speak`).
 
 Der Server überspringt dann die Spracherkennung, sendet `transcript.final` mit
 dem Text und antwortet wie nach `audio.end`. Leerer Text oder mehr als 1000

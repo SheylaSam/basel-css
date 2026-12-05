@@ -114,8 +114,7 @@ export interface VoiceAdapter {
   stopListening(): void;
   /**
    * Getippte Frage: gleicher Weg wie Sprache, nur ohne Spracherkennung.
-   * speak/dialectVoice wie bei startListening (der Server wertet sie bei
-   * text.query noch nicht aus, siehe src/voice/server.py).
+   * speak/dialectVoice wie bei startListening.
    */
   sendText(text: string, dialect?: string, speak?: boolean, dialectVoice?: boolean): void;
   interruptAssistant(): void;

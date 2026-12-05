@@ -601,7 +601,11 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             turn = next_turn
                             recording = False
                             chunks.clear()
-                            task = asyncio.create_task(process(None, turn, dialect=dialect, typed=text.strip()))
+                            # Vorlesen und Dialektstimme wie bei audio.start, nur auf Wunsch.
+                            speak = data.get("speak") is True
+                            dialect_voice = data.get("dialectVoice") is True
+                            task = asyncio.create_task(process(None, turn, speak, dialect, typed=text.strip(),
+                                                               dialect_voice=dialect_voice))
                         elif kind not in {"audio.end"}:
                             # Unknown events must not leave the client waiting.
                             await emit({"type": "conversation.error", "message": "Dieses Ereignis kennt der Sprachserver nicht. Bitte Seite und Server aktualisieren."})
