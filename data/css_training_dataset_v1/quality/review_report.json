@@ -849,7 +849,7 @@
  "offene_fragen": [
   "Aargauerdeutsch: niemand im Team spricht es; die Texte sind nicht muttersprachlich geprüft.",
   "Lizenzen: CSS- und Bundes-Webinhalte sind im Korpus nur zusammengefasst; Antworten geben diese Zusammenfassungen sinngemäss wieder.",
-  "ElevenLabs: Nutzungsrechte für Training und Vereinbarkeit mit den Hackathon-Regeln ungeklärt, keine Audiodateien erzeugt.",
-  "Umfang: Pilot mit 20 Familien; Ausbau auf 100 erst nach Freigabe."
+  "Audio: ElevenLabs nicht verwendet (voice_id leer, Ordner elevenlabs/ nur Vorlage); Vertonung lokal mit Piper (audio_piper.py), Stimmen CC BY-NC 4.0.",
+  "Umfang: 100 Familien in 5 Varianten; sprachlich geprüft nur Basel css_0001–0020."
  ]
 }
