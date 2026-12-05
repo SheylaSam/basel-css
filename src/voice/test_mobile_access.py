@@ -4,7 +4,7 @@ import unittest
 
 from aiohttp.test_utils import TestClient, TestServer
 
-from voice.server import create_app
+from voice.server import create_app, netz_warnung
 
 
 class MobileAccessTest(unittest.IsolatedAsyncioTestCase):
@@ -50,6 +50,21 @@ class MobileAccessTest(unittest.IsolatedAsyncioTestCase):
         client = await self.start(allowed_hosts=["10.0.2.2"])
         response = await client.get("/voice/health")
         self.assertEqual(response.status, 200)
+
+
+class NetzWarnungTest(unittest.TestCase):
+    def test_loopback_without_warning(self):
+        for host in ("127.0.0.1", "localhost", "::1"):
+            self.assertIsNone(netz_warnung(host))
+
+    def test_all_interfaces_warns(self):
+        warnung = netz_warnung("0.0.0.0")
+        self.assertIn("WARNUNG", warnung)
+        self.assertIn("/voice/ws", warnung)
+        self.assertIn("keine Zugriffskontrolle", warnung)
+
+    def test_lan_ip_warns(self):
+        self.assertIsNotNone(netz_warnung("192.168.1.20"))
 
 
 if __name__ == "__main__":

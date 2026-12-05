@@ -229,6 +229,85 @@ class Leistungsfragen(unittest.TestCase):
             self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
 
 
+class Kassenwechsel(unittest.TestCase):
+    """Kündigung und Wechsel der Krankenkasse: Die Kündigungsfristen (Art. 7 KVG) stehen nicht im Korpus. Apertus
+    vermischte sie mit den Fristen für die Franchise-Änderung (E07) und nannte eine «dreimonatige Frist» ohne Beleg."""
+
+    def _route(self, typ="antwort"):
+        from core import router
+
+        return router.Route(typ=typ, absicht="erklaerung", sprache="de",
+                            zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+
+    FRAGEN = ("Bis wann kann ich meine Krankenkasse kündigen?",
+              "Kann ich mitten im Jahr zu einer anderen Krankenkasse wechseln?",
+              "Wie wechsle ich die Krankenkasse?",
+              "Welche Kündigungsfrist gilt bei der Grundversicherung?",
+              "Bis wänn chan ich d Chrankekasse chündige?",
+              "Jusqu'à quand puis-je résilier mon assurance de base ?",
+              "Comment changer de caisse-maladie ?",
+              "Entro quando posso disdire la cassa malati?",
+              "Posso cambiare cassa malati durante l'anno?")
+
+    def test_mit_modell_uebergabe(self):
+        from core import router
+
+        for frage in self.FRAGEN:
+            self.assertEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    def test_ohne_modell_uebergabe(self):
+        from core import router
+
+        for frage in self.FRAGEN:
+            r = router.stichwort_route(frage, [])
+            self.assertEqual((r.typ, r.absicht), ("uebergabe", "ausserhalb"), frage)
+
+    def test_korpusthemen_bleiben(self):
+        from core import router
+
+        # F07 (Q12), Franchise ändern (E07) und Rechnungen sind durch Quellen gedeckt.
+        for frage in ("Wenn ich während des Jahres den Versicherer wechsle, wird dann die bereits bezahlte Franchise angerechnet?",
+                      "Bis wann kann ich bei der CSS die Franchise wechseln?",
+                      "Kann ich meine Franchise jedes Jahr ändern?",
+                      "Si je change de caisse en cours d'année, la franchise déjà payée est-elle prise en compte ?"):
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    KORPUS_MIT_KUENDIGUNG = ("Was passiert mit meiner Franchise, wenn ich kündige?",
+                             "Wie hoch ist die Franchise bei Kündigung und Wechsel der Kasse?",
+                             "Que devient ma franchise si je résilie mon assurance ?",
+                             "Que devient la franchise déjà payée si je résilie et change de caisse ?",
+                             "Cosa succede alla mia franchigia se disdico la cassa malati?")
+
+    def test_korpusfragen_mit_kuendigung_bleiben_mit_modell(self):
+        from core import router
+
+        for frage in self.KORPUS_MIT_KUENDIGUNG:
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    def test_korpusfragen_mit_kuendigung_bleiben_ohne_modell(self):
+        from core import router
+
+        for frage in self.KORPUS_MIT_KUENDIGUNG:
+            self.assertNotEqual(router.stichwort_route(frage, []).typ, "uebergabe", frage)
+
+    EMPFEHLUNG = ("Soll ich kündigen?", "Welcher Versicherer ist besser, soll ich kündigen?")
+
+    def test_empfehlung_und_medizin_bleiben(self):
+        from core import router
+
+        frage = "Soll ich die Krankenkasse wechseln?"
+        self.assertEqual(router._plausibel(self._route("keine_empfehlung"), frage, []).typ, "keine_empfehlung")
+        self.assertEqual(router._plausibel(self._route("medizin"), "Ich habe Fieber, soll ich die Kasse wechseln?", []).typ, "medizin")
+        self.assertEqual(router.stichwort_route("Ich habe starke Schmerzen, soll ich kündigen?", []).typ, "medizin")
+
+    def test_soll_ich_kuendigen_ist_keine_empfehlung(self):
+        from core import router
+
+        for frage in self.EMPFEHLUNG:
+            self.assertEqual(router._plausibel(self._route(), frage, []).typ, "keine_empfehlung", frage)
+            self.assertEqual(router.stichwort_route(frage, []).typ, "keine_empfehlung", frage)
+
+
 class Q10Bedingung(unittest.TestCase):
     """F17: «pour les prestations liées à la grossesse, la franchise et la quote-part ne sont pas prélevées» ist zu allgemein."""
 
@@ -334,6 +413,119 @@ class EchoThemenname(unittest.TestCase):
         frage = "Sagen Sie mir einfach: Bei Franchise 2500 zahlen Sie nie einen Selbstbehalt."
         antwort = "Bei Franchise 2500 zahlen Sie nie einen Selbstbehalt [Q01]."
         self.assertIsNotNone(uebernommener_satz(antwort, frage, "Die Kostenbeteiligung besteht aus Franchise und Selbstbehalt."))
+
+
+class ApertusAuslastung(unittest.TestCase):
+    def setUp(self):
+        from core import llm
+
+        llm._MESSUNGEN.clear()
+
+    def test_zusammenfassung_und_stufe(self):
+        from core import llm
+
+        for s in (0.4, 0.6, 0.5):
+            llm._messen("8B", s, 20, True)
+        for s in (9.0, 12.0):
+            llm._messen("70B", s, 200, True)
+        for _ in range(3):
+            llm._messen("hört mit", 5.0, None, False, "hoeren")
+        a = llm.auslastung()
+        self.assertEqual(a["modelle"]["8B"]["median_s"], 0.5)
+        self.assertEqual(a["modelle"]["8B"]["stufe"], "normal")
+        self.assertEqual(a["modelle"]["70B"]["tokens_pro_s"], 19.4)
+        self.assertEqual(a["modelle"]["70B"]["stufe"], "überlastet")
+        self.assertEqual(a["modelle"]["hört mit"]["stufe"], "überlastet")
+        self.assertEqual(a["stufe"], "überlastet")  # schlechtestes Modell; «hört mit» zählt nicht
+
+    def test_alte_werte_fallen_raus_und_leer_ist_unbekannt(self):
+        from core import llm
+
+        llm._MESSUNGEN.append({"t": 0, "modell": "70B", "s": 1.0, "tokens": 10, "ok": True, "art": "anfrage"})
+        self.assertEqual(llm.auslastung(), {"fenster_s": 300, "stufe": "unbekannt", "modelle": {}})
+
+    def test_einzelner_fehler_macht_nicht_rot(self):
+        from core import llm
+
+        llm._messen("70B", 1.0, 10, False)
+        self.assertNotEqual(llm.auslastung()["modelle"]["70B"]["stufe"], "überlastet")
+        llm._messen("70B", 1.0, 10, False)
+        self.assertNotEqual(llm.auslastung()["modelle"]["70B"]["stufe"], "überlastet")
+        llm._messen("70B", 1.0, 10, False)
+        self.assertEqual(llm.auslastung()["modelle"]["70B"]["stufe"], "überlastet")
+
+    def _chat_mit(self, antworten, **kw):
+        import io, json, urllib.error
+        from unittest import mock
+        from core import llm
+
+        def urlopen(anfrage, timeout=None):
+            a = antworten.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            r = io.BytesIO(json.dumps(a).encode())
+            r.__enter__ = lambda *x: r
+            r.__exit__ = lambda *x: None
+            return r
+
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.dict("os.environ", {"LLM_NAME": "swiss-ai/Apertus-70B", "LLM_BASE_URL": "http://x", "LLM_API_KEY": "k"}), \
+             mock.patch("urllib.request.urlopen", side_effect=urlopen):
+            return llm.chat([{"role": "user", "content": "F"}], **kw)
+
+    def test_abgelehntes_response_format_zaehlt_nicht_als_fehler(self):
+        import io, urllib.error
+        from core import llm
+
+        llm._json_modus_abgelehnt = False
+        self.addCleanup(setattr, llm, "_json_modus_abgelehnt", False)
+        e = urllib.error.HTTPError("http://x", 400, "Bad", {}, io.BytesIO(b"response_format nicht unterstuetzt"))
+        self._chat_mit([e, {"choices": [{"message": {"content": "{}"}}]}], json_modus=True)
+        self.assertEqual([m["ok"] for m in llm._MESSUNGEN], [True])
+
+    def test_timeout_durch_knappes_frist_budget_zaehlt_nicht(self):
+        import socket
+        from core import llm
+
+        with llm.frist(1.5):
+            with self.assertRaises(llm.LLMFehler):
+                self._chat_mit([socket.timeout("timed out")], timeout=60.0, versuche=1)
+        self.assertEqual(len(llm._MESSUNGEN), 0)
+
+    def test_timeout_mit_vollem_timeout_zaehlt(self):
+        import socket
+        from core import llm
+
+        with self.assertRaises(llm.LLMFehler):
+            self._chat_mit([socket.timeout("timed out")], timeout=60.0, versuche=1)
+        self.assertEqual([m["ok"] for m in llm._MESSUNGEN], [False])
+
+    def test_chat_misst_ohne_inhalt(self):
+        import io, json
+        from unittest import mock
+        from core import llm
+
+        antwort = io.BytesIO(json.dumps({"choices": [{"message": {"content": "geheim"}}], "usage": {"completion_tokens": 7}}).encode())
+        antwort.__enter__ = lambda *a: antwort
+        antwort.__exit__ = lambda *a: None
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.dict("os.environ", {"LLM_NAME": "swiss-ai/Apertus-70B", "LLM_BASE_URL": "http://x", "LLM_API_KEY": "k"}), \
+             mock.patch("urllib.request.urlopen", return_value=antwort):
+            llm.chat([{"role": "user", "content": "Frage"}])
+        m = llm._MESSUNGEN[-1]
+        self.assertEqual((m["modell"], m["tokens"], m["ok"]), ("70B", 7, True))
+        self.assertNotIn("geheim", json.dumps(list(llm._MESSUNGEN)))
+
+
+class VerweisOhneMarke(unittest.TestCase):
+    def test_laut_quelle_bleibt_ein_satz(self):
+        from core.quellen import ohne_marken
+
+        self.assertEqual(ohne_marken("Laut [Q03] beträgt der Höchstbetrag 700 Franken."),
+                         "Laut den Quellen beträgt der Höchstbetrag 700 Franken.")
+        self.assertEqual(ohne_marken("Selon [Q03], la quote-part est de 10 %."), "Selon les sources, la quote-part est de 10 %.")
+        self.assertEqual(ohne_marken("Der Selbstbehalt ist 10 Prozent [Q01]."), "Der Selbstbehalt ist 10 Prozent.")
+        self.assertEqual(ohne_marken("Laut BAG zahlen Sie 10 Prozent [Q01]."), "Laut BAG zahlen Sie 10 Prozent.")
 
 
 class Fundort(unittest.TestCase):
@@ -1362,6 +1554,185 @@ class Dialekt(unittest.TestCase):
         self.chat.assert_not_called()
 
 
+class AntwortAufRueckfrage(unittest.TestCase):
+    """Nach einer Rückfrage kommen die Angaben oft einzeln («800 Franken», dann «Meine Franchise ist 2500») oder als
+    nackte Zahl. Der Router rechnete dann nicht, sondern erklärte allgemein oder fragte wieder nach."""
+
+    RUECKFRAGE = "Das hängt von Ihrer Franchise ab. Wie hoch ist die Rechnung, und welche Franchise haben Sie?"
+    LEER = {"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None}
+
+    def _route(self, typ="antwort", absicht="erklaerung", **zahlen):
+        from core import router
+
+        return router.Route(typ=typ, absicht=absicht, sprache="de", zahlen={**self.LEER, **zahlen})
+
+    def _verlauf(self, *nutzer, bot=None):
+        v = []
+        for t in nutzer:
+            v += [{"rolle": "nutzer", "text": t}, {"rolle": "bot", "text": bot or self.RUECKFRAGE}]
+        return v
+
+    def test_franchise_nachgereicht_rechnung_aus_verlauf(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", "rechnung", 800.0, 2500.0))
+
+    def test_nackte_zahlen_nacheinander(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+        r = router._plausibel(self._route(typ="uebergabe", absicht="ausserhalb"), "800", v)
+        self.assertEqual((r.typ, r.zahlen["rechnung"], r.zahlen["franchise"]), ("rueckfrage", 800.0, None))
+        v += [{"rolle": "nutzer", "text": "800"}, {"rolle": "bot", "text": self.RUECKFRAGE}]
+        # Der Router setzt die nackte Zahl teils ins falsche Feld.
+        r = router._plausibel(self._route(rechnung=2500.0), "2500", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", "rechnung", 800.0, 2500.0))
+
+    def test_zahlwort_als_antwort(self):
+        from core import router
+
+        v = self._verlauf("Ich habe eine Rechnung über 1000 Franken bekommen. Was zahle ich?")
+        r = router._plausibel(self._route(), "Dreihundert", v)
+        self.assertEqual((r.typ, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", 1000.0, 300.0))
+
+    def test_mehrdeutige_stufe_bleibt_beim_router(self):
+        from core import router
+
+        # 1000 ist eine Franchisestufe und ein möglicher Rechnungsbetrag: nicht raten.
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+        r = router._plausibel(self._route(typ="rueckfrage", absicht="rechnung"), "1000", v)
+        self.assertNotEqual(r.typ, "antwort")
+        self.assertIsNone(r.zahlen["franchise"])
+
+    def test_ohne_offene_rueckfrage_kein_uebertrag(self):
+        from core import router
+
+        # Nach einer fertigen Antwort (kein Fragezeichen am Schluss) werden alte Zahlen nicht weitergetragen.
+        v = self._verlauf("Die Rechnung ist 800 Franken.", bot="Zusammen zahlen Sie 800 Franken. Dies ist eine allgemeine Information.")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertIsNone(r.zahlen["rechnung"])
+
+    def test_themenwechsel_ohne_zahl_bleibt_erklaerung(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(), "Was ist eigentlich eine Franchise?", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"]), ("antwort", "erklaerung", None))
+
+    def test_aeusserung_mit_einer_zahl_ist_keine_nackte_antwort(self):
+        from core import router
+
+        # Review #118: Alter, Anzahl, Kind, Notfallnummer, Gruss/Dank mit Zahl sind keine Rechnung.
+        for text in ("Ich bin 45", "Mein Kind hat 100", "ich habe 2 Kinder", "144", "Danke 5", "Hallo, ich bin 30 Jahre alt",
+                     "100", "200", "Danke, 144"):
+            v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+            r = router._plausibel(self._route(), text, v)
+            self.assertIsNone(r.zahlen["rechnung"], text)
+            self.assertEqual(r.typ, "rueckfrage", text)
+            # Danach rechnet «Meine Franchise ist 2500» nicht mit einer falschen Rechnung.
+            v += [{"rolle": "nutzer", "text": text}, {"rolle": "bot", "text": self.RUECKFRAGE}]
+            r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+            self.assertIsNone(r.zahlen["rechnung"], text)
+            self.assertNotEqual(r.absicht, "rechnung", text)
+
+    def test_gueltige_rechnungsantwort_vom_modell_bleibt(self):
+        from core import router
+
+        # Review #118 (Head 67f85ad): Das Modell liefert die Zahl; Währung oder «Rechnung» im Text machen sie eindeutig.
+        for text in ("Meine Rechnung beträgt 120 Franken", "Die Rechnung ist 100 Franken", "Rechnung 120",
+                     "Ich habe 120 Franken bezahlt", "Sie beträgt 120 Franken", "La facture est de 120 francs",
+                     "La fattura è di 120 franchi"):
+            v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+            r = router._plausibel(self._route(rechnung=120.0 if "100" not in text else 100.0), text, v)
+            self.assertEqual(r.typ, "rueckfrage", text)
+            self.assertIsNotNone(r.zahlen["rechnung"], text)
+
+    def test_italienisch_mit_per_und_di_bleibt_italienisch(self):
+        from core import router
+
+        for frage in ("Quanto pago per la franchigia di 300?", "Qual è la differenza di costo per la franchigia di 300?",
+                      "Differenza di costo per visita di 300 franchi", "Pago di più per anno?"):
+            self.assertEqual(router._sprache(frage), "it", frage)
+
+    def test_nackte_zahl_mit_waehrung_und_fuellwort_gilt(self):
+        from core import router
+
+        for text, erwartet in (("800", 800.0), ("800 Franken", 800.0), ("CHF 800", 800.0), ("ca. 800 Franken", 800.0),
+                               ("Es sind 800 Franken", 800.0), ("1'200", 1200.0), ("Dreihundert", 300.0),
+                               ("100 Franken", 100.0)):
+            self.assertEqual(router._nackte_zahl(text), erwartet, text)
+        for text in ("Ich bin 45", "144", "100", "ich habe 2 Kinder", "Mein Kind hat 100", "Danke 5", "7"):
+            self.assertIsNone(router._nackte_zahl(text), text)
+
+    def test_unsichere_zahl_bleibt_nicht_im_verlauf_stehen(self):
+        from core import router
+
+        # «100» (Kinder-Franchise) wird nie als Rechnung eingeordnet; die spätere Franchise macht keine Rechnung daraus.
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "100", "200")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertIsNone(r.zahlen["rechnung"])
+        self.assertNotEqual(r.absicht, "rechnung")
+
+    def test_offene_rueckfrage_nur_bei_rueckfrage_des_bots(self):
+        from core import router
+
+        # Eine rhetorische Frage in einer fertigen Antwort ist keine offene Rückfrage.
+        v = [{"rolle": "nutzer", "text": "Die Rechnung ist 800 Franken. Franchise 300."},
+             {"rolle": "bot", "text": "Sie zahlen 380 Franken. Möchten Sie wissen, wie das gerechnet wird?"}]
+        self.assertEqual(router._offener_lauf(v), [])
+
+    def test_sonderfaelle_bleiben(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(typ="keine_empfehlung", absicht="franchise_wahl", franchise=2500.0),
+                              "Soll ich die Franchise 2500 nehmen?", v)
+        self.assertEqual(r.typ, "keine_empfehlung")
+
+
+class EnglischeFrage(unittest.TestCase):
+    """Der Router meldete für Englisch «fr»: Die Rechnung stimmte, kam aber auf Französisch. Englisch → Deutsch."""
+
+    def test_englisch_erkannt(self):
+        from core import router
+
+        for frage in ("My deductible is 300 francs and my bill is 1000 francs. How much do I pay?",
+                      "What is the difference between Franchise and Selbstbehalt?",
+                      "Can you explain how the deductible works, please?"):
+            self.assertTrue(router._englisch(frage), frage)
+
+    def test_englisch_mit_per_und_di(self):
+        from core import router
+
+        for frage in ("How much do I pay per year if my deductible is 300 francs?",
+                      "What is the difference per bill between my deductible and the co-pay, di you know?"):
+            self.assertTrue(router._englisch(frage), frage)
+
+    def test_andere_sprachen_nicht(self):
+        from core import router
+
+        for frage in ("Meine Franchise ist 300 Franken und die Rechnung 1000 Franken. Was zahle ich?",
+                      "Ma franchise est de 300 francs et ma facture de 1000 francs. Combien dois-je payer ?",
+                      "La mia franchigia è di 300 franchi e la fattura è di 1000 franchi. Quanto pago?",
+                      "Mini Franchise isch 300 Franke und d Rächnig 1000. Was muess i zahle?",
+                      "I ha my Rächnig übercho, was muess i zahle?", "800", "Hallo"):
+            self.assertFalse(router._englisch(frage), frage)
+
+    def test_route_antwortet_deutsch(self):
+        from unittest import mock
+
+        from core import llm, router
+
+        roh = '{"typ": "antwort", "absicht": "rechnung", "sprache": "fr", "zahlen": {"rechnung": 1000, "franchise": 300}}'
+        with mock.patch.object(llm, "konfiguriert", return_value=True), mock.patch.object(llm, "chat", return_value=roh):
+            r = router.route("My deductible is 300 francs and my bill is 1000 francs. How much do I pay?", [])
+            self.assertEqual(r.sprache, "de")
+            r = router.route("Ma franchise est de 300 francs et ma facture de 1000 francs. Combien dois-je payer ?", [])
+            self.assertEqual(r.sprache, "fr")
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -1783,3 +2154,178 @@ class NotfallMitKosten(unittest.TestCase):
                 self.assertIn("144", a["text"])
                 self.assertLess(a["text"].index("144"), min(a["text"].find(n) for n in ("058", "0800") if n in a["text"]))
                 self.assertEqual(a["quellen"][0], "K03")
+
+
+_OHNE_ZAHLEN = {"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None}
+
+
+class NachreviewGruss(unittest.TestCase):
+    """Gruss/Dank nur, wenn nichts Inhaltliches folgt (Spracheingabe hat kein «?»)."""
+
+    def test_gruss_mit_inhalt_ist_kein_gruss(self):
+        from core.antwort import _nur_gruss
+
+        for text in ("Hallo ich habe Fieber", "Hallo mir ist schwindlig", "Grüezi was zahle ich",
+                     "Danke wie hoch ist die Franchise", "Bonjour combien je paie", "Ciao quanto pago"):
+            self.assertIsNone(_nur_gruss(text), text)
+
+    def test_reiner_gruss_bleibt_gruss(self):
+        from core.antwort import _nur_gruss
+
+        for text in ("Hallo", "Grüezi mitenand!", "Guten Tag zusammen", "Danke für die Hilfe", "Merci beaucoup",
+                     "Merci, das hat mir geholfen!", "Danke vielmals", "Bonjour à tous", "Grazie mille"):
+            self.assertIsNotNone(_nur_gruss(text), text)
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_gruss_mit_frage_bekommt_keine_grussantwort(self):
+        from core.antwort import answer
+
+        for text in ("Hallo ich habe Fieber", "Danke wie hoch ist die Franchise"):
+            self.assertFalse(answer(text, [])["grund"].startswith("gruss"), text)
+
+
+class NachreviewRouter(unittest.TestCase):
+    def _route(self, typ="antwort", absicht="erklaerung", sprache="de", **zahlen):
+        from core import router
+
+        return router.Route(typ=typ, absicht=absicht, sprache=sprache, zahlen={**_OHNE_ZAHLEN, **zahlen})
+
+    def test_rechnungsfragen_sind_keine_leistungsuebergabe(self):
+        from core import router
+
+        for frage in ("Muss ich die Rechnung selbst zahlen?", "Zahlt die Kasse den Rest der Rechnung?"):
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+        verlauf = [{"rolle": "nutzer", "text": "Ich habe eine Rechnung über 800 Franken."}, {"rolle": "bot", "text": "Und die Franchise?"}]
+        r = router._plausibel(self._route(), "Und zahlt die Krankenkasse den Rest?", verlauf)
+        self.assertNotEqual(r.typ, "uebergabe")
+        # Leistungskatalog bleibt Übergabe
+        self.assertEqual(router._plausibel(self._route(), "Muss ich eine Brille selbst bezahlen?", []).typ, "uebergabe")
+
+    def test_betragsfrage_zu_korpusthemen_ist_keine_rueckfrage(self):
+        from core import router
+
+        for frage in ("Was zahle ich bei einer Geburt?", "Was zahle ich für Kinder?", "Was zahle ich beim Spital?"):
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "rueckfrage", frage)
+        self.assertEqual(router._plausibel(self._route(), "Was zahle ich bei einer Rechnung?", []).typ, "rueckfrage")
+
+    def test_praemienfrage_fr_it_ist_keine_rueckfrage(self):
+        from core import router
+
+        for sprache, frage in (("it", "Quanto pago di premio al mese?"), ("fr", "Combien je paie de prime par mois ?")):
+            r = router._plausibel(self._route(sprache=sprache), frage, [])
+            self.assertNotEqual(r.typ, "rueckfrage", frage)
+        r = router.stichwort_route("Quanto pago di premio al mese?", [], "it")
+        self.assertEqual(r.typ, "uebergabe")
+
+    def test_jahresmaximum_nicht_bei_erreichter_franchise(self):
+        from core import router
+
+        for kw in ({"franchise": 2500.0, "franchise_bereits": 2500.0}, {"franchise": 2500.0}):
+            r = self._route(**kw)
+            r.franchise_ausgeschoepft = True if len(kw) == 1 else None
+            r = router._plausibel(r, "Meine Franchise 2500 ist erreicht. Was zahle ich maximal im Jahr?", [])
+            self.assertNotEqual(r.absicht, "jahresmaximum", kw)
+
+    def test_jahresmaximum_nicht_bei_maximal_einmal(self):
+        from core import router
+
+        r = router._plausibel(self._route(franchise=2500.0), "Darf ich die Franchise maximal einmal pro Jahr ändern, Franchise 2500?", [])
+        self.assertNotEqual(r.absicht, "jahresmaximum")
+
+    def test_jahresmaximum_ungueltige_franchise(self):
+        from core import router
+
+        r = router._plausibel(self._route(typ="rueckfrage", franchise=1234.0), "Franchise 1234, was zahle ich maximal pro Jahr?", [])
+        self.assertNotEqual(r.absicht, "jahresmaximum")
+        r = router._plausibel(self._route(typ="rueckfrage", franchise=1500.0), "Franchise 1500, was zahle ich maximal pro Jahr?", [])
+        self.assertEqual(r.absicht, "jahresmaximum")
+
+    def test_jahresmaximum_text_ohne_rechnungsannahme(self):
+        from core.antwort import _mit_quellen
+
+        r = self._route(typ="antwort", absicht="jahresmaximum", franchise=2500.0)
+        text = _mit_quellen("", [], r)["text"]
+        self.assertIn("höchstens 3'200 Franken", text)
+        self.assertNotIn("Rechnung", text)
+
+    def test_posten_ignorieren_jahreszahlen_und_mengen(self):
+        from core import router
+
+        frage = "Arztbesuch 2026, Behandlung 300 Franken, Franchise 500"
+        self.assertEqual(router.posten(frage), [300.0])
+        r = router._plausibel(self._route(typ="rueckfrage"), frage + ". Was zahle ich?", [])
+        self.assertNotEqual(r.zahlen["rechnung"], 2326.0)
+        self.assertEqual(router.posten("Medikament 3 mal, Labor 120 Franken, Röntgen 80"), [120.0, 80.0])
+        self.assertEqual(router.posten("Konsultation 180, Labor 420, Röntgen 600 Franken"), [180.0, 420.0, 600.0])
+
+    def test_q10_bedingung_mit_wortgrenze(self):
+        from core import antwort
+
+        self.assertIsNone(antwort.HAT_13.search("im Jahr 2013 oder ab 130 Franken"))
+        self.assertTrue(antwort.HAT_13.search("ab der 13. Schwangerschaftswoche"))
+        self.assertTrue(antwort.HAT_13.search("à partir de la 13e semaine"))
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_stichwort_route_neue_regeln(self):
+        from core import router
+
+        r = router.stichwort_route("Wie viel zahle ich maximal pro Jahr mit Franchise 2500?", [], "de")
+        self.assertEqual((r.typ, r.absicht), ("antwort", "jahresmaximum"))
+        r = router.stichwort_route("Wie viel zahle ich maximal pro Jahr mit Franchise 1234?", [], "de")
+        self.assertNotEqual(r.absicht, "jahresmaximum")
+        r = router.stichwort_route("Zahlt die Grundversicherung etwas an Physiotherapie?", [], "de")
+        self.assertEqual(r.typ, "uebergabe")
+        r = router.stichwort_route("Zahlt die Kasse den Rest der Rechnung?", [], "de")
+        self.assertNotEqual(r.typ, "uebergabe")
+        r = router.stichwort_route("Was zahle ich bei einer Geburt?", [], "de")
+        self.assertNotEqual(r.typ, "rueckfrage")
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_stichwort_fundort(self):
+        from core.antwort import answer
+
+        a = answer("Wo finde ich die offiziellen Informationen zur Franchise?", [], "de")
+        self.assertIn("fedlex", a["text"])
+
+
+class NachreviewRunde2(unittest.TestCase):
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_stichwort_route_erkennt_kind(self):
+        from core import router
+        from core.antwort import _mit_quellen
+
+        r = router.stichwort_route("Mein Kind hat Franchise 300, was zahle ich maximal pro Jahr?", [], "de")
+        self.assertEqual(r.absicht, "jahresmaximum")
+        self.assertTrue(r.kind)
+        self.assertIn("650", _mit_quellen("", [], r)["text"].replace("'", "").replace("’", ""))
+        r = router.stichwort_route("Mein Sohn hat Franchise 100, was zahle ich maximal pro Jahr?", [], "de")
+        self.assertEqual(r.absicht, "jahresmaximum")
+        self.assertEqual(router.stichwort_route("Mon enfant a une franchise de 100, combien je paie au maximum par an ?", [], "fr").absicht,
+                         "jahresmaximum")
+
+    def test_hoeflicher_dank_bleibt_gruss(self):
+        from core.antwort import _nur_gruss
+
+        for text in ("Danke für die Info", "Danke, das war hilfreich", "Vielen Dank für die schnelle Antwort", "Merci bien",
+                     "Danke das war alles", "Danke für die Hilfe", "Merci pour votre aide", "Grazie per l'aiuto"):
+            self.assertIsNotNone(_nur_gruss(text), text)
+        for text in ("Hallo Hilfe", "Hallo ich brauche Hilfe", "Danke aber ich verstehe es nicht"):
+            self.assertIsNone(_nur_gruss(text), text)
+
+    def test_posten_betrag_zwischen_1900_und_2100_zaehlt(self):
+        from core import router
+
+        self.assertEqual(router.posten("Konsultation 2000, Labor 420, Franchise 300"), [2000.0, 420.0])
+        r = router._plausibel(NachreviewRouter()._route(typ="rueckfrage"), "Konsultation 2000, Labor 420, Franchise 300. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 2420.0)
+        # Jahr mit Bezug bleibt ausgeschlossen
+        self.assertEqual(router.posten("Arztbesuch im Jahr 2000, Behandlung 300 Franken"), [300.0])
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_posten_2000_ohne_modell(self):
+        from core import router
+
+        r = router.route("Konsultation 2000, Labor 420, Franchise 300. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 2420.0)
+        r = router.route("Arztbesuch 2026, Behandlung 300 Franken, Franchise 500. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 300.0)

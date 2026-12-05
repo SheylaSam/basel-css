@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""One-command local demo, Mac/Linux. Run from any working directory."""
+"""One-command local demo, Mac/Linux/Windows. Run from any working directory."""
 
 import argparse
+import hashlib
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import venv
@@ -12,19 +14,67 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 VOICE = ROOT / "src" / "voice"
 WEB = ROOT / "src" / "web"
+WINDOWS = os.name == "nt"
 
 
 # Fertige Pakete (PyAV, onnxruntime, ctranslate2) gibt es für Python 3.11 bis 3.14.
 UNTERSTUETZT = ((3, 11), (3, 12), (3, 13), (3, 14))
 
 
+def venv_python(umgebung: Path) -> Path:
+    """Python einer virtuellen Umgebung: Windows legt es unter Scripts ab, sonst unter bin."""
+    return umgebung / ("Scripts/python.exe" if WINDOWS else "bin/python")
+
+
+def neue_umgebung(umgebung: Path):
+    # Verlinken hilft auf Mac/Linux (Python von uv), auf Windows braucht es Sonderrechte: dort kopieren.
+    venv.create(umgebung, with_pip=True, symlinks=not WINDOWS)
+
+
+def uebergib(command):
+    """Übergibt an den Befehl. Windows kennt kein echtes exec: dort als Unterprozess warten."""
+    if WINDOWS:
+        # Ctrl+C erreicht auf Windows alle Prozesse der Konsole. Der Befehl endet selbst;
+        # hier nur auf ihn warten, sonst bricht run.py ihn ab und zeigt einen Traceback.
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        sys.exit(subprocess.run(command).returncode)
+    os.execv(command[0], command)
+
+
 def passendes_python():
-    """Bei zu neuem Python: eine unterstützte Version auf dem PATH suchen (neueste zuerst)."""
+    """Bei zu neuem Python: eine unterstützte Version suchen (neueste zuerst), auf Windows auch über «py»."""
+    launcher = shutil.which("py") if WINDOWS else None
     for major, minor in reversed(UNTERSTUETZT):
         kandidat = shutil.which(f"python{major}.{minor}")
         if kandidat:
             return kandidat
+        if launcher:
+            probe = subprocess.run([launcher, f"-{major}.{minor}", "-c", "import sys; print(sys.executable)"],
+                                   capture_output=True, text=True)
+            if probe.returncode == 0 and probe.stdout.strip():
+                return probe.stdout.strip()
     return None
+
+
+def richte_omnivoice_ein(omni_python, anforderungen, lauf=subprocess.run, erzeuge_venv=None):
+    """Legt die OmniVoice-Umgebung an; pip läuft nur bei neuer Umgebung oder geänderten Anforderungen.
+
+    Gibt False zurück, wenn es scheitert: der Sprachserver startet dann ohne OmniVoice.
+    """
+    marker = omni_python.parent.parent / ".installiert"
+    stand = hashlib.sha256(Path(anforderungen).read_bytes()).hexdigest()
+    try:
+        if not omni_python.exists():
+            print("Richte OmniVoice ein (einmalig, PyTorch und Modell, mehrere GB, CC-BY-NC) …", flush=True)
+            (erzeuge_venv or neue_umgebung)(omni_python.parent.parent)
+            marker.unlink(missing_ok=True)
+        if not marker.exists() or marker.read_text(encoding="utf-8").strip() != stand:
+            lauf([str(omni_python), "-m", "pip", "install", "-q", "-r", str(anforderungen)], check=True)
+            marker.write_text(stand, encoding="utf-8")
+    except (subprocess.CalledProcessError, OSError) as fehler:
+        print(f"OmniVoice lässt sich nicht einrichten ({type(fehler).__name__}); starte ohne OmniVoice.", flush=True)
+        return False
+    return True
 
 
 def main():
@@ -39,12 +89,28 @@ def main():
                         help="Apertus hört mit und korrigiert Hörfehler von Whisper (core.hoeren:verstehen)")
     parser.add_argument("--basel-stimme", action="store_true",
                         help="Lädt die lokale Basler Stimme (SwissDial, CC BY-NC 4.0) für «Im Dialekt sprechen»")
+    parser.add_argument("--omnivoice", action="store_true",
+                        help="Liest de/fr/it mit OmniVoice vor, Satz für Satz (eigene Umgebung mit PyTorch, Modell ~3,3 GB, CC-BY-NC)")
     parser.add_argument("--port", default="8765")
     parser.add_argument("--host", default="127.0.0.1",
-                        help="Bindungsadresse des Sprachservers (Entwicklung: 0.0.0.0 für physische Geräte)")
+                        help="Bindungsadresse des Sprachservers (nur lokale Tests: 0.0.0.0 für physische Geräte, "
+                             "dann kann jedes Gerät im Netz den Server nutzen)")
     parser.add_argument("--allow-host", action="append", default=[], metavar="HOST",
                         help="Zusätzlich erlaubter Host ohne Port (10.0.2.2 für Android-Emulator, LAN-IP für physische Geräte)")
+    parser.add_argument("--apertus-v2", metavar="URL",
+                        help="Apertus CSS V2 über SSH-Tunnel (scripts/clariden_tunnel.sh), z.B. http://127.0.0.1:18800")
+    parser.add_argument("--apertus-v2-token-datei", metavar="PFAD",
+                        help="Optional: Datei mit Bearer-Token für den V2-Server (nie ins Repo)")
+    parser.add_argument("--apertus-v2-hoeren", action="store_true",
+                        help="Opt-in: Aufnahmen gehen zusätzlich an Clariden (Dialekterkennung, Hörfassung)")
+    parser.add_argument("--lexikon", metavar="PFAD",
+                        help="Optional: lexicon.sqlite (Dialektbelege nur in der Technikansicht)")
     args = parser.parse_args()
+    if args.apertus_v2 and not args.core:
+        parser.error("--apertus-v2 benötigt --core core:answer")
+    if args.basel_stimme and not args.core:
+        print("Hinweis: --basel-stimme braucht --core und wird ohne --core ignoriert (kein Download).", flush=True)
+        args.basel_stimme = False
     if sys.version_info < (3, 11):
         parser.error("Python 3.11 oder neuer wird benötigt. Starten Sie mit python3.11 oder python3.12.")
     if sys.version_info[:2] not in UNTERSTUETZT:
@@ -54,7 +120,7 @@ def main():
                          "gibt es fertige Pakete nur für Python 3.11 bis 3.14. Bitte z.B. python3.13 installieren.")
         print(f"Python {sys.version_info.major}.{sys.version_info.minor} ist zu neu für die Sprachpakete, "
               f"starte mit {anderes} …", flush=True)
-        os.execv(anderes, [anderes, str(Path(__file__).resolve()), *sys.argv[1:]])
+        uebergib([anderes, str(Path(__file__).resolve()), *sys.argv[1:]])
     npm = shutil.which("npm")
     if not npm:
         parser.error("Node.js >= 22.12 mit npm wird benötigt.")
@@ -62,8 +128,8 @@ def main():
         subprocess.run([npm, "ci"], cwd=WEB, check=True)
     if args.ui_only:
         os.chdir(WEB)
-        os.execv(npm, [npm, "run", "dev:web"])
-    python = VOICE / ".venv" / "bin" / "python"
+        uebergib([npm, "run", "dev:web"])
+    python = venv_python(VOICE / ".venv")
     if python.exists():
         probe = subprocess.run(
             [str(python), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
@@ -77,7 +143,7 @@ def main():
             )
     if not python.exists():
         print("Installiere lokale Sprachlaufzeit …", flush=True)
-        venv.create(VOICE / ".venv", with_pip=True, symlinks=True)
+        neue_umgebung(VOICE / ".venv")
     subprocess.run([str(python), "-m", "pip", "install", "-q", "-r", str(VOICE / "requirements.txt")], check=True)
     models = VOICE / ".models"
     models.mkdir(exist_ok=True)
@@ -92,6 +158,9 @@ def main():
         quelle = "https://huggingface.co/d41k4n/piper-swissdial/resolve/main/de/de_CH/swissdial_bs/medium/"
         for name in ("de_CH-swissdial_bs-medium.onnx", "de_CH-swissdial_bs-medium.onnx.json", "MODEL_CARD"):
             subprocess.run(["curl", "-fsSL", "-o", str(basel.parent / f"bs_{name}"), quelle + name], check=True)
+    omni_python = venv_python(ROOT / "build" / "omnivoice" / ".venv")
+    if args.omnivoice and not richte_omnivoice_ein(omni_python, VOICE / "omnivoice-requirements.txt"):
+        args.omnivoice = False
     if args.setup_only:
         return
     subprocess.run([npm, "run", "build"], cwd=WEB, check=True)
@@ -107,11 +176,21 @@ def main():
         command += ["--verstehen", "core.hoeren:verstehen"]
     if args.basel_stimme:
         command += ["--dialekt-stimme", f"bs={basel}"]
+    if args.apertus_v2:
+        command += ["--apertus-v2", args.apertus_v2]
+        if args.apertus_v2_hoeren:
+            command += ["--apertus-v2-hoeren"]
+        if args.apertus_v2_token_datei:
+            command += ["--apertus-v2-token-datei", args.apertus_v2_token_datei]
+    if args.lexikon:
+        command += ["--lexikon", args.lexikon]
+    if args.omnivoice:
+        command += ["--omnivoice-python", str(omni_python)]
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     os.environ["PYTHONPATH"] = str(ROOT / "src")
     os.chdir(ROOT)
     print("Lade Whisper-Modell. Beim ersten Start kann der Download einige Minuten dauern …", flush=True)
-    os.execv(str(python), command)
+    uebergib(command)
 
 
 if __name__ == "__main__":
