@@ -14,6 +14,19 @@ VOICE = ROOT / "src" / "voice"
 WEB = ROOT / "src" / "web"
 
 
+# Fertige Pakete (PyAV, onnxruntime, ctranslate2) gibt es für Python 3.11 bis 3.14.
+UNTERSTUETZT = ((3, 11), (3, 12), (3, 13), (3, 14))
+
+
+def passendes_python():
+    """Bei zu neuem Python: eine unterstützte Version auf dem PATH suchen (neueste zuerst)."""
+    for major, minor in reversed(UNTERSTUETZT):
+        kandidat = shutil.which(f"python{major}.{minor}")
+        if kandidat:
+            return kandidat
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ui-only", action="store_true", help="Nur UI-Mock, ohne Sprachmodelle")
@@ -30,6 +43,14 @@ def main():
     args = parser.parse_args()
     if sys.version_info < (3, 11):
         parser.error("Python 3.11 oder neuer wird benötigt. Starte mit python3.11 oder python3.12.")
+    if sys.version_info[:2] not in UNTERSTUETZT:
+        anderes = passendes_python()
+        if not anderes:
+            parser.error(f"Python {sys.version_info.major}.{sys.version_info.minor} ist zu neu: Für PyAV und onnxruntime "
+                         "gibt es fertige Pakete nur für Python 3.11 bis 3.14. Bitte z.B. python3.13 installieren.")
+        print(f"Python {sys.version_info.major}.{sys.version_info.minor} ist zu neu für die Sprachpakete, "
+              f"starte mit {anderes} …", flush=True)
+        os.execv(anderes, [anderes, str(Path(__file__).resolve()), *sys.argv[1:]])
     npm = shutil.which("npm")
     if not npm:
         parser.error("Node.js >= 22.12 mit npm wird benötigt.")

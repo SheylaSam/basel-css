@@ -11,7 +11,7 @@ The submission must comply with the [HackApertus T&C](https://hackapertus.ch/ter
 
 ## ▶️ Run it (judges start here)
 
-Requirements: macOS or Linux, Python 3.11 or newer, Node.js 22.12 or newer, about 1 GB free disk.
+Requirements: macOS or Linux, Python 3.11 to 3.14 (with a newer default `python3`, `run.py` restarts itself with an installed 3.11–3.14), Node.js 22.12 or newer, about 1 GB free disk.
 
 ```bash
 cp .env.example .env          # then set LLM_API_KEY (LLM_NAME and LLM_BASE_URL are prefilled)
