@@ -229,6 +229,56 @@ class Leistungsfragen(unittest.TestCase):
             self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
 
 
+class Kassenwechsel(unittest.TestCase):
+    """Kündigung und Wechsel der Krankenkasse: Die Kündigungsfristen (Art. 7 KVG) stehen nicht im Korpus. Apertus
+    vermischte sie mit den Fristen für die Franchise-Änderung (E07) und nannte eine «dreimonatige Frist» ohne Beleg."""
+
+    def _route(self, typ="antwort"):
+        from core import router
+
+        return router.Route(typ=typ, absicht="erklaerung", sprache="de",
+                            zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+
+    FRAGEN = ("Bis wann kann ich meine Krankenkasse kündigen?",
+              "Kann ich mitten im Jahr zu einer anderen Krankenkasse wechseln?",
+              "Wie wechsle ich die Krankenkasse?",
+              "Welche Kündigungsfrist gilt bei der Grundversicherung?",
+              "Bis wänn chan ich d Chrankekasse chündige?",
+              "Jusqu'à quand puis-je résilier mon assurance de base ?",
+              "Comment changer de caisse-maladie ?",
+              "Entro quando posso disdire la cassa malati?",
+              "Posso cambiare cassa malati durante l'anno?")
+
+    def test_mit_modell_uebergabe(self):
+        from core import router
+
+        for frage in self.FRAGEN:
+            self.assertEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    def test_ohne_modell_uebergabe(self):
+        from core import router
+
+        for frage in self.FRAGEN:
+            r = router.stichwort_route(frage, [])
+            self.assertEqual((r.typ, r.absicht), ("uebergabe", "ausserhalb"), frage)
+
+    def test_korpusthemen_bleiben(self):
+        from core import router
+
+        # F07 (Q12), Franchise ändern (E07) und Rechnungen sind durch Quellen gedeckt.
+        for frage in ("Wenn ich während des Jahres den Versicherer wechsle, wird dann die bereits bezahlte Franchise angerechnet?",
+                      "Bis wann kann ich bei der CSS die Franchise wechseln?",
+                      "Kann ich meine Franchise jedes Jahr ändern?",
+                      "Si je change de caisse en cours d'année, la franchise déjà payée est-elle prise en compte ?"):
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    def test_empfehlung_und_medizin_bleiben(self):
+        from core import router
+
+        frage = "Soll ich die Krankenkasse wechseln?"
+        self.assertEqual(router._plausibel(self._route("keine_empfehlung"), frage, []).typ, "keine_empfehlung")
+
+
 class Q10Bedingung(unittest.TestCase):
     """F17: «pour les prestations liées à la grossesse, la franchise et la quote-part ne sont pas prélevées» ist zu allgemein."""
 
