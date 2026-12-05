@@ -39,6 +39,11 @@ MERKMALE = {
 }
 # Hochdeutsche Formen, die in einer Mundart-Antwort nicht vorkommen sollten.
 HOCHDEUTSCH = re.compile(r"\b(nicht|einer|einen|keine|keinen|haben|zahlen Sie|Rechnung|Jahr|Franken|ich bin|Ihnen)\b")
+# Dokumentierte muttersprachliche Freigaben (nur Sprache, nicht Fachinhalt).
+DIALEKT_FREIGABE = {
+    "basel": {"von": "Andrea (spricht Baseldeutsch)", "am": "2026-12-05", "umfang": "alle 20 Fragen und Antworten",
+              "korrekturen": ["css_0001 Frage: «wider» → «widr»"]},
+}
 SPLIT_ANTEILE = (("train", 0.8), ("validation", 0.1), ("test", 0.1))
 
 
@@ -184,7 +189,7 @@ def dialoge(familien, q, split) -> list[dict]:
                 "source_urls": [q[i].get("url") for i in f["quellen"] if q[i].get("url")],
                 "source_licenses": sorted({q[i].get("lizenz") for i in f["quellen"] if q[i].get("lizenz")}),
                 "voice_id": None, "audio_path": None, "speaking_style": "natural",
-                "dialect_verified": False, "facts_verified": False, "audio_verified": False, "quality_verified": False,
+                "dialect_verified": v in DIALEKT_FREIGABE, "facts_verified": False, "audio_verified": False, "quality_verified": False,
                 "split": split[f["id"]],
             })
     return zeilen
@@ -310,7 +315,8 @@ def main() -> None:
     # Qualität
     _jsonl(AUS / "quality/rejected_examples.jsonl", [{"semantic_group_id": f["id"], "gruende": befunde[f["id"]]} for f in abgelehnt])
     _jsonl(AUS / "quality/pending_review.jsonl",
-           [{"id": d["id"], "dialect": d["dialect"], "pruefen": ["fachlich"] + (["dialekt"] if d["dialect"] != "de" else []),
+           [{"id": d["id"], "dialect": d["dialect"],
+             "pruefen": ["fachlich"] + (["dialekt"] if d["dialect"] not in ("de", *DIALEKT_FREIGABE) else []),
              "pruefer": {"de": "Sheyla oder Andrea", "basel": "Andrea", "aargau": "offen, niemand im Team"}[d["dialect"]],
              "question_text": d["question_text"], "answer_text": d["answer_text"]} for d in dlg])
     (AUS / "quality/leakage_report.json").write_text(json.dumps({
@@ -327,15 +333,15 @@ def main() -> None:
             "automatisch": "durchgeführt: Quellen-IDs, Rechnung nachgerechnet, Zahlen belegt, gleiche Zahlen in allen Varianten, "
                            "hochdeutsche Formen in Mundart, Dialektmerkmale, Duplikate, Split-Integrität, Überschneidung mit Eval",
             "ki_gestuetzt": "Inhalte von Claude geschrieben; keine unabhängige KI-Prüfung durchgeführt",
-            "menschlich": "ausstehend: Basel durch Andrea, Hochdeutsch fachlich durch Sheyla oder Andrea, Aargau offen",
+            "menschlich": "Basel sprachlich freigegeben (siehe dialekt_freigabe); fachlich ausstehend (Sheyla oder Andrea); Aargau offen",
         },
+        "dialekt_freigabe": DIALEKT_FREIGABE,
         "gewichtung": {"fachliche_korrektheit": 0.30, "dialektauthentizitaet": 0.25, "natuerlichkeit": 0.15,
                        "quellenbindung": 0.15, "instruction_following": 0.10, "kundenfreundlichkeit": 0.05},
         "familien": [{"semantic_group_id": f["id"], "topic": f["topic"], "automatisch_bestanden": not befunde[f["id"]],
                       "befunde": befunde[f["id"]], "bewertung": None, "quality_verified": False} for f in familien],
         "offene_fragen": [
             "Aargauerdeutsch: niemand im Team spricht es; die Texte sind nicht muttersprachlich geprüft.",
-            "Basel: von Claude geschrieben nach Andreas Korrekturen, noch nicht von Andrea gelesen.",
             "Lizenzen: CSS- und Bundes-Webinhalte sind im Korpus nur zusammengefasst; Antworten geben diese Zusammenfassungen sinngemäss wieder.",
             "ElevenLabs: Nutzungsrechte für Training und Vereinbarkeit mit den Hackathon-Regeln ungeklärt, keine Audiodateien erzeugt.",
             "Umfang: Pilot mit 20 Familien; Ausbau auf 100 erst nach Freigabe.",

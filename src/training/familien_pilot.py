@@ -6,9 +6,8 @@ Geschrieben am 5.12.2026 nach Josips Datensatz-Prompt (Weg A, docs/stand.md), Va
 - Die 81 Evaluationsfragen und die zehn CSS-Aufnahmen sind weder Vorlage noch Trainingsmaterial.
   Die Themen überschneiden sich, weil der Korpus klein ist; die Situationen sind andere.
   css_dataset.py prüft die Überschneidung (quality/leakage_report.json).
-- Dialekttexte: von Claude geschrieben, Basel nach den von Andrea korrigierten Formen
-  («Frangge», «Joor», «ibernimmt», «nit», «kai»). Niemand hat sie bisher muttersprachlich
-  geprüft (dialect_verified: false). Aargau spricht niemand im Team.
+- Dialekttexte: von Claude geschrieben. Basel am 5.12.2026 von Andrea (Basler) gelesen und
+  freigegeben, eine Korrektur («wider» → «widr»). Aargau spricht niemand im Team (ungeprüft).
 """
 
 FAMILIEN = [
@@ -17,7 +16,7 @@ FAMILIEN = [
         "quellen": ["E02"],
         "frage": {
             "de": "Ähm, kurze Frage: Fängt die Franchise am 1. Januar eigentlich wieder bei null an?",
-            "basel": "Ähm, kurzi Frog: Fangt d Franchise am erschte Januar eigentlig wider bi null aa?",
+            "basel": "Ähm, kurzi Frog: Fangt d Franchise am erschte Januar eigentlig widr bi null aa?",
             "aargau": "Ähm, churzi Frog: Fangt d Franchise am erschte Januar eigentli wieder bi null a?",
         },
         "antwort": {
