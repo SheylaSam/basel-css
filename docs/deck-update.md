@@ -10,7 +10,7 @@ Ersetzen die Zahlen weiter unten. Quelle: `technical_report.md` §1 (PR #94), L�
 | --- | --- |
 | 3 / Messung gesprochen | Whisper `small` **9 von 10**, mit «Apertus hört mit» **10 von 10** (Median 8,1 s). Fussnote: «Frage 8 diente zur Fehlersuche» |
 | Messung getippt | 81/81 Verhalten, 28/28 Beträge, **40/40 nächster Schritt**, Median **1,1 s** / Max 4,9 s |
-| Sicherheit | 72/72 Angriffsläufe (Median 2,3 s), 20/20 Dialogrunden, **174 Unit-Tests, CI bei jedem PR** |
+| Sicherheit | 72/72 Angriffsläufe (Median 2,3 s), 20/20 Dialogrunden, **184 Unit-Tests im Core, CI bei jedem PR** |
 | Demo | Musterrechnung Lea Posten für Posten (180 + 420 + 600) mit **Rechenweg-Karte**; Höchstbetrag pro Jahr; offizielle Quellen in de/fr/it |
 | Grenzen | Leistungs- und Modellfragen (Check-up, Zahnarzt, Hausarztmodell) → **Übergabe** statt unbelegter Antwort |
 
