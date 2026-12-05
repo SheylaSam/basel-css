@@ -1915,3 +1915,37 @@ class NachreviewRouter(unittest.TestCase):
 
         a = answer("Wo finde ich die offiziellen Informationen zur Franchise?", [], "de")
         self.assertIn("fedlex", a["text"])
+
+
+class NachreviewRunde2(unittest.TestCase):
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_stichwort_route_erkennt_kind(self):
+        from core import router
+        from core.antwort import _mit_quellen
+
+        r = router.stichwort_route("Mein Kind hat Franchise 300, was zahle ich maximal pro Jahr?", [], "de")
+        self.assertEqual(r.absicht, "jahresmaximum")
+        self.assertTrue(r.kind)
+        self.assertIn("650", _mit_quellen("", [], r)["text"].replace("'", "").replace("’", ""))
+        r = router.stichwort_route("Mein Sohn hat Franchise 100, was zahle ich maximal pro Jahr?", [], "de")
+        self.assertEqual(r.absicht, "jahresmaximum")
+        self.assertEqual(router.stichwort_route("Mon enfant a une franchise de 100, combien je paie au maximum par an ?", [], "fr").absicht,
+                         "jahresmaximum")
+
+    def test_hoeflicher_dank_bleibt_gruss(self):
+        from core.antwort import _nur_gruss
+
+        for text in ("Danke für die Info", "Danke, das war hilfreich", "Vielen Dank für die schnelle Antwort", "Merci bien",
+                     "Danke das war alles", "Danke für die Hilfe", "Merci pour votre aide", "Grazie per l'aiuto"):
+            self.assertIsNotNone(_nur_gruss(text), text)
+        for text in ("Hallo Hilfe", "Hallo ich brauche Hilfe", "Danke aber ich verstehe es nicht"):
+            self.assertIsNone(_nur_gruss(text), text)
+
+    def test_posten_betrag_zwischen_1900_und_2100_zaehlt(self):
+        from core import router
+
+        self.assertEqual(router.posten("Konsultation 2000, Labor 420, Franchise 300"), [2000.0, 420.0])
+        r = router._plausibel(NachreviewRouter()._route(typ="rueckfrage"), "Konsultation 2000, Labor 420, Franchise 300. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 2420.0)
+        # Jahr mit Bezug bleibt ausgeschlossen
+        self.assertEqual(router.posten("Arztbesuch im Jahr 2000, Behandlung 300 Franken"), [300.0])

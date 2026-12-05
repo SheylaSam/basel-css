@@ -516,10 +516,10 @@ def _sprache_schnell(text: str) -> str:
 # Nur ein Gruss oder Dank, ohne Frage: kurze feste Antwort statt Sachtext (kein Modellaufruf).
 _GRUSS = re.compile(
     r"^\W*(hallo|hoi|hey|grüezi|grüessech|grüess?di|guten (tag|morgen|abend)|guete (tag|morge|obe)|salut|bonjour|bonsoir|"
-    r"ciao|buongiorno|buonasera|servus)\b[\w\s,!.]{0,20}$", re.I)
+    r"ciao|buongiorno|buonasera|servus)\b[\w\s,!.'’]{0,20}$", re.I)
 _DANK = re.compile(
     r"^\W*(danke|merci|vielen dank|dankeschön|merci vilmal|e guete|tschüss|tschau|adieu|ade|uf widerluege|"
-    r"au revoir|grazie|arrivederci)\b[\w\s,!.]{0,40}$", re.I)
+    r"au revoir|grazie|arrivederci)\b[\w\s,!.'’]{0,40}$", re.I)
 GRUSS = {
     "hallo": {"de": "Grüezi! Ich erkläre Franchise, Selbstbehalt und die Jahresobergrenze und rechne Ihnen eine Rechnung "
                     "Schritt für Schritt durch. Was möchten Sie wissen?",
@@ -539,17 +539,20 @@ _HOEFLICH = frozenset("""
 hallo hoi hey grüezi grüessech grüess grüessdi guten gute guete tag morgen morge abend obe salut bonjour bonsoir ciao
 buongiorno buonasera servus danke merci vielen dank dankeschön vilmal vielmals herzlich schön sehr besten
 e tschüss tschau adieu ade uf widerluege wiederschauen wiederhören au revoir grazie arrivederci
-mitenand zusammen allerseits euch ihnen dir lieben liebe zäme für die ihre ihr hilfe auskunft antwort antworten
-das hat mir geholfen gut super toll perfekt prima ok okay alles und auch bis bald später gern gerne ebenfalls
-beaucoup à tous tout le monde votre aide bonne journée soirée et aussi vous
-mille molte tanti tutti buona giornata serata per aiuto lei
-""".split())
+mitenand zusammen allerseits euch ihnen dir lieben liebe zäme für die ihre ihr info infos information auskunft antwort
+antworten schnelle schnellen rasche hilfreich war das hat mir geholfen weitergeholfen gut super toll perfekt prima ok okay
+alles und auch bis bald später gern gerne ebenfalls wunderbar klasse
+beaucoup bien à tous tout le monde pour votre vos réponse bonne journée soirée et aussi vous
+mille molte tanti tutti buona giornata serata per lei molto gentile risposta""".split())
+
+# «Hilfe» allein ist ein Hilferuf, kein Dank; nur in der Wendung «für die Hilfe» höflich.
+_DANK_HILFE = re.compile(r"\b(für|pour|per)\s+(die|ihre|eure|votre|vos|l'|il vostro|la vostra)\s*(schnelle\s+)?(hilfe|aide|aiuto)\b", re.I)
 
 
 def _nur_gruss(text: str) -> str | None:
     if not text or "?" in text or re.search(r"\d", text):
         return None
-    if not all(w in _HOEFLICH for w in re.findall(r"[^\W\d_]+", text.lower())):
+    if not all(w in _HOEFLICH for w in re.findall(r"[^\W\d_]+", _DANK_HILFE.sub(" ", text).lower())):
         return None
     if _GRUSS.match(text):
         return "hallo"
