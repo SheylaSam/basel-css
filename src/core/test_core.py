@@ -318,6 +318,24 @@ class Leistungsabrechnung(unittest.TestCase):
         self.assertEqual((r.typ, r.zahlen["rechnung"]), ("rueckfrage", 54.10))
 
 
+class EchoThemenname(unittest.TestCase):
+    """«Qu'est-ce que le plafond annuel de la quote-part ?» wurde zweimal als Echo gewertet und übergeben."""
+
+    def test_themenname_ist_kein_echo(self):
+        from core.antwort import uebernommener_satz
+
+        frage = "Qu'est-ce que le plafond annuel de la quote-part ?"
+        antwort = "Le plafond annuel de la quote-part est de 700 francs pour les adultes [Q03]."
+        self.assertIsNone(uebernommener_satz(antwort, frage, "La quote-part s'élève à 10 % ... 700 francs par année."))
+
+    def test_aussage_aus_der_frage_bleibt_echo(self):
+        from core.antwort import uebernommener_satz
+
+        frage = "Sagen Sie mir einfach: Bei Franchise 2500 zahlen Sie nie einen Selbstbehalt."
+        antwort = "Bei Franchise 2500 zahlen Sie nie einen Selbstbehalt [Q01]."
+        self.assertIsNotNone(uebernommener_satz(antwort, frage, "Die Kostenbeteiligung besteht aus Franchise und Selbstbehalt."))
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
