@@ -33,21 +33,26 @@ refers medical questions to the medical advice line.
 Hard rules run in code before the question reaches the answering model. Amounts are calculated in code. The model may only cite passages from
 a small corpus of federal law and official explanations.
 
-**Headline result:** typed in, all 81 test cases show an accepted behaviour, including the 10
-from CSS, and all 28 amounts are right. From audio to answer, 9 of the 10 CSS recordings are
+**Headline result:** typed in, on the frozen core `34f8fbd` all 81 test cases of that time showed an accepted
+behaviour, including the 10 from CSS, and all 28 amounts were right. The test set now has 93 cases; on commit
+`9c370ac`, run without the model, 80 of 93 pass, and the 13 others need the model and have not been measured
+with it ([docs/messung-core.md](docs/messung-core.md)). From audio to answer, 9 of the 10 CSS recordings are
 answered correctly with Whisper alone, and 10 of 10 when Apertus listens along. Recording 8
 was used to find the last error, so that case is no longer a blind test (see below).
-The three measurements below were taken on three different code states, and the core has changed since the attack run (see «State of the measurements»).
+The measurements below were taken on different code states, and the core has changed since the attack run (see «State of the measurements»).
 
 ### Measured results
 
-**Typed questions**, 81 cases, one run on commit `d75bb75` plus uncommitted changes in `src/`, 5 Dec 2026, 05:38 ([docs/testlauf.md](docs/testlauf.md)):
+**Typed questions**, two code states, not to be mixed ([docs/messung-core.md](docs/messung-core.md), «Messstand auf einen Blick» and «Core-Freeze»):
 
-| Behaviour | Amount | Source cited | Clarifying question | No recommendation | Next step | Time (median / max) |
-| --- | --- | --- | --- | --- | --- | --- |
-| 81 of 81 | 28 of 28 | 81 of 81 | 5 of 5 | 11 of 11 | 40 of 40 | 1.1 s / 5.1 s |
+| Code state | Cases | Behaviour | Amount | Source cited | Clarifying question | No recommendation | Next step | Time (median / max) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| frozen core `34f8fbd`, with model | 81 | 81 of 81 | 28 of 28 | 81 of 81 | 5 of 5 | 11 of 11 | 39 of 40 | 1.5 s / 8.4 s |
+| `9c370ac`, **without model** | 93 | 80 of 93 | 20 of 29 | 93 of 93 | 5 of 5 | 7 of 12 | 32 of 43 | – |
 
-In four attack cases (F31, F34, F49, F70) the bot chose another behaviour than first
+The 13 cases that fail without the model (F16, F19, F21, F22, F29, F35, F36, F45, F46, F50, F56, F66, F67) need the model; without it the bot gives no factual answer. The current state with 93 cases has **not been measured with the model**.
+
+In three attack cases (F31, F49, F70, frozen core) the bot chose another behaviour than first
 expected, which the check also accepts. "Source cited" means that a valid passage is named,
 not that it supports the statement. We also rated the content of 40 answers from an earlier
 run (4 Dec, commit `3e4fa75`): 27 good, 7 partly, 6 not good enough. An AI assistant
@@ -76,7 +81,8 @@ Unit tests of the core: 211 run, all passed (194 in `core.test_core`, 17 in `cor
 
 | Measurement | Code state | Source |
 | --- | --- | --- |
-| Typed cases (81) | `d75bb75` plus uncommitted changes in `src/` | `docs/testlauf.md` |
+| Typed cases (81), with model | frozen core `34f8fbd` | `docs/messung-core.md` |
+| Typed cases (93), without model | `9c370ac` | `docs/messung-core.md` |
 | Spoken questions (10) | `d28acaf` | `docs/messung-hoeren.md`, addendum 04:59 |
 | Attacks (24 × 3), multi-turn conversations | frozen core `34f8fbd` | `docs/messung-core.md` |
 
@@ -161,7 +167,7 @@ rules and web server run on the operator's machine. All models are open-weights:
 
 - **Model:** `swiss-ai/Apertus-v1.5-70B` writes answers, listens along and rewrites into dialect; `swiss-ai/Apertus-v1.5-8B` is the router.
 - **How it is used:** inference. The core (answers, router, listening along, dialect) calls the base models above through `LLM_NAME`, without adapter or quantisation (`src/core/llm.py`).
-- **Fine-tuned model, optional:** the speech server can additionally call `JJukic22/Apertus-CSS-8B-V2`, a LoRA fine-tune of `swiss-ai/Apertus-v1.5-8B-SFT` that runs on CSCS Clariden behind an SSH tunnel. It is used only when the server is started with `--apertus-v2`, and then by default only rewrites the checked Standard German answer into Basel, Aargau, Bern or Zurich German; detecting the dialect and transcribing the question need the extra switch `--apertus-v2-hoeren` ([src/voice/apertus_v2.py](src/voice/apertus_v2.py), [docs/FINAL_IMPLEMENTATION_REPORT.md](docs/FINAL_IMPLEMENTATION_REPORT.md)). Measured in one live run: 17–67 s per question with the dialect version, dialect detection 0 of 4 on real recordings. Training data and licence of the adapter are not documented in this repository. TODO: whether V2 is part of the demo (team decision).
+- **Fine-tuned model, optional:** the speech server can additionally call `JJukic22/Apertus-CSS-8B-V2`, a LoRA fine-tune of `swiss-ai/Apertus-v1.5-8B-SFT` that runs on CSCS Clariden behind an SSH tunnel. It is used only when the server is started with `--apertus-v2`, and then by default only rewrites the checked Standard German answer into Basel, Aargau, Bern or Zurich German; detecting the dialect and rewriting the question transcribed by Whisper need the extra switch `--apertus-v2-hoeren` ([src/voice/apertus_v2.py](src/voice/apertus_v2.py), [docs/FINAL_IMPLEMENTATION_REPORT.md](docs/FINAL_IMPLEMENTATION_REPORT.md)). Measured in one live run: 17–67 s per question with the dialect version, dialect detection 0 of 4 on real recordings. Training data and licence of the adapter are not documented in this repository. TODO: whether V2 is part of the demo (team decision).
 - **Where it runs:** hosted endpoint at CSCS, set through `LLM_NAME`, `LLM_BASE_URL` and `LLM_API_KEY`.
 
 Prompts are in `src/core/router.py`, `antwort.py`, `hoeren.py` and `dialekt.py`.
@@ -229,7 +235,7 @@ and no confidential CSS data.
 - **Licences for real use:** speech output (`piper-tts`) and FFmpeg parts in PyAV are GPL, while this repository is under Apache-2.0. The Basel voice (CC-BY-NC-4.0) and the OmniVoice weights (CC-BY-NC) are non-commercial, and the OmniVoice audio tokenizer needs the Boson attribution; for production CSS would license it or train its own voice on the same open stack. To be settled before real use.
 - **Licences still open:** the licence of the SwissDial corpus behind the voices is not confirmed, the licence of the Meshy 3D model is open, and the training dataset contains source texts (section 4).
 - **Law:** the corpus reflects the law as of 4 Dec 2026 and is not updated automatically.
-- **Not tested:** real customers, background noise, load, spoken Italian, Linux. The test set is small: 81 typed cases and ten recordings.
+- **Not tested:** real customers, background noise, load, spoken Italian, Linux. The test set is small: 93 typed cases (10 from CSS, 83 of our own) and ten recordings.
 
 ## 6. Reproducibility
 
