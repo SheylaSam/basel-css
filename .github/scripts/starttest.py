@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Starttest: derselbe Weg wie im README, im Demo-Modus (kein LLM_API_KEY nötig).
+"""Starttest: derselbe Weg wie im README (kein LLM_API_KEY nötig).
 
-Aufruf:  python .github/scripts/starttest.py [--asr-model tiny] [--port 8799]
+Aufruf:  python .github/scripts/starttest.py [--asr-model tiny] [--port 8799] [Optionen für run.py]
+
+Unbekannte Optionen gehen an run.py weiter, z.B. der Befehl aus dem README:
+    python .github/scripts/starttest.py --asr-model small --core core:answer --mithoeren --basel-stimme
+Ohne solche Optionen startet der Server im Demo-Modus.
 
 Startet src/voice/run.py (richtet Umgebung, Stimme und Oberfläche ein), wartet
 auf den Sprachserver und prüft, dass Oberfläche und /voice/health antworten.
@@ -39,14 +43,15 @@ def beende(prozess: subprocess.Popen) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--asr-model", default="tiny", help="Whisper-Modell; tiny hält den Download klein")
     parser.add_argument("--port", default="8799")
     parser.add_argument("--frist", type=int, default=900, help="Sekunden bis der Server antworten muss")
-    args = parser.parse_args()
+    args, run_optionen = parser.parse_known_args()
     basis = f"http://127.0.0.1:{args.port}"
     prozess = subprocess.Popen(
-        [sys.executable, str(ROOT / "src" / "voice" / "run.py"), "--asr-model", args.asr_model, "--port", args.port]
+        [sys.executable, str(ROOT / "src" / "voice" / "run.py"), "--asr-model", args.asr_model, "--port", args.port,
+         *run_optionen]
     )
     try:
         ende = time.monotonic() + args.frist
@@ -65,10 +70,16 @@ def main() -> int:
         probleme = [name for name in ("asr", "tts") if not zustand.get(name)]
         if b'id="root"' not in hole(f"{basis}/"):
             probleme.append("Oberfläche")
+        if "--core" in run_optionen and zustand.get("mock"):
+            probleme.append("Core (Server läuft im Demo-Modus)")
+        if "--basel-stimme" in run_optionen and "bs" not in zustand.get("dialectVoices", []):
+            probleme.append("Basler Stimme")
         if probleme:
             print(f"FEHLER  Server läuft, aber es fehlt: {', '.join(probleme)}")
             return 1
-        print("OK      Server läuft, Spracherkennung, Sprachausgabe und Oberfläche antworten.")
+        extras = "".join(f", {name}" for name, option in (("Core", "--core"), ("Basler Stimme", "--basel-stimme"))
+                         if option in run_optionen)
+        print(f"OK      Server läuft: Spracherkennung, Sprachausgabe, Oberfläche{extras}.")
         return 0
     finally:
         beende(prozess)

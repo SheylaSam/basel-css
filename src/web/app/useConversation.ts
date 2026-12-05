@@ -8,6 +8,8 @@ import type {
   VoiceEvent,
   Behavior,
   Calculation,
+  LexiconHint,
+  V2TurnInfo,
 } from "./contracts";
 import { MockAdapter, WebSocketAdapter } from "./adapters";
 import { Microphone, microphoneError, Speaker } from "./audio";
@@ -33,8 +35,17 @@ export type Turn = {
   /** Dialektfassung der Antwort, falls Core eine geliefert hat. */
   answerDialect?: string;
   dialect?: string;
-  dialectSource?: "reviewed" | "apertus";
+  dialectSource?: "reviewed" | "apertus" | "v2";
+  dialectFallback?: string;
   calculation?: Calculation;
+  /** Nur mit Apertus CSS V2. */
+  whisperText?: string;
+  normalizedText?: string | null;
+  questionSource?: "v2" | "whisper";
+  detectedDialect?: string | null;
+  v2?: V2TurnInfo;
+  latencySeconds?: number;
+  lexicon?: LexiconHint[];
   /** Beim Start der Frage gewählter Dialektcode ("" oder fehlend = Hochdeutsch). */
   dialectRequested?: string;
   /** Turn ended without a transcript (error or interruption). */
@@ -144,6 +155,10 @@ export function useConversation(
             language: event.language,
             partial: event.type === "transcript.partial",
             failed: false,
+            whisperText: event.whisperText,
+            normalizedText: event.normalizedText,
+            questionSource: event.questionSource,
+            detectedDialect: event.detectedDialect,
           });
           break;
         case "assistant.status":
@@ -151,6 +166,11 @@ export function useConversation(
           if (!playbackActive.current) setPhase("thinking");
           break;
         case "assistant.text":
+          if (event.apertusV2) {
+            const status = event.apertusV2;
+            setCapabilities((previous) => (previous ? { ...previous, apertusV2: status } : previous));
+            if (capabilitiesRef.current) capabilitiesRef.current = { ...capabilitiesRef.current, apertusV2: status };
+          }
           updateTurn({
             answer: event.text,
             sources: event.sources ?? [],
@@ -159,7 +179,11 @@ export function useConversation(
             answerDialect: event.dialectText,
             dialect: event.dialect,
             dialectSource: event.dialectSource,
+            dialectFallback: event.dialectFallback,
             calculation: event.calculation,
+            v2: event.v2,
+            latencySeconds: event.latencySeconds,
+            lexicon: event.lexicon,
           });
           break;
         case "assistant.audio":
