@@ -75,6 +75,15 @@ Regeln, die immer gelten:
 Quellen:
 {quellen}"""
 
+# CSS-Frage 5 (Issue 25): Ohne diesen Hinweis schrieb das Modell «übernimmt die Versicherung die Kosten,
+# solange sie die Franchise nicht überschreiten» oder «zahlen zunächst selbst», obwohl die Franchise erreicht ist.
+HINWEIS_FRANCHISE_ERREICHT = (
+    "Die Franchise der Person ist dieses Jahr schon erreicht. Sage das zuerst klar: Von weiteren Rechnungen zahlt sie "
+    "nur noch den Selbstbehalt von 10 Prozent, den Rest übernimmt die Versicherung. Nenne dann die Obergrenze des "
+    "Selbstbehalts pro Jahr aus den Quellen. Schreibe nicht, dass sie die Rechnung zuerst selbst bezahlt, nicht "
+    "«nach Abzug der Franchise» und nichts davon, was gilt, solange die Franchise nicht erreicht ist."
+)
+
 AUFGABE = {
     "erklaerung": "Beantworte genau die gestellte Frage, verständlich und in einfachen Worten. Kläre Missverständnisse in der Frage freundlich auf. Keine Beispiele mit Beträgen, die nicht in der Frage oder den Quellen stehen.",
     "rechnung": "Erkläre den Rechenweg. Die folgenden Sätze sind vom System berechnet und korrekt. Übernimm jeden Betrag genau so und rechne NICHT selbst:\n{rechenweg}\nErwähne in einem Satz die Annahmen: {annahmen}",
@@ -528,6 +537,8 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
         aufgabe = AUFGABE["keine_empfehlung"]
     else:
         aufgabe = AUFGABE["erklaerung"]
+        if r.franchise_ausgeschoepft and r.zahlen.get("rechnung") is None:
+            aufgabe += " " + HINWEIS_FRANCHISE_ERREICHT
 
     # Ohne Modell: nur was sicher ist.
     if not llm.konfiguriert():
