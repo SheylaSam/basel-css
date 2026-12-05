@@ -32,6 +32,13 @@ export function DialectAnswer({ turn }: { turn: Turn }) {
         </button>
       </div>
       <p>{standard ? turn.answer : turn.answerDialect}</p>
+      {!standard && turn.dialectSource && (
+        <small className="dialect-note">
+          {turn.dialectSource === "reviewed"
+            ? "Feste Sätze, von Muttersprachlern geprüft"
+            : "Von Apertus umgeschrieben, nicht von Muttersprachlern geprüft"}
+        </small>
+      )}
     </>
   );
 }

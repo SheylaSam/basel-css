@@ -4,6 +4,7 @@ import { APP_CONFIG } from "./config";
 import { dialects, safeLink } from "./contracts";
 import type { Language } from "./contracts";
 import { DialectAnswer } from "./DialectAnswer";
+import { CalculationCard } from "./CalculationCard";
 import { useConversation } from "./useConversation";
 import type { Phase } from "./useConversation";
 import { DevErrorBoundary, DevPanel, DevToggleButton } from "./DevPanel";
@@ -98,10 +99,12 @@ export default function App() {
   const [mode] = useState<"mock" | "server">("server");
   const [language] = useState<Language>("de");
   // Vorlesen ist ein optionales Zusatzziel; die Textantwort zählt.
-  const [speak] = useState(false);
+  const [speak, setSpeak] = useState(false);
+  // «One more thing»: die Dialektfassung mit lokaler Dialektstimme vorlesen.
+  const [dialectVoice, setDialectVoice] = useState(false);
   // Dialekt der Antwort, pro Frage gelesen; "" = Hochdeutsch.
   const [dialect, setDialect] = useState("");
-  const conversation = useConversation(mode, language, speak, dialect);
+  const conversation = useConversation(mode, language, speak, dialect, dialectVoice);
   const { phase, turns, capabilities } = conversation;
   const micButton = useRef<HTMLButtonElement>(null);
   const latest = turns.at(-1);
@@ -297,10 +300,30 @@ export default function App() {
                 ))}
               </select>
             </label>
+            <label className="setting setting-check">
+              <input
+                type="checkbox"
+                checked={speak}
+                onChange={(event) => setSpeak(event.target.checked)}
+                disabled={phase === "listening"}
+              />
+              <span>Antwort vorlesen</span>
+            </label>
+            {speak && dialect && capabilities?.dialectVoices?.includes(dialect) && (
+              <label className="setting setting-check one-more-thing">
+                <input
+                  type="checkbox"
+                  checked={dialectVoice}
+                  onChange={(event) => setDialectVoice(event.target.checked)}
+                  disabled={phase === "listening"}
+                />
+                <span>Im Dialekt sprechen</span>
+              </label>
+            )}
           </div>
           {dialect && (
             <p className="language-note">
-              Von Apertus umgeschrieben · nicht von Muttersprachlern geprüft
+              Rechenantworten auf Basel- und Zürichdeutsch: feste, geprüfte Sätze · sonst von Apertus umgeschrieben
             </p>
           )}
 
@@ -336,10 +359,10 @@ export default function App() {
           >
             {turns.length === 0 ? (
               <div className="empty-transcript">
-                <h3>Raum für deine Fragen.</h3>
+                <h3>Raum für Ihre Fragen.</h3>
                 <p>
-                  Deine Worte und die Antwort erscheinen hier, Quellen direkt bei der
-                  Antwort. Stell zum Beispiel eine dieser Fragen:
+                  Ihre Worte und die Antwort erscheinen hier, Quellen direkt bei der
+                  Antwort. Stellen Sie zum Beispiel eine dieser Fragen:
                 </p>
                 <ul className="example-list">
                   {EXAMPLES.map((example) => (
@@ -351,8 +374,8 @@ export default function App() {
               turns.map((turn) => (
                 <article className="turn" key={turn.id}>
                   <div className="speaker-label">
-                    <span className="user-avatar">Du</span>
-                    <span>Deine Frage {turn.partial ? "· wird erkannt" : ""}</span>
+                    <span className="user-avatar">Sie</span>
+                    <span>Ihre Frage {turn.partial ? "· wird erkannt" : ""}</span>
                     {turn.language && <small>{turn.language}</small>}
                   </div>
                   <p className="user-text">
@@ -371,6 +394,7 @@ export default function App() {
                         {turn.behavior && <small>{behaviorLabels[turn.behavior]}</small>}
                       </div>
                       <DialectAnswer turn={turn} />
+                      {turn.calculation && <CalculationCard calc={turn.calculation} />}
                       {turn.sources.length > 0 ? (
                         <div className="sources">
                           <h4>Quellen zur Antwort</h4>

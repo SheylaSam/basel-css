@@ -1,7 +1,10 @@
+import time
 import unittest
+from unittest import mock
 
 from aiohttp.test_utils import TestClient, TestServer
 
+from voice import server as server_module
 from voice.server import create_app
 
 
@@ -136,5 +139,174 @@ class DialectTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls, [])
 
 
+class VerstehenTest(unittest.IsolatedAsyncioTestCase):
+    """Apertus hört mit: das Ergebnis von verstehen() geht an answer(), Whisper bleibt Rückfall."""
+
+    async def start(self, understand):
+        self.calls = []
+
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            self.calls.append(text)
+            return {"typ": "antwort", "text": "ok", "quellen": []}
+
+        app = create_app(asr=FakeASR(), answer=fake_answer, source_loader=lambda s: [],
+                         understand=understand, to_wav=lambda a: b"RIFF" + a)
+        self.client = TestClient(TestServer(app))
+        await self.client.start_server()
+        self.ws = await self.client.ws_connect("/voice/ws")
+
+    async def asyncTearDown(self):
+        await self.ws.close()
+        await self.client.close()
+
+    async def turn(self):
+        await self.ws.send_json({"type": "audio.start", "turn": 1, "mimeType": "audio/webm", "speak": False})
+        await self.ws.send_bytes(b"\x00")
+        await self.ws.send_json({"type": "audio.end", "turn": 1})
+        events = []
+        while True:
+            event = (await self.ws.receive_json(timeout=5))["event"]
+            events.append(event)
+            if event["type"] in {"turn.complete", "conversation.error"}:
+                return events
+
+    async def test_apertus_fassung_geht_an_answer(self):
+        seen = {}
+
+        def understand(wav, whisper, sprache=None):
+            seen.update(wav=wav, whisper=whisper, sprache=sprache)
+            return {"text": "Korrigierte Frage", "quelle": "apertus", "grund": None}
+
+        await self.start(understand)
+        events = await self.turn()
+        self.assertEqual(self.calls, ["Korrigierte Frage"])
+        self.assertEqual(seen, {"wav": b"RIFF\x00", "whisper": "Frage", "sprache": "de"})
+        self.assertEqual(next(e for e in events if e["type"] == "transcript.final")["text"], "Korrigierte Frage")
+
+    async def test_whisper_bei_fehler(self):
+        def understand(wav, whisper, sprache=None):
+            raise RuntimeError("Gateway weg")
+
+        await self.start(understand)
+        events = await self.turn()
+        self.assertEqual(self.calls, ["Frage"])
+        self.assertEqual(events[-1]["type"], "turn.complete")
+
+    async def test_whisper_bei_langsamem_apertus(self):
+        def understand(wav, whisper, sprache=None):
+            time.sleep(0.6)
+            return {"text": "Zu spät", "quelle": "apertus"}
+
+        with mock.patch.object(server_module, "HEAR_BUDGET", 0.1):
+            await self.start(understand)
+            started = time.monotonic()
+            events = await self.turn()
+        self.assertLess(time.monotonic() - started, 0.5)
+        self.assertEqual(self.calls, ["Frage"])
+        self.assertEqual(events[-1]["type"], "turn.complete")
+
+    async def test_whisper_bei_leerem_ergebnis(self):
+        await self.start(lambda wav, whisper, sprache=None: {"text": "  ", "quelle": "apertus"})
+        await self.turn()
+        self.assertEqual(self.calls, ["Frage"])
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class DialektStimmeTest(unittest.IsolatedAsyncioTestCase):
+    """«One more thing»: mit dialectVoice spricht die Dialektstimme die Dialektfassung."""
+
+    class Stimme:
+        def __init__(self, name):
+            self.name, self.texte = name, []
+
+        def synthesize(self, text):
+            self.texte.append(text)
+            return b"RIFF" + self.name.encode()
+
+    async def asyncSetUp(self):
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            r = {"typ": "antwort", "text": "Hochdeutsch", "quellen": []}
+            if dialekt:
+                r.update({"text_dialekt": "Baseldytsch", "dialekt": dialekt})
+            return r
+
+        self.hd, self.bs = self.Stimme("hd"), self.Stimme("bs")
+        app = create_app(asr=FakeASR(), tts=self.hd, answer=fake_answer, source_loader=lambda s: [],
+                         dialect_tts={"bs": self.bs})
+        self.client = TestClient(TestServer(app))
+        await self.client.start_server()
+        self.ws = await self.client.ws_connect("/voice/ws")
+
+    async def asyncTearDown(self):
+        await self.ws.close()
+        await self.client.close()
+
+    async def turn(self, **extra):
+        await self.ws.send_json({"type": "audio.start", "turn": 1, "mimeType": "audio/webm", "speak": True, **extra})
+        await self.ws.send_bytes(b"\x00")
+        await self.ws.send_json({"type": "audio.end", "turn": 1})
+        while True:
+            event = (await self.ws.receive_json(timeout=5))["event"]
+            if event["type"] in {"turn.complete", "conversation.error"}:
+                return event
+
+    async def test_dialektstimme_spricht_dialektfassung(self):
+        await self.turn(dialect="bs", dialectVoice=True)
+        self.assertEqual((self.bs.texte, self.hd.texte), (["Baseldytsch"], []))
+
+    async def test_ohne_schalter_hochdeutsch(self):
+        await self.turn(dialect="bs")
+        self.assertEqual((self.bs.texte, self.hd.texte), ([], ["Hochdeutsch"]))
+
+    async def test_dialekt_ohne_stimme_faellt_auf_hochdeutsch(self):
+        await self.turn(dialect="zh", dialectVoice=True)
+        self.assertEqual((self.bs.texte, self.hd.texte), ([], ["Hochdeutsch"]))
+
+    async def test_health_nennt_dialektstimmen(self):
+        r = await self.client.get("/voice/health")
+        self.assertEqual((await r.json())["dialectVoices"], ["bs"])
+
+
+class DialektHerkunftTest(unittest.IsolatedAsyncioTestCase):
+    async def test_herkunft_geht_an_den_client(self):
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            return {"typ": "antwort", "text": "HD", "quellen": [], "text_dialekt": "BS", "dialekt": dialekt,
+                    "dialekt_quelle": "geprueft"}
+
+        app = create_app(asr=FakeASR(), answer=fake_answer, source_loader=lambda s: [])
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        ws = await client.ws_connect("/voice/ws")
+        await ws.send_json({"type": "text.query", "turn": 1, "text": "Frage", "dialect": "bs"})
+        while True:
+            event = (await ws.receive_json(timeout=5))["event"]
+            if event["type"] == "assistant.text":
+                break
+        self.assertEqual(event["dialectSource"], "reviewed")
+        await ws.close()
+        await client.close()
+
+
+class RechenwegTest(unittest.TestCase):
+    ERGEBNIS = {"rechnung": 1200.0, "franchise": 2500.0, "franchise_bereits": 0.0, "selbstbehalt_bereits": 0.0,
+                "kind": False, "anteil_franchise": 1200.0, "rest_nach_franchise": 0.0, "anteil_selbstbehalt": 0.0,
+                "selbstbehalt_gedeckelt": False, "anteil_person": 1200.0, "anteil_versicherung": 0.0,
+                "franchise_offen_danach": 1300.0, "selbstbehalt_offen_danach": 700.0}
+
+    def test_musterrechnung(self):
+        from voice.server import calculation_event
+
+        c = calculation_event(self.ERGEBNIS)
+        self.assertEqual((c["bill"], c["youPay"], c["insurerPays"], c["deductibleLeft"], c["coPayCap"]),
+                         (1200.0, 1200.0, 0.0, 1300.0, 700.0))
+
+    def test_unvollstaendig_oder_widerspruechlich(self):
+        from voice.server import calculation_event
+
+        self.assertIsNone(calculation_event(None))
+        self.assertIsNone(calculation_event({k: v for k, v in self.ERGEBNIS.items() if k != "anteil_person"}))
+        self.assertIsNone(calculation_event({**self.ERGEBNIS, "anteil_versicherung": 5.0}))
+        self.assertIsNone(calculation_event({**self.ERGEBNIS, "rechnung": "1200"}))

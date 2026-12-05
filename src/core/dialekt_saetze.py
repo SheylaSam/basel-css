@@ -26,7 +26,16 @@ def luecken(text: str) -> list[str]:
 @functools.lru_cache(maxsize=None)
 def _muster(vorlage: str) -> re.Pattern:
     teile = _LUECKE.split(vorlage)  # abwechselnd Text und Name der Lücke
-    regex = "".join(re.escape(t) if i % 2 == 0 else f"(?P<{t}>{_BETRAG})" for i, t in enumerate(teile))
+    gesehen: set[str] = set()
+    regex = ""
+    for i, t in enumerate(teile):
+        if i % 2 == 0:
+            regex += re.escape(t)
+        elif t in gesehen:  # dieselbe Lücke zweimal («Franchise von {f} … Franchise von {f}»): gleicher Betrag
+            regex += f"(?P={t})"
+        else:
+            gesehen.add(t)
+            regex += f"(?P<{t}>{_BETRAG})"
     return re.compile(regex + r"(?:\s+|$)")
 
 

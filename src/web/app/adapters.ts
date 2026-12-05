@@ -103,7 +103,7 @@ export class MockAdapter extends Events implements VoiceAdapter {
       capabilities: { mock: true, asr: false, tts: true, streaming: false },
     });
   }
-  startListening(_mimeType: string, speak: boolean, _dialect?: string) {
+  startListening(_mimeType: string, speak: boolean, _dialect?: string, _dialectVoice?: boolean) {
     this.bytes = 0;
     this.speak = speak;
   }
@@ -126,7 +126,7 @@ export class MockAdapter extends Events implements VoiceAdapter {
       this.emit({ type: "transcript.final", text });
       this.emit({
         type: "assistant.text",
-        text: "Dies ist eine Demo der Oberfläche. Deine Nachricht wurde empfangen. Die fachlichen Antworten sind hier noch nicht verbunden.",
+        text: "Dies ist eine Demo der Oberfläche. Ihre Nachricht wurde empfangen. Die fachlichen Antworten sind hier noch nicht verbunden.",
         sources: [],
       });
       this.emit({ type: "turn.complete" });
@@ -140,7 +140,7 @@ export class MockAdapter extends Events implements VoiceAdapter {
     });
     this.emit({
       type: "assistant.text",
-      text: "Dies ist eine Demo der Sprachoberfläche. Deine Aufnahme wurde empfangen. Die Spracherkennung und die fachlichen Antworten sind hier noch nicht verbunden. Du kannst diese Antwort jederzeit mit dem Mikrofonknopf unterbrechen.",
+      text: "Dies ist eine Demo der Sprachoberfläche. Ihre Aufnahme wurde empfangen. Die Spracherkennung und die fachlichen Antworten sind hier noch nicht verbunden. Sie können diese Antwort jederzeit mit dem Mikrofonknopf unterbrechen.",
       sources: [],
     });
     if (!this.speak) {
@@ -207,7 +207,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       this.startTimer = setTimeout(() => {
         reject(
           new Error(
-            "Der Sprachserver antwortet nicht. Starte den lokalen Adapter oder wähle den UI-Mock.",
+            "Der Sprachserver antwortet nicht. Starten Sie den lokalen Adapter oder wählen Sie den UI-Mock.",
           ),
         );
         this.closeConversation();
@@ -267,7 +267,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       };
       this.socket!.onerror = () =>
         reject(
-          new Error("Keine Verbindung zum Sprachserver. Prüfe, ob er läuft."),
+          new Error("Keine Verbindung zum Sprachserver. Prüfen Sie, ob er läuft."),
         );
       this.socket!.onclose = (close) => {
         clearTimeout(this.startTimer);
@@ -281,8 +281,8 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
             type: "conversation.error",
             message:
               close.code === 4000
-                ? "Die Sitzung wurde nach 10 Minuten ohne Aktivität beendet. Starte das Gespräch erneut."
-                : "Verbindung unterbrochen. Starte das Gespräch erneut.",
+                ? "Die Sitzung wurde nach 10 Minuten ohne Aktivität beendet. Starten Sie das Gespräch erneut."
+                : "Verbindung unterbrochen. Starten Sie das Gespräch erneut.",
           });
       };
     });
@@ -292,7 +292,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       throw new Error("Die Verbindung zum Sprachserver ist nicht bereit.");
     this.socket.send(JSON.stringify(value));
   }
-  startListening(mimeType: string, speak: boolean, dialect?: string) {
+  startListening(mimeType: string, speak: boolean, dialect?: string, dialectVoice?: boolean) {
     this.turn++;
     this.pending = Promise.resolve();
     this.send({
@@ -301,6 +301,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       mimeType,
       speak,
       ...(dialect ? { dialect } : {}),
+      ...(dialect && dialectVoice ? { dialectVoice: true } : {}),
     });
   }
   async sendAudioChunk(chunk: Blob) {

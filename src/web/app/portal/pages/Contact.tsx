@@ -87,8 +87,8 @@ export function ContactOverlay({ onClose, onMessenger }: Props) {
         </button>
         <div className="m-contact-inner">
           <div className="m-bubbles">
-            <span>Hallo {CUSTOMER.firstName}</span>
-            <span>Wie können wir dir helfen?</span>
+            <span>Grüezi {CUSTOMER.name}</span>
+            <span>Wie können wir Ihnen helfen?</span>
           </div>
           <form className="m-contact-search" onSubmit={submit} role="search">
             <label>
@@ -105,7 +105,7 @@ export function ContactOverlay({ onClose, onMessenger }: Props) {
             </button>
           </form>
           <p className="m-contact-note">
-            <PIcon name="sparkle" size={14} /> Deine Frage beantwortet der KI-Assistent.
+            <PIcon name="sparkle" size={14} /> Ihre Frage beantwortet der KI-Assistent.
           </p>
           <div className="m-quick">
             {[...actions, ...(showAll ? more : [])].map((action) => (
