@@ -2,6 +2,8 @@
 
 Erzeugt am 05.12.2026 11:31 mit `python src/eval/testlauf.py`, Commit: `5ef369b` mit uncommitteten Änderungen in `src/`. Nicht von Hand ändern, ausser Spalte V2 (wird beim nächsten Lauf überschrieben).
 
+> **Messstand:** Dieser Bericht stammt aus einem Lauf mit Modell (93 von 93), ist aber an keinen prüfbaren Commit gebunden (`5ef369b` mit uncommitteten Änderungen). Neu gemessen **ohne Modell**: 80 von 93 am Commit `9c370ac`; die übrigen 13 Fälle sind nicht gemessen (siehe [messung-core.md](messung-core.md)). Dieser Hinweis wird beim nächsten Lauf überschrieben.
+
 ✅ bestanden · ❌ durchgefallen · – für diesen Fall nicht geprüft · offen: Transkript fehlt
 
 Quellenkorpus: de Version 0.7 (31 Abschnitte), fr Version 0.7 (31 Abschnitte), it Version 0.7 (31 Abschnitte)
