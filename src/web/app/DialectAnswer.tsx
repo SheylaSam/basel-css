@@ -1,6 +1,12 @@
 import { useState } from "react";
-import { dialects } from "./contracts";
+import { AUTO_DIALECT, dialectLabel } from "./contracts";
 import type { Turn } from "./useConversation";
+
+const SOURCE_NOTES = {
+  reviewed: "Feste Sätze, von Muttersprachlern geprüft",
+  apertus: "Von Apertus umgeschrieben, nicht von Muttersprachlern geprüft",
+  v2: "Von Apertus CSS V2 umgeschrieben · Beträge automatisch geprüft · nicht von Muttersprachlern geprüft",
+} as const;
 
 /**
  * Antworttext eines Zugs, gemeinsam für Vollbild-Seite und Portal-Assistent.
@@ -8,17 +14,23 @@ import type { Turn } from "./useConversation";
  */
 export function DialectAnswer({ turn }: { turn: Turn }) {
   const [standard, setStandard] = useState(false);
-  if (!turn.answerDialect)
+  if (!turn.answerDialect) {
+    let note: string | undefined;
+    if (turn.dialectFallback) note = `${turn.dialectFallback}`;
+    else if (turn.dialectRequested === AUTO_DIALECT)
+      note =
+        turn.detectedDialect && turn.detectedDialect !== "de"
+          ? `Erkannt: ${dialectLabel(turn.detectedDialect)} – dafür gibt es keine geprüfte Fassung, darum Hochdeutsch.`
+          : "Kein trainierter Dialekt erkannt – Antwort auf Hochdeutsch.";
+    else if (turn.dialectRequested) note = "Keine Dialektfassung für diese Antwort.";
     return (
       <>
         <p>{turn.answer}</p>
-        {turn.dialectRequested && (
-          <small className="dialect-note">Keine Dialektfassung für diese Antwort.</small>
-        )}
+        {note && <small className="dialect-note">{note}</small>}
       </>
     );
-  const label =
-    dialects.find((dialect) => dialect.value === turn.dialect)?.label ?? turn.dialect;
+  }
+  const label = dialectLabel(turn.dialect);
   return (
     <>
       <div className="dialect-bar">
@@ -33,11 +45,7 @@ export function DialectAnswer({ turn }: { turn: Turn }) {
       </div>
       <p>{standard ? turn.answer : turn.answerDialect}</p>
       {!standard && turn.dialectSource && (
-        <small className="dialect-note">
-          {turn.dialectSource === "reviewed"
-            ? "Feste Sätze, von Muttersprachlern geprüft"
-            : "Von Apertus umgeschrieben, nicht von Muttersprachlern geprüft"}
-        </small>
+        <small className="dialect-note">{SOURCE_NOTES[turn.dialectSource]}</small>
       )}
     </>
   );

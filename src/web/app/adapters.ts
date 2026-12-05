@@ -1,5 +1,50 @@
 import type { Language, VoiceAdapter, VoiceEvent } from "./contracts";
 
+/** Technische V2-Felder prüfen; Ungültiges entfällt, die Antwort selbst bleibt. */
+function sanitizeV2(event: Record<string, unknown>) {
+  const isString = (value: unknown) => typeof value === "string";
+  if (!["reviewed", "apertus", "v2", undefined].includes(event.dialectSource as string)) delete event.dialectSource;
+  if (event.dialectFallback !== undefined && !isString(event.dialectFallback)) delete event.dialectFallback;
+  if (event.dialectRequested !== undefined && !isString(event.dialectRequested)) delete event.dialectRequested;
+  if (event.latencySeconds !== undefined && !Number.isFinite(event.latencySeconds)) delete event.latencySeconds;
+  const v2 = event.v2 as Record<string, unknown> | undefined;
+  if (v2 !== undefined) {
+    const latency = v2 && typeof v2 === "object" ? (v2.latency as Record<string, unknown>) : undefined;
+    const valid =
+      v2 &&
+      typeof v2 === "object" &&
+      ["ok", "skipped", "unavailable", "timeout", "error"].includes(String(v2.status)) &&
+      (v2.reason === undefined || v2.reason === null || isString(v2.reason)) &&
+      latency &&
+      typeof latency === "object" &&
+      Object.values(latency).every((value) => Number.isFinite(value));
+    if (!valid) delete event.v2;
+  }
+  if (event.apertusV2 !== undefined) {
+    const status = event.apertusV2 as Record<string, unknown> | null;
+    const valid =
+      status !== null &&
+      typeof status === "object" &&
+      typeof status.configured === "boolean" &&
+      (status.reachable === null || typeof status.reachable === "boolean");
+    if (!valid) delete event.apertusV2;
+  }
+  if (event.lexicon !== undefined) {
+    const valid =
+      Array.isArray(event.lexicon) &&
+      event.lexicon.length <= 10 &&
+      event.lexicon.every(
+        (item: unknown) =>
+          item !== null &&
+          typeof item === "object" &&
+          ["lemma", "variant", "region", "status", "license"].every((key) =>
+            isString((item as Record<string, unknown>)[key]),
+          ),
+      );
+    if (!valid) delete event.lexicon;
+  }
+}
+
 function validateEvent(event: Record<string, unknown>): VoiceEvent {
   const strings = (...values: unknown[]) =>
     values.every((value) => typeof value === "string");
@@ -20,8 +65,15 @@ function validateEvent(event: Record<string, unknown>): VoiceEvent {
       if (
         strings(event.text) &&
         (event.language === undefined || strings(event.language))
-      )
+      ) {
+        // Zusatzfelder von V2: ungültige still verwerfen statt den Zug zu verlieren.
+        const optionalText = (value: unknown) => value === undefined || value === null || strings(value);
+        if (!optionalText(event.whisperText) || event.whisperText === null) delete event.whisperText;
+        if (!optionalText(event.normalizedText)) delete event.normalizedText;
+        if (!optionalText(event.detectedDialect)) delete event.detectedDialect;
+        if (event.questionSource !== "v2" && event.questionSource !== "whisper") delete event.questionSource;
         return event as VoiceEvent;
+      }
       break;
     case "assistant.status":
       if (event.status === "thinking" || event.status === "speaking")
@@ -58,8 +110,10 @@ function validateEvent(event: Record<string, unknown>): VoiceEvent {
         validList(event.contacts) &&
         (event.dialectText === undefined || strings(event.dialectText)) &&
         (event.dialect === undefined || strings(event.dialect))
-      )
+      ) {
+        sanitizeV2(event);
         return event as VoiceEvent;
+      }
       break;
     }
     case "conversation.error":

@@ -41,6 +41,74 @@ nur `127.0.0.1`. Er kann mit `--web-dist src/web/dist` den Vite-Build ausliefern
 Ohne `--asr-model` beziehungsweise `--tts-model` meldet der Handshake die fehlende
 Funktion; fehlende Spracherkennung wird nie als echtes Transkript ausgegeben.
 
+## Apertus CSS V2 (Clariden)
+
+Optional: das feingetunte Modell `JJukic22/Apertus-CSS-8B-V2` (LoRA auf
+`swiss-ai/Apertus-v1.5-8B-SFT`) läuft als FastAPI im bestehenden Slurm-Job auf
+CSCS Clariden. Der Mac lädt keine Gewichte; er spricht nur über einen SSH-Tunnel
+mit dem Server. Bericht und Grenzen: [FINAL_IMPLEMENTATION_REPORT.md](../../docs/FINAL_IMPLEMENTATION_REPORT.md).
+
+```sh
+# Terminal 1: Tunnel (fragt den laufenden Job ab, prüft /health, bleibt offen)
+scripts/clariden_tunnel.sh --job <ID>           # lokal 127.0.0.1:18800 -> Node 127.0.0.1:8000
+scripts/clariden_tunnel.sh --job <ID> --check   # nur prüfen
+
+# Terminal 2: Sprachserver mit Core und V2
+python3 src/voice/run.py --core core:answer --apertus-v2 http://127.0.0.1:18800
+# oder für die Entwicklung: cd src/web && npm run dev -- --apertus-v2 http://127.0.0.1:18800
+```
+
+Was V2 im Sprachserver macht (`apertus_v2.py`, `v2_pipeline.py`):
+
+- **Hören (nur mit `--apertus-v2-hoeren`, Standard aus):** Ohne den Schalter geht
+  keine Aufnahme und keine Frage an Clariden, nur die hochdeutsche Antwort des Bots
+  für die Dialektfassung. Mit dem Schalter geht die Aufnahme an Clariden; V2 erkennt den
+  Dialekt (`/dialect`) und schreibt die Frage auf Hochdeutsch (`/normalize`). Ob der
+  Server dort Anfragen protokolliert, entscheidet sein Skript (`scripts/apertus_api.py`
+  auf Clariden), nicht dieses Repo. Die V2-Fassung geht nur an den Core, wenn
+  `core.hoeren.abweichung` nichts findet und sie fast wortgleich bleibt (Wortfolge ≥ 80 %,
+  Fachbegriffe erhalten, keine neuen heiklen Begriffe). Sonst gilt Whisper, auch wenn
+  die Beträge abweichen (ohne Rückfrage). Geschützte und persönliche Angaben
+  (Versichertennummer, Notfall, Name, Adresse, Geburtsdatum) verlassen den Mac nicht.
+  `/transcribe` wird nicht aufgerufen (Whisper hört schon). Im Live-Test half das Hören
+  auf echten Aufnahmen nicht; darum ist es Opt-in.
+- **Antworten:** Der Core bleibt die fachliche Antwort (Regeln, Quellen, Rechner).
+  `/answer` ist im Client vorhanden, wird aber nicht benutzt, damit keine Antwort
+  an den Schutzregeln des Core vorbeigeht.
+- **Dialekt:** Die manuelle Auswahl gilt. «Automatisch erkennen» übernimmt nur
+  einen trainierten Dialekt (Basel, Aargau, Bern, Zürich), sonst Hochdeutsch.
+  Zuerst gelten die festen, geprüften Sätze des Core, dann `/translate`. Die
+  Fassung wird verworfen, wenn sich Zahlen, Fachbegriffe, Eigennamen,
+  Quellenmarken oder Satzzahl ändern (Regeln aus `core.dialekt`); dann bleibt
+  Hochdeutsch. Wallis, Innerschweiz, St. Gallen und Graubünden sind nicht trainiert,
+  laufen wie bisher über den Core und sind in der Auswahl so gekennzeichnet.
+- **Ausfall:** Ist V2 nicht erreichbar oder zu langsam (12 s fürs Hören, 15 s für
+  den Dialekt), gilt Whisper, und die Dialektfassung kommt wie ohne V2 vom Core.
+  Danach pausiert V2 (45 s nach Timeout, 15 s ohne Verbindung) und gilt erst nach
+  einem erfolgreichen `/health` wieder; so wartet nicht jede Frage erneut aufs Zeitlimit.
+  Die Oberfläche zeigt «pausiert» oder «nicht erreichbar». Es gibt keine Ersatz- oder
+  Mock-Antwort im Betrieb.
+- **Ressourcen:** höchstens eine Generierung gleichzeitig (die GPU rechnet
+  seriell), ein Verbindungspool, kein Retry nach Timeout, Audio nur im Speicher.
+
+Optionen von `voice.server`: `--apertus-v2 URL` (http nur auf 127.0.0.1),
+`--apertus-v2-token-datei PFAD` (Bearer-Token, falls der Server einen verlangt,
+nie ins Repo), `--apertus-v2-timeout SEK` (Standard 60), `--apertus-v2-hoeren` (Aufnahme auch an V2
+zum Hören; Standard aus, siehe oben), `--lexikon PFAD`
+(`lexicon.sqlite`; Idiotikon/Sprachatlas, CC BY-SA 4.0, nur als historische,
+ungeprüfte Belege in den technischen Details, nie in der Antwort). Konfiguration
+bewusst über Startargumente statt neue Umgebungsvariablen
+([struktur.md](../../docs/struktur.md), Regel 2).
+
+Tests ohne Netz und ohne Modell (`MockV2` ist ein gekennzeichneter Testserver):
+
+```sh
+cd src && python -m unittest voice.test_apertus_v2
+```
+
+Messlauf gegen einen laufenden Sprachserver (Beleg der Live-Zahlen im Bericht):
+`PYTHONPATH=src python -m voice.v2_messung --port 8765 --dialekt be --aus docs/messungen/<datei>.jsonl data/*.wav`.
+
 ## ASR-Vertrag und zehn Audios
 
 `from voice import transcribe` erfüllt unverändert
