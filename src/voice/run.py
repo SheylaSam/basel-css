@@ -39,6 +39,8 @@ def main():
                         help="Apertus hört mit und korrigiert Hörfehler von Whisper (core.hoeren:verstehen)")
     parser.add_argument("--basel-stimme", action="store_true",
                         help="Lädt die lokale Basler Stimme (SwissDial, CC BY-NC 4.0) für «Im Dialekt sprechen»")
+    parser.add_argument("--omnivoice", action="store_true",
+                        help="Liest de/fr/it mit OmniVoice vor, Satz für Satz (eigene Umgebung mit PyTorch, Modell ~3,3 GB, CC-BY-NC)")
     parser.add_argument("--port", default="8765")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
@@ -88,6 +90,12 @@ def main():
         quelle = "https://huggingface.co/d41k4n/piper-swissdial/resolve/main/de/de_CH/swissdial_bs/medium/"
         for name in ("de_CH-swissdial_bs-medium.onnx", "de_CH-swissdial_bs-medium.onnx.json", "MODEL_CARD"):
             subprocess.run(["curl", "-fsSL", "-o", str(basel.parent / f"bs_{name}"), quelle + name], check=True)
+    omni_python = ROOT / "build" / "omnivoice" / ".venv" / "bin" / "python"
+    if args.omnivoice:
+        if not omni_python.exists():
+            print("Richte OmniVoice ein (einmalig, PyTorch und Modell, mehrere GB, CC-BY-NC) …", flush=True)
+            venv.create(omni_python.parent.parent, with_pip=True, symlinks=True)
+        subprocess.run([str(omni_python), "-m", "pip", "install", "-q", "-r", str(VOICE / "omnivoice-requirements.txt")], check=True)
     if args.setup_only:
         return
     subprocess.run([npm, "run", "build"], cwd=WEB, check=True)
@@ -100,6 +108,8 @@ def main():
         command += ["--verstehen", "core.hoeren:verstehen"]
     if args.basel_stimme:
         command += ["--dialekt-stimme", f"bs={basel}"]
+    if args.omnivoice:
+        command += ["--omnivoice-python", str(omni_python)]
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     os.environ["PYTHONPATH"] = str(ROOT / "src")
     os.chdir(ROOT)

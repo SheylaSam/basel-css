@@ -27,8 +27,10 @@ MAX_WORK = 2
 SLOT_WAIT = 60
 # Total time one turn may wait for free model slots; well below the client's 120 s.
 TURN_WAIT_BUDGET = 45
-# Apertus hört höchstens so lange mit; danach gilt das Whisper-Transkript (Ziel: Antwort inkl. Dialekt in 10 s).
-HEAR_BUDGET = 5
+# Apertus hört höchstens so lange mit; danach gilt das Whisper-Transkript.
+# 10 statt 5 s: Bei langsamem Gateway (5.12., 10:20) kam Apertus bei Aufnahme 2 und 9 zu spät,
+# und Aufnahme 2 (Basler Demo-Frage) wurde falsch beantwortet (docs/messung-hoeren.md).
+HEAR_BUDGET = 10
 # Close sessions without user activity (heartbeat pongs do not count).
 IDLE_TIMEOUT = 600
 IDLE_CLOSE_CODE = 4000
@@ -68,9 +70,12 @@ log = logging.getLogger("voice.server")
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
-               understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None):
+               understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None, language_tts=None):
     # dialect_tts: {Dialektcode: PiperTTS}; spricht die Dialektfassung, wenn der Client «dialectVoice» wünscht.
     dialect_tts = dialect_tts or {}
+    # language_tts: {Sprache: Stimme}, z.B. OmniVoice für de/fr/it; hat Vorrang vor tts.
+    # Eine Stimme mit saetze() wird Satz für Satz gesprochen.
+    language_tts = language_tts or {}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
@@ -258,9 +263,22 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                 if speak and dialect_voice and answer and dialect in dialect_tts and dialect_text:
                     # «One more thing»: die Dialektfassung mit lokaler Dialektstimme (SwissDial, CC BY-NC 4.0).
                     spoken = (dialect_tts[dialect], dialect_text)
+                elif speak and response_language in language_tts:
+                    spoken = (language_tts[response_language], text)
                 elif speak and tts and response_language in {"de", "de-CH"}:
                     spoken = (tts, text)
-                if spoken:
+                if spoken and hasattr(spoken[0], "saetze"):
+                    # Satz für Satz: der erste Satz spielt, während der nächste entsteht.
+                    # Fällt die Stimme aus, bleibt die Textantwort; kein Fehler für die Person.
+                    try:
+                        for part in spoken[0].saetze(spoken[1]):
+                            wav = await offload(spoken[0].synthesize, part, _wait=SLOT_WAIT)
+                            if current_turn != turn:
+                                return
+                            await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
+                    except (RuntimeError, OSError) as error:
+                        log.info("sprachausgabe abgebrochen: %s", type(error).__name__)
+                elif spoken:
                     wav = await offload(spoken[0].synthesize, spoken[1], _wait=remaining())
                     if current_turn != turn:
                         return
@@ -438,6 +456,16 @@ def dialect_voices(angaben):
     return stimmen
 
 
+def language_voices(python, schritte):
+    if not python:
+        return {}
+    from .omni_tts import omnivoice_stimmen
+    print("Lade OmniVoice (Stimmen für de, fr, it) …", flush=True)
+    stimmen = omnivoice_stimmen(python, schritte)
+    print(f"OmniVoice bereit: {', '.join(sorted(stimmen))}", flush=True)
+    return stimmen
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -452,6 +480,8 @@ def main():
     parser.add_argument("--dialekt-stimme", action="append", default=[], metavar="CODE=PFAD",
                         help="Lokale Piper-Stimme für eine Dialektfassung, z.B. bs=build/piper-swissdial/bs_de_CH-swissdial_bs-medium.onnx")
     parser.add_argument("--verstehen", help="Apertus hört mit, z.B. core.hoeren:verstehen (Whisper bleibt Sicherheitsnetz)")
+    parser.add_argument("--omnivoice-python", help="Python der OmniVoice-Umgebung: liest de/fr/it Satz für Satz mit OmniVoice vor (CC-BY-NC)")
+    parser.add_argument("--omnivoice-schritte", type=int, default=8, help="OmniVoice-Diffusionsschritte (8 schnell, 16 genauer)")
     args = parser.parse_args()
     if args.core and not args.asr_model:
         parser.error("--core benötigt --asr-model")
@@ -471,7 +501,8 @@ def main():
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
                      understand=load_callable(args.verstehen) if args.verstehen else None,
-                     dialect_tts=dialect_voices(args.dialekt_stimme), load_monitor=monitor)
+                     dialect_tts=dialect_voices(args.dialekt_stimme), load_monitor=monitor,
+                     language_tts=language_voices(args.omnivoice_python, args.omnivoice_schritte))
     web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
 
 
