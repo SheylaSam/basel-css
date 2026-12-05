@@ -9,6 +9,52 @@ things in the same place.
 Submissions must use the v1.5 Apertus model family.
 The submission must comply with the [HackApertus T&C](https://hackapertus.ch/terms-and-conditions) and the [model and challenge requirements](https://hackapertus.notion.site/basel-challenges-model-requirements)
 
+## 🧩 Tech stack · Technik
+
+<!-- Badges: shields.io, static. Versions as pinned in src/voice/requirements.txt and src/web/package.json. -->
+
+**Models · Modelle**  
+<p><a href="https://huggingface.co/swiss-ai/Apertus-v1.5-70B"><img alt="Apertus v1.5: 70B · answers" src="https://img.shields.io/badge/Apertus%20v1.5-70B%20%C2%B7%20answers-D52B1E?style=for-the-badge&logo=huggingface&logoColor=white"></a>
+<a href="https://huggingface.co/swiss-ai/Apertus-v1.5-8B"><img alt="Apertus v1.5: 8B · router" src="https://img.shields.io/badge/Apertus%20v1.5-8B%20%C2%B7%20router-D52B1E?style=for-the-badge&logo=huggingface&logoColor=white"></a>
+<a href="https://huggingface.co/Systran/faster-whisper-small"><img alt="Whisper: small · speech-to-text" src="https://img.shields.io/badge/Whisper-small%20%C2%B7%20speech--to--text-412991?style=for-the-badge"></a>
+<a href="https://github.com/OHF-Voice/piper1-gpl"><img alt="Piper: Thorsten · text-to-speech" src="https://img.shields.io/badge/Piper-Thorsten%20%C2%B7%20text--to--speech-2E7D32?style=for-the-badge"></a>
+<a href="https://huggingface.co/d41k4n/piper-swissdial"><img alt="SwissDial: Basel voice · CC BY-NC" src="https://img.shields.io/badge/SwissDial-Basel%20voice%20%C2%B7%20CC%20BY--NC-6A1B9A?style=for-the-badge"></a></p>
+
+**Backend**  
+<p><a href="https://www.python.org/"><img alt="Python: 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?style=for-the-badge&logo=python&logoColor=white"></a>
+<a href="https://docs.aiohttp.org/"><img alt="aiohttp: 3.14 · WebSocket" src="https://img.shields.io/badge/aiohttp-3.14%20%C2%B7%20WebSocket-2C5BB4?style=for-the-badge&logo=aiohttp&logoColor=white"></a>
+<a href="https://github.com/SYSTRAN/faster-whisper"><img alt="faster-whisper: 1.2" src="https://img.shields.io/badge/faster--whisper-1.2-444444?style=for-the-badge"></a>
+<a href="https://pyav.basswood-io.com/"><img alt="PyAV: 16.1 · audio" src="https://img.shields.io/badge/PyAV-16.1%20%C2%B7%20audio-444444?style=for-the-badge"></a></p>
+
+**Frontend**  
+<p><a href="https://react.dev/"><img alt="React: 19" src="https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white"></a>
+<a href="https://www.typescriptlang.org/"><img alt="TypeScript: 7" src="https://img.shields.io/badge/TypeScript-7-3178C6?style=for-the-badge&logo=typescript&logoColor=white"></a>
+<a href="https://vite.dev/"><img alt="Vite: 8" src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white"></a>
+<a href="https://threejs.org/"><img alt="three.js: 0.187 · 3D bot" src="https://img.shields.io/badge/three.js-0.187%20%C2%B7%203D%20bot-000000?style=for-the-badge&logo=threedotjs&logoColor=white"></a>
+<a href="https://r3f.docs.pmnd.rs/"><img alt="React Three Fiber: 9" src="https://img.shields.io/badge/React%20Three%20Fiber-9-000000?style=for-the-badge"></a></p>
+
+**Infrastructure & tools · Infrastruktur & Werkzeuge**  
+<p><a href="https://www.cscs.ch/"><img alt="CSCS: Apertus endpoint · CH" src="https://img.shields.io/badge/CSCS-Apertus%20endpoint%20%C2%B7%20CH-C8102E?style=for-the-badge"></a>
+<a href="https://huggingface.co/"><img alt="Hugging Face: model hub" src="https://img.shields.io/badge/Hugging%20Face-model%20hub-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black"></a>
+<a href="https://github.com/features/actions"><img alt="GitHub Actions: checks · tests · Windows" src="https://img.shields.io/badge/GitHub%20Actions-checks%20%C2%B7%20tests%20%C2%B7%20Windows-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></a>
+<a href="https://www.blender.org/"><img alt="Blender: 3D model" src="https://img.shields.io/badge/Blender-3D%20model-E87D0D?style=for-the-badge&logo=blender&logoColor=white"></a>
+<a href="https://claude.com/claude-code"><img alt="Claude Code: development" src="https://img.shields.io/badge/Claude%20Code-development-D97757?style=for-the-badge&logo=claude&logoColor=white"></a></p>
+
+| Layer · Ebene | Component · Komponente | Role · Rolle | Licence · Lizenz |
+| --- | --- | --- | --- |
+| Language model | Apertus v1.5 70B (`swiss-ai/Apertus-v1.5-70B`) on the CSCS endpoint | Answers from the source corpus, listening along (`--mithoeren`), rewriting into dialect · Antworten aus dem Quellenkorpus, Mithören, Dialekt-Umschrift | Apache-2.0 + Acceptable Use Policy |
+| Router | Apertus v1.5 8B (`swiss-ai/Apertus-v1.5-8B`) | Picks the behaviour: answer, clarify, no recommendation, hand-over, medical · Wählt das Verhalten | Apache-2.0 + AUP |
+| Rules & calculation | Python code in `src/core` | Hard rules before the model, amounts calculated in code · Harte Regeln vor dem Modell, Beträge im Code | Apache-2.0 |
+| Speech-to-text | Whisper `small` via faster-whisper, local | Swiss German, German, French, Italian · lokal auf dem Laptop | MIT |
+| Text-to-speech | Piper `de_DE-thorsten-medium`; SwissDial Basel voice (`--basel-stimme`) | Reads answers aloud (opt-in) · liest Antworten vor (zuschaltbar) | CC0 / GPL-3.0 engine; Basel voice CC BY-NC 4.0 |
+| Speech server | aiohttp WebSocket `/voice/ws` (`src/voice`) | Audio in, events out, one start command · ein Startbefehl | Apache-2.0, MIT |
+| Interface | React 19, TypeScript, Vite, three.js / React Three Fiber (`src/web`) | myCSS portal demo with assistant and 3D bot · Portal-Nachbau mit Assistent und 3D-Bot | MIT |
+| Knowledge | `src/knowledge/quellen.de.json` | Federal law (KVG/KVV) and official explanations, cited per answer · Quellen pro Antwort | public sources |
+| Quality | `unittest`, `src/eval`, GitHub Actions | 93 typed test cases, 10 CSS recordings, Windows start test · Testfälle und Starttest | – |
+| Optional | OmniVoice (`--omnivoice`), Apertus CSS V2 LoRA (`--apertus-v2`) | Multilingual TTS; fine-tuned dialect rewrite · nicht Teil der Standard-Demo | CC BY-NC weights; adapter see report |
+
+Full list with versions, licences and limitations: [technical_report.md](technical_report.md), section «Models and components».
+
 <a id="english"></a>
 
 ## 🇬🇧 English
