@@ -16,7 +16,7 @@ Neun Folien, erlaubt sind zehn. Folientext und Sprechtext sind Englisch wie der 
 
 ## Folie 1: Lea's first medical bill
 
-**On the slide** (Untertitel: `project name` TODO, 404 Sleep Not Found, CSS challenge)
+**On the slide** (Untertitel: ClearCover, 404 Sleep Not Found, CSS challenge)
 
 - Lea is 18. Her first bill is CHF 1,200, and her Franchise is CHF 2,500.
 - What does she have to pay?
@@ -219,7 +219,7 @@ Die drei Lücken aus dem ersten Entwurf (144 bei Kostenfragen, Nummer vor Satzze
 
 **Entscheiden**
 
-1. **Projektname** für Folie 1, derselbe wie im Report. Das entscheidet ihr zu dritt.
+1. ~~**Projektname**~~ erledigt 5.12.: **ClearCover** (Folie 1 und Report).
 2. **Zielarchitektur** auf Folie 8 (Schweizer Cloud, später On-Premise): Vorschlag Andrea (Sa 5.12.), vom Team noch zu bestätigen.
 3. **Feintuning:** Ein Go/No-go ist nicht dokumentiert. V2 (`JJukic22/Apertus-CSS-8B-V2`) ist als optionaler Baustein gemergt (PR #120). Offen: ob V2 in die Demo und auf eine zehnte Folie kommt; sonst reicht der Satz auf Folie 9.
 4. **Demo-Frage:** CSS-Frage 2 (370 Franken) passt zu Folie 2 und 3. Sie braucht den Sprachserver mit `--verstehen core.hoeren:verstehen`.

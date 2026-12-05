@@ -145,7 +145,7 @@ Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste
 | GPL-Teile (`piper-tts`, FFmpeg in PyAV) in einem Repo unter Apache-2.0 | alle drei |
 | HTTP-Server liegt in `src/voice`, laut struktur.md gehört er nach `src/api` | alle drei |
 | Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | Vorschlag Andrea (Sa 5.12.), vom Team noch zu bestätigen |
-| Projektname für den Titel des Reports | alle drei |
+| ~~Projektname für den Titel des Reports~~ erledigt 5.12.: ClearCover | alle drei |
 | Zeitpunkt, an dem das Repo öffentlich wird | Sheyla |
 | **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Apertus erkennt den Dialekt in 0 von 8 Läufen, [apertus-audio.md](apertus-audio.md)) | entschieden (Andrea, 4.12.): ja |
 | **2.** Apertus soll die Aufnahme verstehen. Umgesetzt als Variante 1 in #63 (gemergt): Apertus hört mit, Whisper hilft und gilt, wenn Apertus inhaltlich abweicht. 10 Aufnahmen, Whisper `small`: Schlüsselinhalte 26/34 → 32/34 (älterer Core vom 4.12., Basis 26/34; `v1-messung.md` zählt für `small` 27/34, die Werte sind nicht vergleichbar und im Report nicht verwendet), Verhalten wie erwartet 8/10 → 9/10, +2–4,6 s (`src/core/hoeren_messen.py`). Einbau im Sprachserver: Josip. | entschieden (Andrea, 4.12.) |
