@@ -22,8 +22,8 @@ Open http://127.0.0.1:8765 once the terminal shows `Running on`. The first start
 speech runtime and downloads Whisper `small` and the voices (about 700 MB, a few minutes).
 
 - In the portal, open the assistant and click the sample-bill example «Konsultation 180, Labor 420, Röntgen 600 Franken …» (answer: 1,200 francs, with a «Rechenweg» card). Or hold the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
-- `--mithoeren`: Apertus listens along and corrects misheard words from Whisper.
-- `--basel-stimme`: choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen». The Basel voice is CC BY-NC 4.0 (non-commercial).
+- `--mithoeren`: Apertus listens along and corrects misheard words from Whisper. For this the recording is sent to the Apertus gateway (recordings in which the insurance number or other protected data is detected stay local); without the flag the audio never leaves the laptop.
+- `--basel-stimme` (works only together with `--core`): on the `#assistent` page choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen» (both switches exist only there). Only the reviewed Basel sentences are spoken with this voice; anything else is read by the Standard German voice. The Basel voice is CC BY-NC 4.0 (non-commercial).
 - Without both flags the bot runs with Whisper and the Standard German voice only.
 
 Architecture, models, licences, measurements and limitations: [technical_report.md](technical_report.md).
