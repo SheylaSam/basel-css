@@ -213,3 +213,58 @@ class VerstehenTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DialektStimmeTest(unittest.IsolatedAsyncioTestCase):
+    """«One more thing»: mit dialectVoice spricht die Dialektstimme die Dialektfassung."""
+
+    class Stimme:
+        def __init__(self, name):
+            self.name, self.texte = name, []
+
+        def synthesize(self, text):
+            self.texte.append(text)
+            return b"RIFF" + self.name.encode()
+
+    async def asyncSetUp(self):
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            r = {"typ": "antwort", "text": "Hochdeutsch", "quellen": []}
+            if dialekt:
+                r.update({"text_dialekt": "Baseldytsch", "dialekt": dialekt})
+            return r
+
+        self.hd, self.bs = self.Stimme("hd"), self.Stimme("bs")
+        app = create_app(asr=FakeASR(), tts=self.hd, answer=fake_answer, source_loader=lambda s: [],
+                         dialect_tts={"bs": self.bs})
+        self.client = TestClient(TestServer(app))
+        await self.client.start_server()
+        self.ws = await self.client.ws_connect("/voice/ws")
+
+    async def asyncTearDown(self):
+        await self.ws.close()
+        await self.client.close()
+
+    async def turn(self, **extra):
+        await self.ws.send_json({"type": "audio.start", "turn": 1, "mimeType": "audio/webm", "speak": True, **extra})
+        await self.ws.send_bytes(b"\x00")
+        await self.ws.send_json({"type": "audio.end", "turn": 1})
+        while True:
+            event = (await self.ws.receive_json(timeout=5))["event"]
+            if event["type"] in {"turn.complete", "conversation.error"}:
+                return event
+
+    async def test_dialektstimme_spricht_dialektfassung(self):
+        await self.turn(dialect="bs", dialectVoice=True)
+        self.assertEqual((self.bs.texte, self.hd.texte), (["Baseldytsch"], []))
+
+    async def test_ohne_schalter_hochdeutsch(self):
+        await self.turn(dialect="bs")
+        self.assertEqual((self.bs.texte, self.hd.texte), ([], ["Hochdeutsch"]))
+
+    async def test_dialekt_ohne_stimme_faellt_auf_hochdeutsch(self):
+        await self.turn(dialect="zh", dialectVoice=True)
+        self.assertEqual((self.bs.texte, self.hd.texte), ([], ["Hochdeutsch"]))
+
+    async def test_health_nennt_dialektstimmen(self):
+        r = await self.client.get("/voice/health")
+        self.assertEqual((await r.json())["dialectVoices"], ["bs"])

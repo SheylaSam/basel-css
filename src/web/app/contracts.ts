@@ -11,6 +11,8 @@ export type Capabilities = {
   streaming: boolean;
   /** Server nimmt getippte Fragen an (text.query). Fehlt bei älteren Servern. */
   text?: boolean;
+  /** Dialekte mit lokaler Dialektstimme («Im Dialekt sprechen»). Fehlt bei älteren Servern. */
+  dialectVoices?: string[];
 };
 export type VoiceEvent =
   | { type: "conversation.ready"; capabilities: Capabilities }
@@ -43,7 +45,7 @@ export type VoiceEvent =
 export interface VoiceAdapter {
   startConversation(language: Language): Promise<void>;
   /** speak: ask the backend for an audio answer (stretch goal, off by default). */
-  startListening(mimeType: string, speak: boolean, dialect?: string): void;
+  startListening(mimeType: string, speak: boolean, dialect?: string, dialectVoice?: boolean): void;
   sendAudioChunk(chunk: Blob): Promise<void>;
   stopListening(): void;
   /** Getippte Frage: gleicher Weg wie Sprache, nur ohne Spracherkennung. */

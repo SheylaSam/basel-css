@@ -66,6 +66,11 @@ Client → Server:
 {"type":"text.query","turn":3,"text":"Was ist der Unterschied zwischen Franchise und Selbstbehalt?"}
 ```
 
+`audio.start` nimmt optional `"speak":true` (Antwort vorlesen) und, zusammen mit
+`dialect`, `"dialectVoice":true`: Dann spricht eine lokale Dialektstimme die
+Dialektfassung, sofern der Server für diesen Dialekt eine hat
+(`capabilities.dialectVoices`, z.B. `["bs"]`). Sonst liest die hochdeutsche Stimme.
+
 `text.query` ist die getippte Frage (max. 1000 Zeichen): eigener Turn, keine
 Spracherkennung, sonst gleicher Ablauf wie nach `audio.end`. Nur senden, wenn
 `conversation.ready` `capabilities.text = true` meldet; ältere Server kennen

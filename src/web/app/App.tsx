@@ -98,10 +98,12 @@ export default function App() {
   const [mode] = useState<"mock" | "server">("server");
   const [language] = useState<Language>("de");
   // Vorlesen ist ein optionales Zusatzziel; die Textantwort zählt.
-  const [speak] = useState(false);
+  const [speak, setSpeak] = useState(false);
+  // «One more thing»: die Dialektfassung mit lokaler Dialektstimme vorlesen.
+  const [dialectVoice, setDialectVoice] = useState(false);
   // Dialekt der Antwort, pro Frage gelesen; "" = Hochdeutsch.
   const [dialect, setDialect] = useState("");
-  const conversation = useConversation(mode, language, speak, dialect);
+  const conversation = useConversation(mode, language, speak, dialect, dialectVoice);
   const { phase, turns, capabilities } = conversation;
   const micButton = useRef<HTMLButtonElement>(null);
   const latest = turns.at(-1);
@@ -297,6 +299,26 @@ export default function App() {
                 ))}
               </select>
             </label>
+            <label className="setting setting-check">
+              <input
+                type="checkbox"
+                checked={speak}
+                onChange={(event) => setSpeak(event.target.checked)}
+                disabled={phase === "listening"}
+              />
+              <span>Antwort vorlesen</span>
+            </label>
+            {speak && dialect && capabilities?.dialectVoices?.includes(dialect) && (
+              <label className="setting setting-check one-more-thing">
+                <input
+                  type="checkbox"
+                  checked={dialectVoice}
+                  onChange={(event) => setDialectVoice(event.target.checked)}
+                  disabled={phase === "listening"}
+                />
+                <span>Im Dialekt sprechen</span>
+              </label>
+            )}
           </div>
           {dialect && (
             <p className="language-note">
