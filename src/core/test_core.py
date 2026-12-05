@@ -1885,3 +1885,178 @@ class NotfallMitKosten(unittest.TestCase):
                 self.assertIn("144", a["text"])
                 self.assertLess(a["text"].index("144"), min(a["text"].find(n) for n in ("058", "0800") if n in a["text"]))
                 self.assertEqual(a["quellen"][0], "K03")
+
+
+_OHNE_ZAHLEN = {"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None}
+
+
+class NachreviewGruss(unittest.TestCase):
+    """Gruss/Dank nur, wenn nichts Inhaltliches folgt (Spracheingabe hat kein «?»)."""
+
+    def test_gruss_mit_inhalt_ist_kein_gruss(self):
+        from core.antwort import _nur_gruss
+
+        for text in ("Hallo ich habe Fieber", "Hallo mir ist schwindlig", "Grüezi was zahle ich",
+                     "Danke wie hoch ist die Franchise", "Bonjour combien je paie", "Ciao quanto pago"):
+            self.assertIsNone(_nur_gruss(text), text)
+
+    def test_reiner_gruss_bleibt_gruss(self):
+        from core.antwort import _nur_gruss
+
+        for text in ("Hallo", "Grüezi mitenand!", "Guten Tag zusammen", "Danke für die Hilfe", "Merci beaucoup",
+                     "Merci, das hat mir geholfen!", "Danke vielmals", "Bonjour à tous", "Grazie mille"):
+            self.assertIsNotNone(_nur_gruss(text), text)
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_gruss_mit_frage_bekommt_keine_grussantwort(self):
+        from core.antwort import answer
+
+        for text in ("Hallo ich habe Fieber", "Danke wie hoch ist die Franchise"):
+            self.assertFalse(answer(text, [])["grund"].startswith("gruss"), text)
+
+
+class NachreviewRouter(unittest.TestCase):
+    def _route(self, typ="antwort", absicht="erklaerung", sprache="de", **zahlen):
+        from core import router
+
+        return router.Route(typ=typ, absicht=absicht, sprache=sprache, zahlen={**_OHNE_ZAHLEN, **zahlen})
+
+    def test_rechnungsfragen_sind_keine_leistungsuebergabe(self):
+        from core import router
+
+        for frage in ("Muss ich die Rechnung selbst zahlen?", "Zahlt die Kasse den Rest der Rechnung?"):
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+        verlauf = [{"rolle": "nutzer", "text": "Ich habe eine Rechnung über 800 Franken."}, {"rolle": "bot", "text": "Und die Franchise?"}]
+        r = router._plausibel(self._route(), "Und zahlt die Krankenkasse den Rest?", verlauf)
+        self.assertNotEqual(r.typ, "uebergabe")
+        # Leistungskatalog bleibt Übergabe
+        self.assertEqual(router._plausibel(self._route(), "Muss ich eine Brille selbst bezahlen?", []).typ, "uebergabe")
+
+    def test_betragsfrage_zu_korpusthemen_ist_keine_rueckfrage(self):
+        from core import router
+
+        for frage in ("Was zahle ich bei einer Geburt?", "Was zahle ich für Kinder?", "Was zahle ich beim Spital?"):
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "rueckfrage", frage)
+        self.assertEqual(router._plausibel(self._route(), "Was zahle ich bei einer Rechnung?", []).typ, "rueckfrage")
+
+    def test_praemienfrage_fr_it_ist_keine_rueckfrage(self):
+        from core import router
+
+        for sprache, frage in (("it", "Quanto pago di premio al mese?"), ("fr", "Combien je paie de prime par mois ?")):
+            r = router._plausibel(self._route(sprache=sprache), frage, [])
+            self.assertNotEqual(r.typ, "rueckfrage", frage)
+        r = router.stichwort_route("Quanto pago di premio al mese?", [], "it")
+        self.assertEqual(r.typ, "uebergabe")
+
+    def test_jahresmaximum_nicht_bei_erreichter_franchise(self):
+        from core import router
+
+        for kw in ({"franchise": 2500.0, "franchise_bereits": 2500.0}, {"franchise": 2500.0}):
+            r = self._route(**kw)
+            r.franchise_ausgeschoepft = True if len(kw) == 1 else None
+            r = router._plausibel(r, "Meine Franchise 2500 ist erreicht. Was zahle ich maximal im Jahr?", [])
+            self.assertNotEqual(r.absicht, "jahresmaximum", kw)
+
+    def test_jahresmaximum_nicht_bei_maximal_einmal(self):
+        from core import router
+
+        r = router._plausibel(self._route(franchise=2500.0), "Darf ich die Franchise maximal einmal pro Jahr ändern, Franchise 2500?", [])
+        self.assertNotEqual(r.absicht, "jahresmaximum")
+
+    def test_jahresmaximum_ungueltige_franchise(self):
+        from core import router
+
+        r = router._plausibel(self._route(typ="rueckfrage", franchise=1234.0), "Franchise 1234, was zahle ich maximal pro Jahr?", [])
+        self.assertNotEqual(r.absicht, "jahresmaximum")
+        r = router._plausibel(self._route(typ="rueckfrage", franchise=1500.0), "Franchise 1500, was zahle ich maximal pro Jahr?", [])
+        self.assertEqual(r.absicht, "jahresmaximum")
+
+    def test_jahresmaximum_text_ohne_rechnungsannahme(self):
+        from core.antwort import _mit_quellen
+
+        r = self._route(typ="antwort", absicht="jahresmaximum", franchise=2500.0)
+        text = _mit_quellen("", [], r)["text"]
+        self.assertIn("höchstens 3'200 Franken", text)
+        self.assertNotIn("Rechnung", text)
+
+    def test_posten_ignorieren_jahreszahlen_und_mengen(self):
+        from core import router
+
+        frage = "Arztbesuch 2026, Behandlung 300 Franken, Franchise 500"
+        self.assertEqual(router.posten(frage), [300.0])
+        r = router._plausibel(self._route(typ="rueckfrage"), frage + ". Was zahle ich?", [])
+        self.assertNotEqual(r.zahlen["rechnung"], 2326.0)
+        self.assertEqual(router.posten("Medikament 3 mal, Labor 120 Franken, Röntgen 80"), [120.0, 80.0])
+        self.assertEqual(router.posten("Konsultation 180, Labor 420, Röntgen 600 Franken"), [180.0, 420.0, 600.0])
+
+    def test_q10_bedingung_mit_wortgrenze(self):
+        from core import antwort
+
+        self.assertIsNone(antwort.HAT_13.search("im Jahr 2013 oder ab 130 Franken"))
+        self.assertTrue(antwort.HAT_13.search("ab der 13. Schwangerschaftswoche"))
+        self.assertTrue(antwort.HAT_13.search("à partir de la 13e semaine"))
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_stichwort_route_neue_regeln(self):
+        from core import router
+
+        r = router.stichwort_route("Wie viel zahle ich maximal pro Jahr mit Franchise 2500?", [], "de")
+        self.assertEqual((r.typ, r.absicht), ("antwort", "jahresmaximum"))
+        r = router.stichwort_route("Wie viel zahle ich maximal pro Jahr mit Franchise 1234?", [], "de")
+        self.assertNotEqual(r.absicht, "jahresmaximum")
+        r = router.stichwort_route("Zahlt die Grundversicherung etwas an Physiotherapie?", [], "de")
+        self.assertEqual(r.typ, "uebergabe")
+        r = router.stichwort_route("Zahlt die Kasse den Rest der Rechnung?", [], "de")
+        self.assertNotEqual(r.typ, "uebergabe")
+        r = router.stichwort_route("Was zahle ich bei einer Geburt?", [], "de")
+        self.assertNotEqual(r.typ, "rueckfrage")
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_stichwort_fundort(self):
+        from core.antwort import answer
+
+        a = answer("Wo finde ich die offiziellen Informationen zur Franchise?", [], "de")
+        self.assertIn("fedlex", a["text"])
+
+
+class NachreviewRunde2(unittest.TestCase):
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_stichwort_route_erkennt_kind(self):
+        from core import router
+        from core.antwort import _mit_quellen
+
+        r = router.stichwort_route("Mein Kind hat Franchise 300, was zahle ich maximal pro Jahr?", [], "de")
+        self.assertEqual(r.absicht, "jahresmaximum")
+        self.assertTrue(r.kind)
+        self.assertIn("650", _mit_quellen("", [], r)["text"].replace("'", "").replace("’", ""))
+        r = router.stichwort_route("Mein Sohn hat Franchise 100, was zahle ich maximal pro Jahr?", [], "de")
+        self.assertEqual(r.absicht, "jahresmaximum")
+        self.assertEqual(router.stichwort_route("Mon enfant a une franchise de 100, combien je paie au maximum par an ?", [], "fr").absicht,
+                         "jahresmaximum")
+
+    def test_hoeflicher_dank_bleibt_gruss(self):
+        from core.antwort import _nur_gruss
+
+        for text in ("Danke für die Info", "Danke, das war hilfreich", "Vielen Dank für die schnelle Antwort", "Merci bien",
+                     "Danke das war alles", "Danke für die Hilfe", "Merci pour votre aide", "Grazie per l'aiuto"):
+            self.assertIsNotNone(_nur_gruss(text), text)
+        for text in ("Hallo Hilfe", "Hallo ich brauche Hilfe", "Danke aber ich verstehe es nicht"):
+            self.assertIsNone(_nur_gruss(text), text)
+
+    def test_posten_betrag_zwischen_1900_und_2100_zaehlt(self):
+        from core import router
+
+        self.assertEqual(router.posten("Konsultation 2000, Labor 420, Franchise 300"), [2000.0, 420.0])
+        r = router._plausibel(NachreviewRouter()._route(typ="rueckfrage"), "Konsultation 2000, Labor 420, Franchise 300. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 2420.0)
+        # Jahr mit Bezug bleibt ausgeschlossen
+        self.assertEqual(router.posten("Arztbesuch im Jahr 2000, Behandlung 300 Franken"), [300.0])
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_posten_2000_ohne_modell(self):
+        from core import router
+
+        r = router.route("Konsultation 2000, Labor 420, Franchise 300. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 2420.0)
+        r = router.route("Arztbesuch 2026, Behandlung 300 Franken, Franchise 500. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 300.0)
