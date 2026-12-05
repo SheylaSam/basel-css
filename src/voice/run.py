@@ -2,10 +2,12 @@
 """One-command local demo, Mac/Linux/Windows. Run from any working directory."""
 
 import argparse
+import errno
 import hashlib
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import venv
@@ -56,6 +58,39 @@ def passendes_python():
     return None
 
 
+# Port belegt: errno 48 (macOS), 98 (Linux), 10048 (Windows, WSAEADDRINUSE).
+_BELEGT = {errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", 10048)}
+
+
+def ist_port_belegt(fehler: OSError) -> bool:
+    return fehler.errno in _BELEGT
+
+
+def port_meldung(port) -> str:
+    anderer = int(port) + 1
+    return (f"Port {port} ist belegt (läuft der Bot schon?). Den laufenden Bot mit Ctrl+C beenden "
+            f"oder einen anderen Port wählen: den Startbefehl mit --port {anderer} wiederholen "
+            f"und http://127.0.0.1:{anderer} öffnen.")
+
+
+def pruefe_port(host, port):
+    """Gibt eine Meldung zurück, wenn der Port schon belegt ist, sonst None.
+
+    Läuft vor der Installation, damit niemand minutenlang wartet und dann einen Traceback sieht.
+    Andere Fehler (z.B. unbekannter Host) meldet später der Sprachserver selbst.
+    """
+    try:
+        familie = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)[0][0]
+        # create_server setzt wie aiohttp SO_REUSEADDR nur auf Mac/Linux: so stören alte TIME_WAIT-Verbindungen nicht,
+        # und auf Windows findet die Probe einen fremden Server auf dem Port.
+        with socket.create_server((host, port), family=familie):
+            pass
+    except OSError as fehler:
+        if ist_port_belegt(fehler):
+            return port_meldung(port)
+    return None
+
+
 def richte_omnivoice_ein(omni_python, anforderungen, lauf=subprocess.run, erzeuge_venv=None):
     """Legt die OmniVoice-Umgebung an; pip läuft nur bei neuer Umgebung oder geänderten Anforderungen.
 
@@ -91,7 +126,7 @@ def main():
                         help="Lädt die lokale Basler Stimme (SwissDial, CC BY-NC 4.0) für «Im Dialekt sprechen»")
     parser.add_argument("--omnivoice", action="store_true",
                         help="Liest de/fr/it mit OmniVoice vor, Satz für Satz (eigene Umgebung mit PyTorch, Modell ~3,3 GB, CC-BY-NC)")
-    parser.add_argument("--port", default="8765")
+    parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--host", default="127.0.0.1",
                         help="Bindungsadresse des Sprachservers (nur lokale Tests: 0.0.0.0 für physische Geräte, "
                              "dann kann jedes Gerät im Netz den Server nutzen)")
@@ -111,6 +146,10 @@ def main():
     if args.basel_stimme and not args.core:
         print("Hinweis: --basel-stimme braucht --core und wird ohne --core ignoriert (kein Download).", flush=True)
         args.basel_stimme = False
+    if not (args.ui_only or args.setup_only):
+        belegt = pruefe_port(args.host, args.port)
+        if belegt:
+            raise SystemExit(belegt)
     if sys.version_info < (3, 11):
         parser.error("Python 3.11 oder neuer wird benötigt. Starten Sie mit python3.11 oder python3.12.")
     if sys.version_info[:2] not in UNTERSTUETZT:
@@ -165,7 +204,7 @@ def main():
         return
     subprocess.run([npm, "run", "build"], cwd=WEB, check=True)
     command = [str(python), "-m", "voice.server", "--asr-model", args.asr_model,
-               "--tts-model", str(voice), "--web-dist", str(WEB / "dist"), "--port", args.port,
+               "--tts-model", str(voice), "--web-dist", str(WEB / "dist"), "--port", str(args.port),
                "--host", args.host]
     for allowed_host in args.allow_host:
         command += ["--allow-host", allowed_host]

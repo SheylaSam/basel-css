@@ -618,5 +618,71 @@ class OmniStartTest(unittest.TestCase):
                 self.assertEqual(server_module.language_voices("python", 8), {})
 
 
+class GetipptesEnglischTest(unittest.IsolatedAsyncioTestCase):
+    """Getipptes Englisch wird wie gesprochenes abgelehnt (Jury-Test: kam sonst auf Deutsch zurück)."""
+
+    async def frage(self, text, answer=True):
+        self.fragen = []
+
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            self.fragen.append(text)
+            return {"typ": "antwort", "text": "Antwort", "quellen": []}
+
+        app = create_app(asr=FakeASR(), answer=fake_answer if answer else None, source_loader=lambda s: [])
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        try:
+            ws = await client.ws_connect("/voice/ws")
+            await ws.send_json({"type": "text.query", "turn": 1, "text": text})
+            while True:
+                event = (await ws.receive_json(timeout=5))["event"]
+                if event["type"] in {"assistant.text", "conversation.error"}:
+                    await ws.close()
+                    return event
+        finally:
+            await client.close()
+
+    async def test_englisch_wird_freundlich_abgelehnt(self):
+        event = await self.frage("My deductible is 300 francs and the bill is 1000 francs. What do I pay?")
+        self.assertEqual(event["type"], "conversation.error")
+        self.assertTrue(event["recoverable"])
+        self.assertEqual(event["message"], server_module.ENGLISCH_GETIPPT)
+        self.assertEqual(self.fragen, [])
+
+    async def test_deutsch_franzoesisch_mundart_gehen_durch(self):
+        for text in ("Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?",
+                     "Ma franchise est de 300 francs et ma facture de 1000 francs. Combien dois-je payer ?",
+                     "I ha my Rächnig übercho, was muess i zahle?"):
+            with self.subTest(text=text):
+                self.assertEqual((await self.frage(text))["type"], "assistant.text")
+
+    async def test_ohne_erkennung_im_core_laeuft_es_wie_bisher(self):
+        with mock.patch.object(server_module, "englisch_erkennung", return_value=None):
+            event = await self.frage("My deductible is 300 francs and the bill is 1000 francs. What do I pay?")
+        self.assertEqual(event["type"], "assistant.text")
+
+
+class PortBelegtTest(unittest.TestCase):
+    def starte(self, fehler):
+        argv = ["voice.server", "--demo", "--port", "8765"]
+        with mock.patch("sys.argv", argv), mock.patch.object(server_module.web, "run_app", side_effect=fehler):
+            server_module.main()
+
+    def test_belegter_port_gibt_klare_meldung_ohne_traceback(self):
+        import errno
+
+        for nummer in (errno.EADDRINUSE, 10048):
+            with self.subTest(errno=nummer), self.assertRaises(SystemExit) as beendet:
+                self.starte(OSError(nummer, "address already in use"))
+            self.assertIn("Port 8765 ist belegt", str(beendet.exception.code))
+            self.assertIn("--port 8766", str(beendet.exception.code))
+
+    def test_andere_netzfehler_bleiben_sichtbar(self):
+        import errno
+
+        with self.assertRaises(OSError):
+            self.starte(OSError(errno.EADDRNOTAVAIL, "cannot assign requested address"))
+
+
 if __name__ == "__main__":
     unittest.main()
