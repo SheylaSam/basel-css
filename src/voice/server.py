@@ -22,6 +22,7 @@ import logging
 from .apertus_v2 import V2_DIALEKTE, ApertusV2, V2Fehler, label_zu_code, lies_token
 from .asr import WhisperASR, zu_wav
 from .tts import PiperTTS
+from .zahlwoerter import TABELLEN as ZAHLWOERTER
 
 MAX_AUDIO = 15_000_000
 MAX_WORK = 2
@@ -718,7 +719,7 @@ def dialect_voices(angaben):
         if code not in DIALECT_CODES or not pfad:
             raise SystemExit(f"--dialekt-stimme erwartet CODE=PFAD mit CODE aus {sorted(DIALECT_CODES)}")
         try:
-            stimmen[code] = PiperTTS(pfad)
+            stimmen[code] = PiperTTS(pfad, zahlwoerter=ZAHLWOERTER.get(code))
         except Exception as error:
             raise SystemExit(f"--dialekt-stimme {code}: Modelldatei {pfad} nicht ladbar ({type(error).__name__}). "
                              "Datei vorhanden und vollständig? Mit --basel-stimme erneut herunterladen.") from None
