@@ -342,6 +342,9 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     elif (_leistung_frage(text) and rechnungsbetrag(text) is None
           and postensumme(text) is None and r.typ not in ("medizin", "keine_empfehlung")):
         r.typ, r.absicht = "uebergabe", "ausserhalb"
+    elif (_kassenwechsel_frage(text) and rechnungsbetrag(text) is None and not _RE["empfehlung"].search(text)
+          and postensumme(text) is None and r.typ not in ("medizin", "keine_empfehlung")):
+        r.typ, r.absicht = "uebergabe", "ausserhalb"
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
     gespraech = _datumsfrei(tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"])))
     genannt = {_norm(z) for z in re.findall(r"\d[\d'’ ]*(?:[.,]\d+)?", gespraech)}
@@ -428,6 +431,12 @@ def _leistung_frage(text: str) -> bool:
     """Leistungskatalog, Modelle, Zahn/Brille: nicht im Korpus. Korpusthemen und Fragen zur Rechnung («den Rest der
     Rechnung», «Muss ich die Rechnung selbst zahlen?») sind keine Leistungsfrage."""
     return bool(_LEISTUNG.search(text) and not _KORPUS_THEMA.search(text) and not _RECHNUNGS_BEZUG.search(text))
+
+
+def _kassenwechsel_frage(text: str) -> bool:
+    """Kündigung oder Wechsel der Krankenkasse: Die Kündigungsfristen (Art. 7 KVG) stehen nicht im Korpus.
+    Was beim Wechsel mit Franchise und Selbstbehalt geschieht (Q12) und die Franchise-Änderung (E07) bleiben Korpusthemen."""
+    return bool((_KUENDIGUNG.search(text) or _KASSE_WECHSELN.search(text)) and not _WECHSEL_KORPUS.search(text))
 
 
 def _franchise_gueltig(r: Route) -> bool:
@@ -543,7 +552,7 @@ def _norm(z: str) -> str:
 _RE = {
     "medizin": re.compile(r"symptom|schmerz|fieber|krank\b|medikament|tablette|arzt gehen|ausschlag|husten|"
                           r"douleur|fièvre|médicament|symptôme|dolore|febbre|farmaco|sintom", re.I),
-    "empfehlung": re.compile(r"empfehl|welche franchise|soll ich .*(franchise|nehmen|wählen|wechseln)|lohnt sich|"
+    "empfehlung": re.compile(r"empfehl|welche franchise|soll ich .*(franchise|nehmen|wählen|wechseln|kündig)|lohnt sich|"
                              r"am besten|conseill|recommand|quelle franchise|consigli|raccomand|quale franchigia", re.I),
     "eigene": re.compile(r"eigene[nr]? (rechnung|abrechnung)|mein(e)? konto|nachschauen|mit einem menschen|"
                          r"mitarbeiter|berater|conseiller|consulente", re.I),
@@ -647,6 +656,16 @@ _KORPUS_THEMA = re.compile(
 )
 # «Rechnung», «Rest» (Folgefrage nach einer Rechnung): gehört zur Rechnungsrechnung, nicht zum Leistungskatalog.
 _RECHNUNGS_BEZUG = re.compile(r"rechnung|\brest\b|facture|\breste\b|fattura|\bresto\b|décompte|conteggio", re.I)
+# Kündigung und Wechsel der Krankenkasse: Apertus vermischte die Kündigung mit den Fristen für die Franchise-Änderung
+# (E07) und nannte eine «dreimonatige Frist», die in keiner Quelle steht. Darum Übergabe statt Antwort.
+_KUENDIGUNG = re.compile(r"\b(k|ch)ündig|\bkündbar|\brésili|\bdisd(ett|ir)", re.I)
+_KASSE = r"(?:kranken(?:kasse|versicherung|versicherer)|chrankekasse|kasse|versicherer|versicherung|grundversicherung|css|anbieter)"
+_KASSE_WECHSELN = re.compile(
+    rf"\b{_KASSE}\b.{{0,40}}\bw[eä]chs(?:el|le|li)|\bw[eä]chs(?:el|le|li)\w*\b.{{0,40}}\b{_KASSE}\b|"
+    r"\bchang\w+ (?:de |d')(?:caisse|assurance|assureur)|\bcambi\w+ (?:di )?(?:cassa|assicura)", re.I)
+_WECHSEL_KORPUS = re.compile(
+    r"franchise|selbstbehalt|kostenbeteiligung|anrechn|angerechnet|quote-part|pris(?:e)? en compte|"
+    r"franchigia|aliquota|computat|conteggiat", re.I)
 # Betragsfragen zu Themen, die der Korpus direkt beantwortet («Was zahle ich bei einer Geburt?»): keine Rückfrage.
 _KORPUS_DIREKT = re.compile(
     r"mutterschaft|schwanger|geburt|entbindung|spital|\bkind|maternité|accouchement|naissance|hôpital|enfant|"
@@ -748,6 +767,8 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
         typ, absicht = "keine_empfehlung", "franchise_wahl"
     elif _leistung_frage(text) and not zahlen["rechnung"]:
         typ, absicht = "uebergabe", "ausserhalb"  # Leistungskatalog, Modelle: nicht im Korpus
+    elif _kassenwechsel_frage(text) and not zahlen["rechnung"]:
+        typ, absicht = "uebergabe", "ausserhalb"  # Kündigungsfristen stehen nicht im Korpus
     elif (re.search(r"prämie|prime|premi", text, re.I) and _BETRAG_FRAGE_ODER_PRAEMIE.search(text)
           and not zahlen["rechnung"] and not _KORPUS_DIREKT.search(text)):
         typ, absicht = "uebergabe", "ausserhalb"  # Prämienhöhe steht nicht im Korpus
