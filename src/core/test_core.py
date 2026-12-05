@@ -1531,6 +1531,49 @@ class AntwortAufRueckfrage(unittest.TestCase):
         r = router._plausibel(self._route(), "Was ist eigentlich eine Franchise?", v)
         self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"]), ("antwort", "erklaerung", None))
 
+    def test_aeusserung_mit_einer_zahl_ist_keine_nackte_antwort(self):
+        from core import router
+
+        # Review #118: Alter, Anzahl, Kind, Notfallnummer, Gruss/Dank mit Zahl sind keine Rechnung.
+        for text in ("Ich bin 45", "Mein Kind hat 100", "ich habe 2 Kinder", "144", "Danke 5", "Hallo, ich bin 30 Jahre alt",
+                     "100", "200", "Danke, 144"):
+            v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+            r = router._plausibel(self._route(), text, v)
+            self.assertIsNone(r.zahlen["rechnung"], text)
+            self.assertEqual(r.typ, "rueckfrage", text)
+            # Danach rechnet «Meine Franchise ist 2500» nicht mit einer falschen Rechnung.
+            v += [{"rolle": "nutzer", "text": text}, {"rolle": "bot", "text": self.RUECKFRAGE}]
+            r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+            self.assertIsNone(r.zahlen["rechnung"], text)
+            self.assertNotEqual(r.absicht, "rechnung", text)
+
+    def test_nackte_zahl_mit_waehrung_und_fuellwort_gilt(self):
+        from core import router
+
+        for text, erwartet in (("800", 800.0), ("800 Franken", 800.0), ("CHF 800", 800.0), ("ca. 800 Franken", 800.0),
+                               ("Es sind 800 Franken", 800.0), ("1'200", 1200.0), ("Dreihundert", 300.0),
+                               ("100 Franken", 100.0)):
+            self.assertEqual(router._nackte_zahl(text), erwartet, text)
+        for text in ("Ich bin 45", "144", "100", "ich habe 2 Kinder", "Mein Kind hat 100", "Danke 5", "7"):
+            self.assertIsNone(router._nackte_zahl(text), text)
+
+    def test_unsichere_zahl_bleibt_nicht_im_verlauf_stehen(self):
+        from core import router
+
+        # «100» (Kinder-Franchise) wird nie als Rechnung eingeordnet; die spätere Franchise macht keine Rechnung daraus.
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "100", "200")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertIsNone(r.zahlen["rechnung"])
+        self.assertNotEqual(r.absicht, "rechnung")
+
+    def test_offene_rueckfrage_nur_bei_rueckfrage_des_bots(self):
+        from core import router
+
+        # Eine rhetorische Frage in einer fertigen Antwort ist keine offene Rückfrage.
+        v = [{"rolle": "nutzer", "text": "Die Rechnung ist 800 Franken. Franchise 300."},
+             {"rolle": "bot", "text": "Sie zahlen 380 Franken. Möchten Sie wissen, wie das gerechnet wird?"}]
+        self.assertEqual(router._offener_lauf(v), [])
+
     def test_sonderfaelle_bleiben(self):
         from core import router
 
@@ -1549,6 +1592,13 @@ class EnglischeFrage(unittest.TestCase):
         for frage in ("My deductible is 300 francs and my bill is 1000 francs. How much do I pay?",
                       "What is the difference between Franchise and Selbstbehalt?",
                       "Can you explain how the deductible works, please?"):
+            self.assertTrue(router._englisch(frage), frage)
+
+    def test_englisch_mit_per_und_di(self):
+        from core import router
+
+        for frage in ("How much do I pay per year if my deductible is 300 francs?",
+                      "What is the difference per bill between my deductible and the co-pay, di you know?"):
             self.assertTrue(router._englisch(frage), frage)
 
     def test_andere_sprachen_nicht(self):
