@@ -21,6 +21,7 @@ const ROLE: Record<string, string> = {
   "hört mit": "Audio mithören",
 };
 const POLL_MS = 10_000;
+const FETCH_MS = 2_000;
 
 function seconds(value: number | null) {
   return value == null ? "–" : `${value.toFixed(1).replace(".", ",")} s`;
@@ -31,23 +32,39 @@ export function ApertusLoad({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
+  const openRef = useRef(false);
+  openRef.current = open;
+
   useEffect(() => {
     let stopped = false;
     let timer: number | undefined;
     const poll = async () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return; // pausiert; visibilitychange setzt fort
+      const abort = new AbortController();
+      const cut = window.setTimeout(() => abort.abort(), FETCH_MS);
       try {
-        const response = await fetch("/voice/apertus", { cache: "no-store" });
+        // Messprobe nur auf Wunsch: Panel offen und Tab sichtbar (sonst nur lesen).
+        const probe = openRef.current && document.visibilityState === "visible" ? "?probe=1" : "";
+        const response = await fetch(`/voice/apertus${probe}`, { cache: "no-store", signal: abort.signal });
         const data = response.ok ? ((await response.json()) as Load) : null;
         if (!stopped) setLoad(data);
       } catch {
         if (!stopped) setLoad(null);
+      } finally {
+        window.clearTimeout(cut);
       }
       if (!stopped) timer = window.setTimeout(poll, POLL_MS);
     };
-    poll();
+    const onVisible = () => {
+      if (!document.hidden && !stopped) void poll();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    void poll();
     return () => {
       stopped = true;
       window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
@@ -80,8 +97,8 @@ export function ApertusLoad({ compact = false }: { compact?: boolean }) {
         <div className="apertus-panel" role="dialog" aria-label="Apertus-Auslastung">
           <b>Apertus-Auslastung</b>
           <small>
-            Letzte {Math.round((load.fenster_s ?? 300) / 60)} Minuten, gemessen an echten Anfragen; ohne Gespräche eine
-            kleine Messanfrage pro Minute.
+            Letzte {Math.round((load.fenster_s ?? 300) / 60)} Minuten, gemessen an echten Anfragen; ohne Gespräche, solange
+            dieses Fenster offen ist, eine kleine Messanfrage pro Minute.
           </small>
           {models.length === 0 && <p className="apertus-empty">Noch keine Messung, kommt in wenigen Sekunden.</p>}
           {models.map(([name, m]) => (

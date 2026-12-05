@@ -349,7 +349,8 @@ class ApertusAuslastung(unittest.TestCase):
             llm._messen("8B", s, 20, True)
         for s in (9.0, 12.0):
             llm._messen("70B", s, 200, True)
-        llm._messen("hört mit", 5.0, None, False, "hoeren")
+        for _ in range(3):
+            llm._messen("hört mit", 5.0, None, False, "hoeren")
         a = llm.auslastung()
         self.assertEqual(a["modelle"]["8B"]["median_s"], 0.5)
         self.assertEqual(a["modelle"]["8B"]["stufe"], "normal")
@@ -363,6 +364,62 @@ class ApertusAuslastung(unittest.TestCase):
 
         llm._MESSUNGEN.append({"t": 0, "modell": "70B", "s": 1.0, "tokens": 10, "ok": True, "art": "anfrage"})
         self.assertEqual(llm.auslastung(), {"fenster_s": 300, "stufe": "unbekannt", "modelle": {}})
+
+    def test_einzelner_fehler_macht_nicht_rot(self):
+        from core import llm
+
+        llm._messen("70B", 1.0, 10, False)
+        self.assertNotEqual(llm.auslastung()["modelle"]["70B"]["stufe"], "überlastet")
+        llm._messen("70B", 1.0, 10, False)
+        self.assertNotEqual(llm.auslastung()["modelle"]["70B"]["stufe"], "überlastet")
+        llm._messen("70B", 1.0, 10, False)
+        self.assertEqual(llm.auslastung()["modelle"]["70B"]["stufe"], "überlastet")
+
+    def _chat_mit(self, antworten, **kw):
+        import io, json, urllib.error
+        from unittest import mock
+        from core import llm
+
+        def urlopen(anfrage, timeout=None):
+            a = antworten.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            r = io.BytesIO(json.dumps(a).encode())
+            r.__enter__ = lambda *x: r
+            r.__exit__ = lambda *x: None
+            return r
+
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.dict("os.environ", {"LLM_NAME": "swiss-ai/Apertus-70B", "LLM_BASE_URL": "http://x", "LLM_API_KEY": "k"}), \
+             mock.patch("urllib.request.urlopen", side_effect=urlopen):
+            return llm.chat([{"role": "user", "content": "F"}], **kw)
+
+    def test_abgelehntes_response_format_zaehlt_nicht_als_fehler(self):
+        import io, urllib.error
+        from core import llm
+
+        llm._json_modus_abgelehnt = False
+        self.addCleanup(setattr, llm, "_json_modus_abgelehnt", False)
+        e = urllib.error.HTTPError("http://x", 400, "Bad", {}, io.BytesIO(b"response_format nicht unterstuetzt"))
+        self._chat_mit([e, {"choices": [{"message": {"content": "{}"}}]}], json_modus=True)
+        self.assertEqual([m["ok"] for m in llm._MESSUNGEN], [True])
+
+    def test_timeout_durch_knappes_frist_budget_zaehlt_nicht(self):
+        import socket
+        from core import llm
+
+        with llm.frist(1.5):
+            with self.assertRaises(llm.LLMFehler):
+                self._chat_mit([socket.timeout("timed out")], timeout=60.0, versuche=1)
+        self.assertEqual(len(llm._MESSUNGEN), 0)
+
+    def test_timeout_mit_vollem_timeout_zaehlt(self):
+        import socket
+        from core import llm
+
+        with self.assertRaises(llm.LLMFehler):
+            self._chat_mit([socket.timeout("timed out")], timeout=60.0, versuche=1)
+        self.assertEqual([m["ok"] for m in llm._MESSUNGEN], [False])
 
     def test_chat_misst_ohne_inhalt(self):
         import io, json

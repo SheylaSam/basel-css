@@ -368,16 +368,18 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
     probes = {}  # Modell -> Zeitpunkt der letzten Messprobe
     probe_tasks = set()
 
-    async def apertus_load(_request):
+    async def apertus_load(request):
         if load_monitor is None:
             return web.json_response({"available": False})
         data = load_monitor.auslastung()
+        probe_wanted = request.query.get("probe") == "1"
         now = time.monotonic()
         loop = asyncio.get_running_loop()
         for name, short in ((load_monitor.router_modell(), "8B"), (load_monitor.modellname(), "70B")):
             fresh = any(e["ok"] and e["alter_s"] < 60 for e in data["modelle"].get(short, {}).get("letzte", []))
-            if name and not fresh and now - probes.get(name, -1e9) > 60:
-                # Höchstens eine kleine Messanfrage pro Modell und Minute, nur solange jemand die Anzeige offen hat.
+            if probe_wanted and not work and name and not fresh and now - probes.get(name, -1e9) > 60:
+                # Höchstens eine kleine Messanfrage pro Modell und Minute; nur auf ausdrücklichen Wunsch (?probe=1:
+                # Anzeige offen, Tab sichtbar) und nie, solange ein Gespräch verarbeitet wird.
                 probes[name] = now
                 future = loop.run_in_executor(None, load_monitor.messprobe, name)
                 probe_tasks.add(future)

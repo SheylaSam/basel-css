@@ -348,9 +348,9 @@ kbd {
   border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .apertus-load.is-compact .apertus-badge { padding: 1px 8px; font-size: 11px; }
 .apertus-badge i, .apertus-dot { width: 8px; height: 8px; border-radius: 50%; background: #9aaab3; flex-shrink: 0; display: inline-block; }
-.level-normal i, .apertus-dot.level-normal { background: #2e9e6a; }
-.level-langsam i, .apertus-dot.level-langsam { background: #d98c2b; }
-.level-überlastet i, .apertus-dot.level-überlastet { background: #c4553d; }
+.apertus-load .level-normal i, .apertus-dot.level-normal { background: #2e9e6a; }
+.apertus-load .level-langsam i, .apertus-dot.level-langsam { background: #d98c2b; }
+.apertus-load .level-überlastet i, .apertus-dot.level-überlastet { background: #c4553d; }
 .apertus-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; width: 290px; background: #fff; color: #1f3a48;
   border: 1px solid #d7e2e7; border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 50, 70, 0.16); padding: 12px 14px;
   display: grid; gap: 8px; text-align: left; }
