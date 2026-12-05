@@ -195,7 +195,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                 await emit({"type": "assistant.status", "status": "thinking"}, current_turn)
                 if typed is not None:
                     # Typed input uses the same core and sources path without ASR.
-                    language = "de" if preferred_language in {"auto", "de-CH"} else preferred_language
+                    # Bei «auto» erkennt der Core die Sprache selbst («Où trouver …?» → fr); sonst kam Französisch auf Deutsch zurück.
+                    language = None if preferred_language == "auto" else "de" if preferred_language == "de-CH" else preferred_language
                     transcript = {"text": typed, "sprache": language}
                     await emit({"type": "transcript.final", "text": typed}, current_turn)
                 elif asr:
@@ -215,7 +216,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                 if answer:
                     response_language = transcript["sprache"] if preferred_language == "auto" else "de" if preferred_language == "de-CH" else preferred_language
                     # Dialect versions exist only for German answers.
-                    dialect = dialect if response_language == "de" else None
+                    dialect = dialect if response_language in {"de", None} else None
                     result = await offload(answer, transcript["text"], list(history), _wait=remaining(),
                                            sprache=response_language,
                                            dialekt=dialect)
@@ -225,7 +226,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     sources = []
                     contacts = []
                     # Resolve IDs; never invent links or contact details.
-                    response_language = result.get("sprache", response_language)
+                    response_language = result.get("sprache") or response_language or "de"
                     catalog = await offload(source_loader, response_language, _wait=remaining()) if result["quellen"] else []
                     by_id = {source["id"]: source for source in catalog}
                     for source_id in result["quellen"]:
