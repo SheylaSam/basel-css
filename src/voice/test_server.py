@@ -266,8 +266,37 @@ class DialektStimmeTest(unittest.IsolatedAsyncioTestCase):
             if event["type"] in {"turn.complete", "conversation.error"}:
                 return event, gesehen
 
+    async def frage(self, nr=1, **extra):
+        # Getippte Frage (text.query) mit denselben Schaltern wie audio.start.
+        await self.ws.send_json({"type": "text.query", "turn": nr, "text": "Frage", **extra})
+        gesehen = []
+        while True:
+            event = (await self.ws.receive_json(timeout=5))["event"]
+            gesehen.append(event["type"])
+            if event["type"] in {"turn.complete", "conversation.error"}:
+                return event, gesehen
+
     def gesprochen(self):
         return self.bs.texte, self.hd.texte
+
+    async def test_getippt_mit_vorlesen_und_dialektstimme(self):
+        await self.starten()
+        event, gesehen = await self.frage(dialect="bs", speak=True, dialectVoice=True)
+        self.assertEqual(event["type"], "turn.complete")
+        self.assertIn("assistant.audio", gesehen)
+        self.assertEqual(self.gesprochen(), (["Baseldytsch"], []))
+
+    async def test_getippt_mit_vorlesen_ohne_dialektstimme(self):
+        await self.starten()
+        await self.frage(dialect="bs", speak=True)
+        self.assertEqual(self.gesprochen(), ([], ["Hochdeutsch"]))
+
+    async def test_getippt_ohne_vorlesen_still(self):
+        await self.starten()
+        event, gesehen = await self.frage(dialect="bs", dialectVoice=True)
+        self.assertEqual(event["type"], "turn.complete")
+        self.assertNotIn("assistant.audio", gesehen)
+        self.assertEqual(self.gesprochen(), ([], []))
 
     async def test_dialektstimme_spricht_geprueften_text(self):
         await self.starten()
