@@ -1,0 +1,38 @@
+name: Starttest Windows
+
+# Prüft, dass der Startbefehl aus dem README auf Windows durchläuft.
+# Lädt Pakete und Modelle aus dem Netz, läuft darum nur, wenn sich der Startweg ändert.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/voice/run.py
+      - src/voice/requirements.txt
+      - src/web/package.json
+      - src/web/package-lock.json
+      - .github/scripts/starttest.py
+      - .github/workflows/starttest-windows.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starttest-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  start:
+    name: run.py startet auf Windows
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Der Befehl aus dem README, ohne LLM_API_KEY: der Server startet trotzdem (feste Texte und Rechnungen).
+      - name: Einrichten und Server starten mit dem Befehl aus dem README
+        run: python .github/scripts/starttest.py --asr-model small --core core:answer --mithoeren --basel-stimme
