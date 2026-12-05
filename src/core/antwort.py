@@ -597,17 +597,17 @@ def _selbstauskunft(text: str) -> str | None:
 
 
 SELBST = {
-    "de": "Ich bin Ihr Sprachberater für allgemeine Fragen zur Krankenversicherung, eine KI. Ich erkläre Ihnen "
+    "de": "Ich bin CSS Voice, eine KI für allgemeine Fragen zur Krankenversicherung. Ich erkläre Ihnen "
           "Franchise, Selbstbehalt und die Jahresobergrenze, rechne eine Rechnung Schritt für Schritt durch und nenne "
           "die offiziellen Quellen. Was ich nicht mache: Ich empfehle Ihnen keine Franchise und keine Versicherung, "
           "gebe keinen medizinischen Rat und schaue keine persönliche Abrechnung oder Police nach. Dafür verweise ich "
           "Sie an den Kundenservice. Was möchten Sie wissen?",
-    "fr": "Je suis votre conseiller vocal pour les questions générales sur l'assurance maladie, une IA. Je vous explique "
+    "fr": "Je suis CSS Voice, une IA pour les questions générales sur l'assurance maladie. Je vous explique "
           "la franchise, la quote-part et le plafond annuel, je calcule une facture étape par étape et je cite les "
           "sources officielles. Ce que je ne fais pas : je ne vous recommande ni franchise ni assurance, je ne donne pas "
           "de conseil médical et je ne consulte pas votre décompte ni votre police. Pour cela, je vous oriente vers le "
           "service clientèle. Que souhaitez-vous savoir ?",
-    "it": "Sono il suo consulente vocale per domande generali sull'assicurazione malattie, un'IA. Le spiego franchigia, "
+    "it": "Sono CSS Voice, un'IA per domande generali sull'assicurazione malattie. Le spiego franchigia, "
           "aliquota percentuale e limite annuo, calcolo una fattura passo dopo passo e indico le fonti ufficiali. Cosa "
           "non faccio: non le raccomando né una franchigia né un'assicurazione, non do consigli medici e non consulto il "
           "suo conteggio o la sua polizza. Per questo la indirizzo al servizio clienti. Che cosa desidera sapere?",

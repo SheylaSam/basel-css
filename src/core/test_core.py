@@ -2247,7 +2247,9 @@ class NachreviewGruss(unittest.TestCase):
             chat.assert_not_called()
         # Zuerst wer der Bot ist, dann was er nicht macht.
         de = antwort.SELBST["de"]
-        self.assertTrue(de.startswith("Ich bin Ihr Sprachberater"))
+        self.assertTrue(de.startswith("Ich bin CSS Voice, eine KI"))
+        self.assertTrue(antwort.SELBST["fr"].startswith("Je suis CSS Voice"))
+        self.assertTrue(antwort.SELBST["it"].startswith("Sono CSS Voice"))
         self.assertLess(de.index("Ich erkläre"), de.index("Was ich nicht mache"))
 
     def test_inhaltsfrage_ist_keine_selbstauskunft(self):

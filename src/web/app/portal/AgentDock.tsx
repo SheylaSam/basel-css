@@ -358,6 +358,7 @@ export function AgentDock({ open, onOpenChange, customerName, request, launcherH
                 value={dialect}
                 onChange={(event) => setDialect(event.target.value)}
                 disabled={phase === "listening"}
+                aria-describedby="p-agent-dialect-hint"
               >
                 {dialects.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -366,6 +367,10 @@ export function AgentDock({ open, onOpenChange, customerName, request, launcherH
                 ))}
               </select>
             </label>
+            {/* Das Widget erkennt die Sprache selbst («auto»): Ein Dialekt greift nur bei deutschen Fragen. */}
+            <small id="p-agent-dialect-hint">
+              Gilt nur für deutsche Fragen. Französisch und Italienisch werden in ihrer Sprache beantwortet.
+            </small>
             {dialect && (
               <small>Von Apertus umgeschrieben · nicht von Muttersprachlern geprüft</small>
             )}
