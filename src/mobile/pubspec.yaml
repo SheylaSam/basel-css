@@ -1,0 +1,30 @@
+name: css_voice
+description: "CSS Voice – mobiler Sprachassistent (Flutter-Client für den lokalen Python-Sprachserver)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  # Plattformneutraler WebSocket-Transport (gleicher Vertrag wie src/web/app/adapters.ts).
+  web_socket_channel: ^3.0.3
+  # Mikrofonaufnahme (Android/iOS, AAC/M4A-Container, PyAV-dekodierbar).
+  record: ^6.1.2
+  # Audiowiedergabe der Base64-WAV-Antworten des Servers.
+  just_audio: ^0.10.5
+  # Temporäre Dateien für Aufnahme/Wiedergabe (werden nach Gebrauch gelöscht).
+  path_provider: ^2.1.5
+  # Quellen- und Kontaktlinks (https/tel) im System öffnen.
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

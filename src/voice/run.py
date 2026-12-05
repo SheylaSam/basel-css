@@ -92,6 +92,11 @@ def main():
     parser.add_argument("--omnivoice", action="store_true",
                         help="Liest de/fr/it mit OmniVoice vor, Satz für Satz (eigene Umgebung mit PyTorch, Modell ~3,3 GB, CC-BY-NC)")
     parser.add_argument("--port", default="8765")
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="Bindungsadresse des Sprachservers (nur lokale Tests: 0.0.0.0 für physische Geräte, "
+                             "dann kann jedes Gerät im Netz den Server nutzen)")
+    parser.add_argument("--allow-host", action="append", default=[], metavar="HOST",
+                        help="Zusätzlich erlaubter Host ohne Port (10.0.2.2 für Android-Emulator, LAN-IP für physische Geräte)")
     parser.add_argument("--apertus-v2", metavar="URL",
                         help="Apertus CSS V2 über SSH-Tunnel (scripts/clariden_tunnel.sh), z.B. http://127.0.0.1:18800")
     parser.add_argument("--apertus-v2-token-datei", metavar="PFAD",
@@ -160,7 +165,10 @@ def main():
         return
     subprocess.run([npm, "run", "build"], cwd=WEB, check=True)
     command = [str(python), "-m", "voice.server", "--asr-model", args.asr_model,
-               "--tts-model", str(voice), "--web-dist", str(WEB / "dist"), "--port", args.port]
+               "--tts-model", str(voice), "--web-dist", str(WEB / "dist"), "--port", args.port,
+               "--host", args.host]
+    for allowed_host in args.allow_host:
+        command += ["--allow-host", allowed_host]
     command += ["--core", args.core] if args.core else ["--demo"]
     if args.sources:
         command += ["--sources", args.sources]
