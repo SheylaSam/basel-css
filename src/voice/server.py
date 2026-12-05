@@ -67,6 +67,7 @@ def read_dialect(data):
 # Nur diese Dialekte wurden von Muttersprachlern geprüft und dürfen mit Dialektstimme gesprochen werden.
 SPOKEN_DIALECTS = frozenset({"bs", "zh"})
 DIALECT_MIN_REMAINING = 6.0  # Restzeit (s), unter der die Dialektstimme gar nicht erst startet
+DIALECT_MAX_SYNTH = 10.0  # Höchstdauer (s) für eine Dialektsynthese
 FALLBACK_RESERVE = 3.0  # Zeit (s), die für den Rückfall auf die Standardstimme bleibt
 
 log = logging.getLogger("voice.server")
@@ -269,7 +270,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     # (SwissDial, CC BY-NC 4.0). Frei umgeschriebener Text (Apertus) wird nie gesprochen.
                     # Fällt die Dialektstimme aus oder wird die Zeit knapp, spricht die Standardstimme.
                     if remaining() >= DIALECT_MIN_REMAINING:
-                        budget = remaining() - FALLBACK_RESERVE
+                        budget = min(remaining() - FALLBACK_RESERVE, DIALECT_MAX_SYNTH)
                         try:
                             # Das Zeitlimit gilt auch für die Synthese; ein hängender Thread behält seinen Slot (gewollt).
                             async with asyncio.timeout(budget):
@@ -278,6 +279,10 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             raise
                         except Exception as error:  # auch TimeoutError
                             log.warning("dialektstimme: Rueckfall auf Standardstimme (%s)", type(error).__name__)
+                            if isinstance(error, TimeoutError):
+                                # Der hängende Thread hält seinen Slot (MAX_WORK ist klein): Stimme bis zum Neustart sperren.
+                                dialect_tts.pop(dialect, None)
+                                log.warning("dialektstimme %s: bis zum Neustart gesperrt", dialect)
                     else:
                         log.info("dialektstimme: Rueckfall auf Standardstimme (Zeit)")
                 if wav is None and speak and tts and response_language in {"de", "de-CH"}:

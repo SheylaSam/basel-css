@@ -252,13 +252,13 @@ class DialektStimmeTest(unittest.IsolatedAsyncioTestCase):
             await self.ws.close()
             await self.client.close()
 
-    async def turn(self, speak=True, **extra):
-        start = {"type": "audio.start", "turn": 1, "mimeType": "audio/webm", **extra}
+    async def turn(self, speak=True, nr=1, **extra):
+        start = {"type": "audio.start", "turn": nr, "mimeType": "audio/webm", **extra}
         if speak:
             start["speak"] = True
         await self.ws.send_json(start)
         await self.ws.send_bytes(b"\x00")
-        await self.ws.send_json({"type": "audio.end", "turn": 1})
+        await self.ws.send_json({"type": "audio.end", "turn": nr})
         gesehen = []
         while True:
             event = (await self.ws.receive_json(timeout=5))["event"]
@@ -337,6 +337,20 @@ class DialektStimmeTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("assistant.audio", gesehen)
         self.assertEqual(self.hd.texte, ["Hochdeutsch"])
         self.assertLess(time.monotonic() - beginn, 3.5)
+
+    async def test_haengende_dialektstimme_wird_gesperrt(self):
+        # Ein hängender Thread behält seinen Slot: danach darf die Dialektstimme nicht mehr starten,
+        # sonst blockieren die Folge-Züge alle Slots.
+        await self.starten()
+        freigabe = threading.Event()
+        self.addCleanup(freigabe.set)
+        self.bs.synthesize = lambda text: (freigabe.wait(10), b"RIFFbs")[1]
+        with mock.patch.object(server_module, "TURN_WAIT_BUDGET", 2.0),                 mock.patch.object(server_module, "DIALECT_MIN_REMAINING", 0.5),                 mock.patch.object(server_module, "FALLBACK_RESERVE", 0.5):
+            for nr in (1, 2, 3):
+                event, gesehen = await self.turn(nr=nr, dialect="bs", dialectVoice=True)
+                self.assertEqual(event["type"], "turn.complete", nr)
+                self.assertIn("assistant.audio", gesehen)
+        self.assertEqual(self.hd.texte, ["Hochdeutsch"] * 3)
 
     async def test_knappe_restzeit_rueckfall(self):
         await self.starten()
