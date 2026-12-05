@@ -315,3 +315,90 @@ class RechenwegTest(unittest.TestCase):
         self.assertIsNone(calculation_event({k: v for k, v in self.ERGEBNIS.items() if k != "anteil_person"}))
         self.assertIsNone(calculation_event({**self.ERGEBNIS, "anteil_versicherung": 5.0}))
         self.assertIsNone(calculation_event({**self.ERGEBNIS, "rechnung": "1200"}))
+
+
+class ApertusAuslastungTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        from aiohttp.test_utils import TestClient, TestServer
+
+        from voice.server import create_app
+
+        class Monitor:
+            def __init__(self):
+                self.proben = []
+
+            def auslastung(self):
+                return {"fenster_s": 300, "stufe": "langsam",
+                        "modelle": {"8B": {"stufe": "normal", "letzte": [{"alter_s": 5, "s": 0.5, "ok": True}]}}}
+
+            def messprobe(self, modell):
+                self.proben.append(modell)
+
+            def router_modell(self):
+                return "Apertus-8B"
+
+            def modellname(self):
+                return "Apertus-70B"
+
+        self.monitor = Monitor()
+        self.client = TestClient(TestServer(create_app(answer=lambda *a, **k: None, load_monitor=self.monitor)))
+        await self.client.start_server()
+
+    async def asyncTearDown(self):
+        await self.client.close()
+
+    async def test_auslastung_und_messprobe_nur_fuer_modelle_ohne_frische_werte(self):
+        import asyncio
+
+        daten = await (await self.client.get("/voice/apertus?probe=1")).json()
+        self.assertEqual((daten["available"], daten["stufe"]), (True, "langsam"))
+        await (await self.client.get("/voice/apertus?probe=1")).json()  # zweiter Abruf: keine weitere Probe
+        await asyncio.sleep(0.05)
+        self.assertEqual(self.monitor.proben, ["Apertus-70B"])
+
+    async def test_ohne_probe_parameter_keine_messprobe(self):
+        import asyncio
+
+        for url in ("/voice/apertus", "/voice/apertus?probe=0", "/voice/apertus?probe=true"):
+            self.assertTrue((await (await self.client.get(url)).json())["available"])
+        await asyncio.sleep(0.05)
+        self.assertEqual(self.monitor.proben, [])
+
+    async def test_keine_messprobe_waehrend_ein_gespraech_laeuft(self):
+        import asyncio
+        import threading
+
+        freigabe = threading.Event()
+        self.addCleanup(freigabe.set)
+        gestartet = threading.Event()
+
+        def langsam(*a, **k):
+            gestartet.set()
+            freigabe.wait(5)
+            return {"text": "x"}
+
+        from aiohttp.test_utils import TestClient, TestServer
+
+        from voice.server import create_app
+
+        async with TestClient(TestServer(create_app(answer=langsam, load_monitor=self.monitor))) as client:
+            ws = await client.ws_connect("/voice/ws")
+            await ws.send_json({"type": "text.query", "turn": 1, "text": "Frage"})
+            for _ in range(100):
+                if gestartet.is_set():
+                    break
+                await asyncio.sleep(0.02)
+            self.assertTrue(gestartet.is_set())
+            await (await client.get("/voice/apertus?probe=1")).json()
+            await asyncio.sleep(0.05)
+            self.assertEqual(self.monitor.proben, [])
+            freigabe.set()
+            await ws.close()
+
+    async def test_ohne_core_nicht_verfuegbar(self):
+        from aiohttp.test_utils import TestClient, TestServer
+
+        from voice.server import create_app
+
+        async with TestClient(TestServer(create_app())) as client:
+            self.assertEqual(await (await client.get("/voice/apertus")).json(), {"available": False})

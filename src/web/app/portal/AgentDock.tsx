@@ -7,6 +7,7 @@ import { CalculationCard } from "../CalculationCard";
 import { useConversation } from "../useConversation";
 import type { Phase } from "../useConversation";
 import { PIcon } from "./icons";
+import { ApertusLoad } from "../ApertusLoad";
 import "./agent.css";
 
 // three.js erst laden, wenn der Assistent geöffnet wird.
@@ -181,6 +182,7 @@ export function AgentDock({ open, onOpenChange, customerName, request, launcherH
                     : "Verbunden · versteht De/Fr/It"
                   : "Bereit · versteht De/Fr/It"}
             </small>
+            <ApertusLoad compact />
           </div>
           <button
             className="p-icon-btn"
