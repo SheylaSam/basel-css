@@ -358,6 +358,14 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     if (z.get("rechnung") is not None and z.get("rechnung") == z.get("franchise")
             and len([x for x in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", tausender(text)) if _norm(x) == _norm(str(z["rechnung"]))]) < 2):
         z["rechnung"] = None
+    # Selbstbehalt fällt erst an, wenn die Franchise ausgeschöpft ist. Der Router setzt «schon 2000 bezahlt» teils
+    # als Franchise- und als Selbstbehalt-Betrag ein (550 wurden so zu 500).
+    fb, sbb, fr = z.get("franchise_bereits"), z.get("selbstbehalt_bereits"), z.get("franchise")
+    if sbb is not None and fb is not None and fr is not None and not r.franchise_ausgeschoepft and fb < fr:
+        z["selbstbehalt_bereits"] = None
+    elif (sbb is not None and sbb == fb
+          and len([x for x in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", tausender(text)) if _norm(x) == _norm(str(sbb))]) < 2):
+        z["selbstbehalt_bereits"] = None
     # Folgefrage mit anderer Franchise zur selben Rechnung: Rechnung aus dem Verlauf, gerechnet wird im Code.
     if (z.get("rechnung") is None and z.get("franchise") is not None and _FOLGEFRAGE.search(text)
             and rechnungsbetrag(text) is None):

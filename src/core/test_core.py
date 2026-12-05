@@ -246,6 +246,34 @@ class Q10Bedingung(unittest.TestCase):
             self.assertEqual(a["text"].endswith(antwort.Q10_BEDINGUNG["fr"]), ergaenzt, a["text"])
 
 
+class SelbstbehaltPlausibel(unittest.TestCase):
+    """«Franchise 2500, schon 2000 bezahlt, Rechnung 1000»: Router setzte 2000 auch als bezahlten Selbstbehalt."""
+
+    def _route(self, sbb):
+        from core import router
+
+        return router.Route(typ="antwort", absicht="rechnung", sprache="de",
+                            zahlen={"rechnung": 1000.0, "franchise": 2500.0, "franchise_bereits": 2000.0,
+                                    "selbstbehalt_bereits": sbb})
+
+    def test_kein_selbstbehalt_vor_ausgeschoepfter_franchise(self):
+        from core import router
+        from core.antwort import _rechnung_fuer
+
+        frage = "Franchise 2500, dieses Jahr schon 2000 Franken bezahlt. Jetzt kommt eine Rechnung über 1000 Franken. Was zahle ich?"
+        r = router._plausibel(self._route(2000.0), frage, [])
+        self.assertIsNone(r.zahlen["selbstbehalt_bereits"])
+        self.assertEqual(_rechnung_fuer(r).anteil_person, 550)
+
+    def test_genannter_selbstbehalt_bei_ausgeschoepfter_franchise_bleibt(self):
+        from core import router
+
+        r = router.Route(typ="antwort", absicht="rechnung", sprache="de",
+                         zahlen={"rechnung": 1000.0, "franchise": 300.0, "franchise_bereits": 300.0, "selbstbehalt_bereits": 200.0})
+        r = router._plausibel(r, "Franchise 300 ist erreicht, Selbstbehalt schon 200 bezahlt, neue Rechnung 1000 Franken.", [])
+        self.assertEqual(r.zahlen["selbstbehalt_bereits"], 200.0)
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
