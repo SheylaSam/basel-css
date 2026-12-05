@@ -107,7 +107,7 @@ Mit `.env`, im Modus «Lokaler Sprachserver»:
 
 Zwei Dinge zur Bedienung:
 
-- **Es gibt kein Textfeld.** Eine getippte Frage ist in der Oberfläche nicht möglich.
+- **Es gibt kein Textfeld.** Eine getippte Frage ist in der Oberfläche nicht möglich. *(Überholt seit 5.12.: Portal-Assistent und `#assistent` haben ein Textfeld und anklickbare Beispielfragen.)*
 - **Die Erkennung kann die Rechnung verhindern.** Eine von drei künstlich gesprochenen Kontrollfragen wurde falsch verstanden («Fremdscheiß» statt «Franchise»). Dann fragt der Bot zurück, statt 370 Franken zu nennen.
 
 ## Umfang des ersten Starts

@@ -116,5 +116,5 @@ Abschnitte, die dieselben Zahlen brauchen:
 
 1. Demo-Frage: Frage 2 klappt jetzt mit `small` plus «Apertus hört mit» (9 von 10). Damit passt sie zu Folie 2, ohne `large-v3`. Live nur, wenn der Server mit `--verstehen core.hoeren:verstehen` läuft (PR #75).
 2. Folie 10 Feintuning: offen. Kein Go/No-go dokumentiert; V2 ist optional gemergt (PR #120).
-3. Projektname und Screenshots: unverändert offen; Zielarchitektur: Vorschlag Andrea (Sa 5.12.), vom Team noch zu bestätigen (`deck-entwurf.md`).
+3. Projektname: erledigt 5.12., **ClearCover**. Screenshots: offen; Zielarchitektur: Vorschlag Andrea (Sa 5.12.), vom Team noch zu bestätigen (`deck-entwurf.md`).
 4. Dialekt-Aussage vereinheitlichen: `auslegeordnung.md` sagt «Basel, Zürich und Aargau prüfen wir als Muttersprachler». Stand: Basel css_0001–0020 geprüft (Andrea), Bern (Josip) und Zürich (Sheyla) ausstehend, Aargau von niemandem im Team. Folie 9 und Report nennen den Stand der Tabelle «Today / Next».

@@ -1,6 +1,6 @@
-# Hack Apertus Basel — Challenge Partner: CSS
+# ClearCover — Hack Apertus Basel, Challenge Partner: CSS
 
-404 Sleep Not Found
+**Team 404 Sleep Not Found** · [English](#english) · [Deutsch](#deutsch)
 
 Template repository for [Hack Apertus](https://hackapertus.ch/) submissions.
 Every project keeps the same layout, so organizers and judges find the same
@@ -9,7 +9,21 @@ things in the same place.
 Submissions must use the v1.5 Apertus model family.
 The submission must comply with the [HackApertus T&C](https://hackapertus.ch/terms-and-conditions) and the [model and challenge requirements](https://hackapertus.notion.site/basel-challenges-model-requirements)
 
-## ▶️ Run it (judges start here)
+<a id="english"></a>
+
+## 🇬🇧 English
+
+### What ClearCover does
+
+ClearCover is a voicebot for CSS customers. It answers general questions about Swiss basic health
+insurance (deductible/Franchise, co-payment/Selbstbehalt, annual cap, bills) in Swiss German, German,
+French and Italian, spoken or typed. It works through a bill step by step and names the official
+sources behind every answer. It asks back when a question is unclear. It gives no personal
+recommendation and no medical advice, and it does not look up personal policies or bills;
+for that it refers to customer service. Ask «Was kannst du?» and it introduces itself as CSS Voice.
+Amounts are calculated in code, Apertus v1.5 writes the answer. Details: [technical_report.md](technical_report.md).
+
+### ▶️ Run it (judges start here)
 
 Requirements: macOS, Linux or Windows 10/11, Python 3.11 to 3.14 (with an older or newer default `python3`, `run.py` restarts itself with an installed 3.11–3.14), Node.js 22.12 or newer, about 1 GB free disk.
 
@@ -33,12 +47,66 @@ The page opens on a «Login myCSS» screen: this is a demo login, just click «L
 If port 8765 is already in use (for example the bot still runs in another terminal), stop it with Ctrl+C
 or add `--port 8766` to the command and open http://127.0.0.1:8766 instead.
 
-- In the portal, open the assistant and click the sample-bill example «Konsultation 180, Labor 420, Röntgen 600 Franken …» (answer: 1,200 francs, with a «Rechenweg» card). Or hold the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
+- In the portal, open the assistant (bottom right) and click the sample-bill example «Konsultation 180, Labor 420, Röntgen 600 Franken …» (answer: 1,200 francs, with a «Rechenweg» card). Or hold the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
+- Language: the portal assistant detects German, French or Italian by itself. The answer dialect (for example «Baseldeutsch») applies to German questions only. English is not supported and is politely declined.
+- Speech output is off by default: tick «Antwort vorlesen» in the assistant. Spoken questions are read aloud; typed questions are answered as text.
 - `--mithoeren`: Apertus listens along and corrects misheard words from Whisper. For this the recording is sent to the Apertus gateway (recordings in which the insurance number or other protected data is detected stay local); without the flag the audio never leaves the laptop.
-- `--basel-stimme` (works only together with `--core`): on the `#assistent` page choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen» (both switches exist only there). Only the reviewed Basel sentences are spoken with this voice; anything else is read by the Standard German voice. The Basel voice is CC BY-NC 4.0 (non-commercial).
+- `--basel-stimme` (works only together with `--core`): choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen». Only the reviewed Basel sentences are spoken with this voice; anything else is read by the Standard German voice. The Basel voice is CC BY-NC 4.0 (non-commercial).
 - Without both flags the bot runs with Whisper and the Standard German voice only.
+- The full-screen page http://127.0.0.1:8765/#assistent has the same assistant with its own language choice (Deutsch, Français, Italiano, «Automatisch erkennen»).
 
 Architecture, models, licences, measurements and limitations: [technical_report.md](technical_report.md).
+
+<a id="deutsch"></a>
+
+## 🇨🇭 Deutsch
+
+### Was ClearCover macht
+
+ClearCover ist ein Sprachassistent für Kundinnen und Kunden der CSS. Er beantwortet allgemeine Fragen
+zur Grundversicherung (Franchise, Selbstbehalt, Jahresobergrenze, Rechnungen) auf Schweizerdeutsch,
+Hochdeutsch, Französisch und Italienisch, gesprochen oder getippt. Er rechnet eine Rechnung Schritt
+für Schritt durch und nennt zu jeder Antwort die offiziellen Quellen. Ist eine Frage unklar, fragt
+er nach. Er empfiehlt keine Franchise und keine Versicherung, gibt keinen medizinischen Rat und schaut
+keine persönliche Police oder Abrechnung nach; dafür verweist er an den Kundenservice. Auf «Was kannst
+du?» stellt er sich als CSS Voice vor. Beträge rechnet der Code, Apertus v1.5 formuliert die Antwort.
+Details (auf Englisch): [technical_report.md](technical_report.md).
+
+### ▶️ Starten (für die Jury)
+
+Voraussetzungen: macOS, Linux oder Windows 10/11, Python 3.11 bis 3.14 (ist das Standard-`python3` älter
+oder neuer, startet sich `run.py` selbst mit einem installierten 3.11–3.14 neu), Node.js 22.12 oder neuer,
+etwa 1 GB freier Speicher.
+
+```bash
+cp .env.example .env          # danach LLM_API_KEY eintragen (LLM_NAME und LLM_BASE_URL sind vorausgefüllt)
+python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme
+```
+
+Unter Windows (PowerShell oder Eingabeaufforderung):
+
+```bat
+copy .env.example .env
+python src\voice\run.py --core core:answer --mithoeren --basel-stimme
+```
+
+Wird `python` nicht gefunden, `py` verwenden.
+
+Sobald im Terminal `Running on` steht, http://127.0.0.1:8765 öffnen. Der erste Start installiert die
+Sprachlaufzeit und lädt Whisper `small` und die Stimmen (etwa 700 MB, einige Minuten).
+Die Seite öffnet mit «Login myCSS»: ein Demo-Login, einfach auf «Login» klicken, keine Daten nötig.
+Ist Port 8765 belegt (etwa weil der Bot noch in einem anderen Terminal läuft), diesen mit Ctrl+C beenden
+oder `--port 8766` anhängen und http://127.0.0.1:8766 öffnen.
+
+- Im Portal den Assistenten unten rechts öffnen und das Beispiel «Konsultation 180, Labor 420, Röntgen 600 Franken …» anklicken (Antwort: 1'200 Franken, mit Karte «Rechenweg»). Oder die Mikrofontaste halten oder tippen. Zum Beispiel: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (Antwort: 370 Franken, mit Quellen).
+- Sprache: Der Assistent im Portal erkennt Deutsch, Französisch und Italienisch selbst. Der Dialekt der Antwort (etwa «Baseldeutsch») gilt nur für deutsche Fragen. Englisch wird nicht unterstützt und freundlich abgelehnt.
+- Sprachausgabe ist zuerst aus: im Assistenten «Antwort vorlesen» ankreuzen. Gesprochene Fragen werden vorgelesen, getippte als Text beantwortet.
+- `--mithoeren`: Apertus hört mit und korrigiert falsch verstandene Wörter von Whisper. Dafür geht die Aufnahme an das Apertus-Gateway (Aufnahmen, in denen die Versichertennummer oder andere geschützte Daten erkannt werden, bleiben lokal); ohne die Option verlässt der Ton den Laptop nie.
+- `--basel-stimme` (nur zusammen mit `--core`): «Baseldeutsch» wählen, «Antwort vorlesen» und dann «Im Dialekt sprechen» ankreuzen. Nur die geprüften Basler Sätze spricht diese Stimme, alles andere die hochdeutsche Stimme. Die Basler Stimme steht unter CC BY-NC 4.0 (nicht kommerziell).
+- Ohne beide Optionen läuft der Bot nur mit Whisper und der hochdeutschen Stimme.
+- Die Vollbildseite http://127.0.0.1:8765/#assistent hat denselben Assistenten mit eigener Sprachwahl (Deutsch, Français, Italiano, «Automatisch erkennen»).
+
+Architektur, Modelle, Lizenzen, Messungen und Grenzen: [technical_report.md](technical_report.md) (Englisch).
 
 ## 🎯 The Challenge
 
