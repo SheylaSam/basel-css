@@ -1,0 +1,38 @@
+# css_training_dataset_v1 (Pilot)
+
+Trainingsdaten für Weg A: LoRA-Feintuning von `swiss-ai/Apertus-v1.5-8B-SFT` auf Clariden (Josip). Aufbau nach Josips Datensatz-Prompt, Umfang nach Entscheid vom 5.12.2026: **Hochdeutsch, Baseldeutsch, Aargauerdeutsch** (Variante 3).
+
+Neu bauen: `python3 src/training/css_dataset.py` (ohne Netz, deterministisch, Seed 42). Inhalte: `src/training/familien_pilot.py`.
+
+## Stand
+
+| | |
+| --- | --- |
+| Fragenfamilien | 20 (Pilot), je in de, basel, aargau → 60 Dialoge |
+| Text-SFT | 262 Beispiele: grounded_qa 100, text_normalization 80, text_dialect_classification 42, dialect_translation 40 |
+| Audio-SFT | 240 Vorlagen in `sft/audio_pending/`, **nicht trainieren**, bis Audio erzeugt, geprüft und freigegeben ist |
+| Splits | nach Familie: train 16, validation 2, test 2 |
+
+`grounded_qa` gibt es für die Dialekte zweimal: einmal mit der Frage im Dialekt und einmal mit der hochdeutschen Frage (`input_language: de`). Die zweite Form entspricht der Demo, weil Whisper Mundart hochdeutsch schreibt.
+
+## Was geprüft ist und was nicht
+
+| Stufe | Stand |
+| --- | --- |
+| Automatisch | Quellen-IDs vorhanden, Rechenfälle mit `core.rechnung.berechne` nachgerechnet, jede Zahl in der Antwort steht in Quelle, Frage oder Rechnung, alle Varianten mit denselben Zahlen, keine hochdeutschen Formen in der Mundart, Dialektmerkmale passen, keine Duplikate, keine Familie in zwei Splits, Überschneidung mit den 81 Evaluationsfragen (Wort-Jaccard, höchster Wert 0,29). Zwei Familien lagen zuerst bei 0,52 (Satzbau wie F04) und wurden neu formuliert. |
+| KI-gestützt | Texte von Claude geschrieben. Keine unabhängige KI-Prüfung. |
+| Menschlich | **ausstehend.** Basel: Andrea. Hochdeutsch fachlich: Sheyla oder Andrea. Aargau: niemand im Team. |
+
+Darum stehen `dialect_verified`, `facts_verified`, `audio_verified` und `quality_verified` überall auf `false`. Liste zum Prüfen: `quality/pending_review.jsonl`.
+
+## Nicht verwendet
+
+- Die 81 Evaluationsfragen und die zehn CSS-Aufnahmen: nur für `quality/leakage_report.json`.
+- Von Apertus geschriebener Dialekt: Er war halb hochdeutsch («Bei einer Rechnung vo …»).
+- Französisch, Italienisch, Englisch, weitere Dialekte: nicht im Umfang von Variante 3.
+
+## Offen
+
+- **ElevenLabs:** keine Voice IDs, keine Audiodateien. Vorher klären: Darf die Ausgabe zum Training verwendet werden? Passt ein ausländischer Dienst zu den Regeln? `elevenlabs/voice_config.json` reserviert pro Dialekt eine Teststimme gegen Speaker Leakage.
+- **TTS-Text:** Zahlen sind hochdeutsch ausgeschrieben («dreihundert»), auch in der Mundart.
+- **Umfang:** Ausbau auf 100 Familien erst nach der Freigabe des Pilots.

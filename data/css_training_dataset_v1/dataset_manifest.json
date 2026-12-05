@@ -1,0 +1,67 @@
+{
+ "name": "css_training_dataset_v1",
+ "version": "1.0-pilot",
+ "generator": "src/training/css_dataset.py",
+ "inhalt": "src/training/familien_pilot.py (von Claude geschrieben, 5.12.2026)",
+ "seed": 42,
+ "herkunft": "synthetisch, quellengebunden an src/knowledge/quellen.de.json; keine echten Kundendaten; Evaluationsfragen nur zur Überschneidungsprüfung",
+ "lizenzstatus": "eigene Texte; Quellen siehe source_manifest.json; Audio nicht erzeugt",
+ "qualitaetsstatus": "automatisch geprüft, menschliche Prüfung ausstehend (quality_verified false)",
+ "familien": 20,
+ "familien_aufgenommen": 20,
+ "familien_abgelehnt": 0,
+ "dialoge": 60,
+ "sprachverteilung": {
+  "de": 20,
+  "gsw": 40
+ },
+ "dialektverteilung": {
+  "de": 20,
+  "basel": 20,
+  "aargau": 20
+ },
+ "themenverteilung": {
+  "calendar_year": 1,
+  "ordinary_franchise": 1,
+  "children_costs": 1,
+  "multiple_children": 1,
+  "hospital_costs": 1,
+  "maternity": 1,
+  "treatment_date": 1,
+  "telemedicine_billing": 1,
+  "franchise_calculator": 1,
+  "inpatient_treatment": 1,
+  "insurance_models": 1,
+  "cost_calculation": 1,
+  "cost_calculation_cap": 1,
+  "invoice_understanding": 1,
+  "insurer_switch": 1,
+  "medical_emergency": 1,
+  "individual_recommendation": 1,
+  "data_privacy": 1,
+  "missing_information": 1,
+  "medical_advice": 1
+ },
+ "taskverteilung_text": {
+  "grounded_qa": 100,
+  "dialect_translation": 40,
+  "text_normalization": 80,
+  "text_dialect_classification": 42
+ },
+ "taskverteilung_audio_pending": {
+  "audio_transcription": 60,
+  "audio_dialect_classification": 60,
+  "audio_normalization": 60,
+  "audio_grounded_qa": 60
+ },
+ "splitverteilung_familien": {
+  "train": 16,
+  "validation": 2,
+  "test": 2
+ },
+ "splitverteilung_text": {
+  "test": 28,
+  "train": 210,
+  "validation": 24
+ }
+}

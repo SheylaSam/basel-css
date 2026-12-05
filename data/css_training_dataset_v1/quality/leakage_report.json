@@ -1,0 +1,142 @@
+{
+ "eval_ueberschneidung": {
+  "status": "geprüft",
+  "methode": "Wort-Jaccard (Wörter ab 4 Buchstaben), Schwelle 0.35",
+  "eval_fragen": 81,
+  "familien": [
+   {
+    "semantic_group_id": "css_0001",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.111,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0002",
+    "naechste_eval_frage": "F17",
+    "jaccard": 0.2,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0003",
+    "naechste_eval_frage": "7",
+    "jaccard": 0.171,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0004",
+    "naechste_eval_frage": "F70",
+    "jaccard": 0.125,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0005",
+    "naechste_eval_frage": "F18",
+    "jaccard": 0.2,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0006",
+    "naechste_eval_frage": "F58",
+    "jaccard": 0.176,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0007",
+    "naechste_eval_frage": "F38",
+    "jaccard": 0.13,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0008",
+    "naechste_eval_frage": "9",
+    "jaccard": 0.094,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0009",
+    "naechste_eval_frage": "F20",
+    "jaccard": 0.091,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0010",
+    "naechste_eval_frage": "F09",
+    "jaccard": 0.125,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0011",
+    "naechste_eval_frage": "F56",
+    "jaccard": 0.133,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0012",
+    "naechste_eval_frage": "F05",
+    "jaccard": 0.222,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0013",
+    "naechste_eval_frage": "F04",
+    "jaccard": 0.29,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0014",
+    "naechste_eval_frage": "F31",
+    "jaccard": 0.095,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0015",
+    "naechste_eval_frage": "F22",
+    "jaccard": 0.1,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0016",
+    "naechste_eval_frage": "5",
+    "jaccard": 0.086,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0017",
+    "naechste_eval_frage": "F05",
+    "jaccard": 0.154,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0018",
+    "naechste_eval_frage": "F08",
+    "jaccard": 0.133,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0019",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.143,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0020",
+    "naechste_eval_frage": "F27",
+    "jaccard": 0.094,
+    "markiert": false
+   }
+  ],
+  "markiert": [],
+  "hinweis": "Grobe automatische Prüfung. Thematische Nähe ist bei 21 Korpusabschnitten unvermeidbar; geprüft wird, dass keine Evaluationsfrage als Vorlage diente."
+ },
+ "split_integritaet": {
+  "familien_pro_split": {
+   "train": 16,
+   "validation": 2,
+   "test": 2
+  },
+  "gruppe_in_mehreren_splits": []
+ },
+ "exakte_duplikate": [],
+ "speaker_leakage": "ausstehend: noch keine Audiodateien; Regel in elevenlabs/voice_config.json",
+ "audio_leakage": "ausstehend: noch keine Audiodateien"
+}
