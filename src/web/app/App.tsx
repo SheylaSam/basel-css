@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { AudioLab } from "./AudioLab";
 import { APP_CONFIG } from "./config";
 import { AUTO_DIALECT, dialects, safeLink } from "./contracts";
@@ -23,7 +24,7 @@ function Icon({
   name,
   size = 22,
 }: {
-  name: "mic" | "stop" | "arrow" | "shield" | "sound" | "close" | "wave";
+  name: "mic" | "stop" | "arrow" | "shield" | "sound" | "close" | "wave" | "send";
   size?: number;
 }) {
   return (
@@ -61,6 +62,7 @@ function Icon({
       )}
       {name === "close" && <path d="m6 6 12 12M18 6 6 18" />}
       {name === "wave" && <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />}
+      {name === "send" && <path d="M4 12 20 4l-6 16-3-7-7-1Z" />}
     </svg>
   );
 }
@@ -170,6 +172,13 @@ export default function App() {
     if (!voiceAvailable) setDialectVoice(false);
   }, [voiceAvailable]);
   const micButton = useRef<HTMLButtonElement>(null);
+  // Getippte Fragen (text.query), wie im Portal-Widget «Assistent fragen»:
+  // ohne Mikrofon testbar. Ältere Server ignorieren text.query; dann sperren statt hängen.
+  const [draft, setDraft] = useState("");
+  const textInput = useRef<HTMLInputElement>(null);
+  const textSupported = !conversation.connected || capabilities?.text === true;
+  const speakId = useId();
+  const dialectVoiceId = useId();
   const latest = turns.at(-1);
   const active = ["listening", "thinking", "speaking"].includes(phase);
   const busy = ["permission", "connecting"].includes(phase);
@@ -246,6 +255,14 @@ export default function App() {
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
   }, [conversation.end]);
+
+  async function submitText(event?: FormEvent) {
+    event?.preventDefault();
+    if (await conversation.sendText(draft)) setDraft("");
+    textInput.current?.focus();
+  }
+
+  const textBlocked = busy || phase === "listening" || !textSupported;
 
   const buttonLabel =
     phase === "listening"
@@ -349,6 +366,35 @@ export default function App() {
             <span>{buttonLabel}</span>
           </button>
 
+          <form className="text-compose" onSubmit={submitText}>
+            <label className="text-compose-input">
+              <span className="sr-only">Frage eintippen</span>
+              <input
+                ref={textInput}
+                value={draft}
+                maxLength={1000}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder={
+                  !textSupported
+                    ? "Texteingabe: Sprachserver neu starten"
+                    : phase === "listening"
+                      ? "Ich höre zu … Stopp zum Senden"
+                      : "Frage eintippen …"
+                }
+                disabled={phase === "listening" || !textSupported}
+              />
+            </label>
+            <button
+              type="submit"
+              className="text-compose-send"
+              disabled={!draft.trim() || textBlocked}
+              aria-label="Frage senden"
+              title="Senden"
+            >
+              <Icon name="send" size={18} />
+            </button>
+          </form>
+
           <div className="settings-bar">
             <label className="setting">
               <span>Sprache</span>
@@ -409,27 +455,39 @@ export default function App() {
             </label>
             )}
             <V2StatusBadge status={v2Status} />
-            <label className="setting setting-check">
+            <div className="setting setting-check">
               <input
+                id={speakId}
                 type="checkbox"
                 checked={speak}
                 onChange={(event) => setSpeak(event.target.checked)}
                 disabled={phase === "listening"}
               />
-              <span>Antwort vorlesen</span>
-            </label>
+              <label htmlFor={speakId}>Antwort vorlesen</label>
+            </div>
             {dialectAllowed && speak && voiceAvailable && (
-              <label className="setting setting-check one-more-thing">
+              <div className="setting setting-check one-more-thing">
                 <input
+                  id={dialectVoiceId}
                   type="checkbox"
                   checked={dialectVoice}
                   onChange={(event) => setDialectVoice(event.target.checked)}
                   disabled={phase === "listening"}
                 />
-                <span>Im Dialekt sprechen (lokale Computerstimme, Prototyp)</span>
-              </label>
+                <label htmlFor={dialectVoiceId}>
+                  Im Dialekt sprechen (lokale Computerstimme, Prototyp)
+                </label>
+              </div>
             )}
           </div>
+          {speak && (
+            // Der Sprachserver wertet speak/dialectVoice bei text.query noch nicht aus
+            // (src/voice/server.py). Entfernen, sobald er getippte Fragen vorliest.
+            <p className="language-note">
+              Vorgelesen werden zurzeit nur gesprochene Fragen; getippte Fragen und
+              Beispielfragen beantwortet der Assistent als Text.
+            </p>
+          )}
           {dialectAllowed && dialect && (
             <p className="language-note">
               {v2Active && dialect === AUTO_DIALECT
@@ -475,11 +533,19 @@ export default function App() {
                 <h3>Raum für Ihre Fragen.</h3>
                 <p>
                   Ihre Worte und die Antwort erscheinen hier, Quellen direkt bei der
-                  Antwort. Stellen Sie zum Beispiel eine dieser Fragen:
+                  Antwort. Sprechen Sie, tippen Sie, oder wählen Sie eine dieser Fragen:
                 </p>
                 <ul className="example-list">
                   {EXAMPLES.map((example) => (
-                    <li key={example}>«{example}»</li>
+                    <li key={example}>
+                      <button
+                        type="button"
+                        onClick={() => void conversation.sendText(example)}
+                        disabled={textBlocked}
+                      >
+                        «{example}»
+                      </button>
+                    </li>
                   ))}
                 </ul>
               </div>

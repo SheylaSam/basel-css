@@ -372,7 +372,12 @@ export function useConversation(
           ].slice(-20),
         );
         setPhase("thinking");
-        adapter.current!.sendText(text, dialectRequested);
+        adapter.current!.sendText(
+          text,
+          dialectRequested,
+          speakRef.current,
+          dialectVoiceRef.current,
+        );
         return true;
       } catch (error) {
         if (currentOperation === operation.current)

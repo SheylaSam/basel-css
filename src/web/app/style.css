@@ -140,7 +140,24 @@ kbd {
 }
 .setting-check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .setting-check input { width: 18px; height: 18px; accent-color: var(--accent, #0b6e75); }
-.setting-check > span { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 550; color: var(--ink); }
+.setting-check > label { cursor: pointer; font-size: 14px; font-weight: 550; color: var(--ink); }
+
+/* Getippte Frage unter dem Mikrofon, im Stil des Portal-Widgets. */
+.text-compose { display: flex; align-items: center; gap: 8px; margin-top: 12px; width: min(440px, 100%); }
+.text-compose-input { flex: 1; min-width: 0; }
+.text-compose-input input {
+  width: 100%; height: 46px; padding: 0 16px; border: 1px solid var(--line); border-radius: 23px;
+  background: #f7fafa; font-size: 14px; color: var(--ink); outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.text-compose-input input:focus { border-color: var(--teal); background: #fff; }
+.text-compose-input input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(13, 79, 99, 0.25); }
+.text-compose-send {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: #eef4f4; color: var(--teal-deep);
+}
+.text-compose-send:not(:disabled) { background: var(--teal-deep); color: #fff; }
+.text-compose-send:hover:not(:disabled) { background: var(--teal); }
 .one-more-thing { animation: one-more-thing 0.6s ease-out; }
 @keyframes one-more-thing { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .setting-mode-note { font-size: 12px; line-height: 1.55; color: var(--ink-soft); flex: 1 1 230px; text-align: left; }
@@ -168,10 +185,14 @@ kbd {
 }
 .empty-transcript > p { font-size: 13.5px; line-height: 1.7; color: var(--ink-soft); max-width: 420px; }
 .example-list { list-style: none; padding: 0; margin-top: 18px; display: grid; gap: 9px; }
-.example-list li {
+.example-list button {
+  display: block; width: 100%; text-align: left; cursor: pointer;
   font-size: 13px; line-height: 1.55; color: var(--teal-deep); background: #f0f7f6;
   border: 1px solid #d8eae7; border-radius: var(--radius-md); padding: 11px 13px;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
+.example-list button:hover:not(:disabled) { background: #e3f0ee; border-color: #bcdcd6; }
+.example-list button:disabled { cursor: default; opacity: 0.6; }
 .transcript-footer {
   border-top: 1px solid #e9eff1; min-height: 54px; padding: 8px 20px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;

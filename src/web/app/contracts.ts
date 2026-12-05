@@ -112,8 +112,12 @@ export interface VoiceAdapter {
   startListening(mimeType: string, speak: boolean, dialect?: string, dialectVoice?: boolean): void;
   sendAudioChunk(chunk: Blob): Promise<void>;
   stopListening(): void;
-  /** Getippte Frage: gleicher Weg wie Sprache, nur ohne Spracherkennung. */
-  sendText(text: string, dialect?: string): void;
+  /**
+   * Getippte Frage: gleicher Weg wie Sprache, nur ohne Spracherkennung.
+   * speak/dialectVoice wie bei startListening (der Server wertet sie bei
+   * text.query noch nicht aus, siehe src/voice/server.py).
+   */
+  sendText(text: string, dialect?: string, speak?: boolean, dialectVoice?: boolean): void;
   interruptAssistant(): void;
   closeConversation(): void;
   onEvent(listener: (event: VoiceEvent) => void): () => void;
