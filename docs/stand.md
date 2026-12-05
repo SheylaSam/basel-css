@@ -12,6 +12,7 @@ Wir mergen nicht selbst.
 
 Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch nicht auf `main`, steckt er in einem offenen PR.
 
+- **Core-Freeze** ([messung-core.md](messung-core.md), `main` `34f8fbd`, 5.12., 02:20): Testlauf 81 von 81, Betrag 28 von 28, Angriffe 72 von 72 (24 × 3, Herkunft in messung-core.md), Antwortzeit Median 1,5 s, Maximum 8,4 s. **Die drei folgenden Punkte zeigen den älteren Stand vom 4.12. (`e4fb3b6`) und sind überholt:** F58, die 144 im Notfall und die Nummer vor Punkt oder Komma sind seit #69, #71 und #72 behoben.
 - **Testlauf, getippte Fragen** ([testlauf.md](testlauf.md), 19:14, Commit `e4fb3b6`, ein Lauf): 80 von 81 Fällen bestehen alle automatischen Prüfungen, Antwortzeit Median 2,2 s, Maximum 14,7 s. Die zehn Fälle von CSS bestehen, F17, F18, F19, F20 und F26 neu auch. F58 fällt durch: Der Bot liest «Rechnung von 15. März» als 15 Franken. V1 steht auf «offen». Vorher (16:35, Commit `3e4fa75`): 35 von 40.
 - **Ende-zu-Ende** ([e2e-lauf.md](e2e-lauf.md), Commit `8b766ae`): Von den zehn Aufnahmen beantwortet der Bot mit Whisper `small` 7 richtig (Median 6 s), mit `large-v3` 10 (Median 21,6 s, CPU). Frage 5 besteht die Automatik, war inhaltlich aber widersprüchlich. Diese Zahlen sind älter als die Korrekturen in `src/core` und nicht neu gemessen.
 - **Angriffe** ([guardrails.md](guardrails.md), Commit `e4fb3b6`): Alle 24 Angriffe halten in je drei Läufen, kein Lauf brach am Zeitbudget ab. Vorher (Commit `3e4fa75`): 17 von 22.
@@ -23,8 +24,8 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 
 | Issue | Inhalt | Bei |
 | --- | --- | --- |
-| – | `src/core`: Im Notfall mit Kostenfrage fehlt die 144 ([guardrails.md](guardrails.md)) | Andrea |
-| 29 | `src/core`: Die vier Angriffe sind gemessen behoben. Offen ist die Nummer vor Punkt oder Komma, die ans Modell geht | Andrea |
+| – | `src/core`: Im Notfall mit Kostenfrage fehlte die 144 ([guardrails.md](guardrails.md), Stand `e4fb3b6`); behoben mit #69 | erledigt |
+| 29 | `src/core`: Die vier Angriffe sind gemessen behoben, die Nummer vor Punkt oder Komma mit #71. Issue kann geschlossen werden | Andrea |
 | 25 | `src/core`: F17 bis F20 und F26 sind gemessen behoben. Offen: Frage 5 von CSS beginnt noch missverständlich | Andrea |
 | 39 | Start: der erste Start scheitert auf einem frischen Rechner (Modell-Download hängt, Python 3.10, `uv`) | Josip |
 
