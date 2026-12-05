@@ -28,3 +28,6 @@ build/
 
 # 3D-Rohmodell (optimierte .web.glb liegt in src/web/public/models/)
 src/web/models-source/
+
+# Trainingsdatensatz: enthält Quelltexte aus dem Korpus, nicht weitergeben (src/training/DATENSATZ.md)
+data/css_training_dataset_v1/

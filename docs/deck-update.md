@@ -92,7 +92,7 @@ Ein Go/No-go ist nicht dokumentiert. V2 ist als optionaler Baustein gemergt (PR 
 - Splits nach Fragenfamilie (80/10/10), damit dieselbe Frage nicht in Training und Test landet
 - Sprachlich geprüft: Basel css_0001–0020 (Andrea). Rest ungeprüft und so markiert.
 - Audio lokal erzeugt, kein externer Dienst
-- Beleg: `data/css_training_dataset_v1/README.md` (PR #74); privates Dataset auf Hugging Face (Link von Andrea)
+- Beleg: `src/training/DATENSATZ.md` (PR #74; Datensatz selbst nicht mehr im Repo); privates Dataset auf Hugging Face (Link von Andrea)
 
 ## Folie 8: Sprachausgabe
 
