@@ -12,7 +12,7 @@ import logging
 import re
 
 from . import llm, quellen, regeln
-from .rechnung import ANNAHME_KURZ, ANNAHMEN, Rechenfehler, berechne, rechenweg
+from .rechnung import ANNAHME_KURZ, ANNAHMEN, Rechenfehler, berechne, chf, rechenweg
 from .router import Route, route
 
 _LOG = logging.getLogger(__name__)
@@ -526,8 +526,35 @@ def _rechnung_antwort(r: Route, ergebnis) -> dict:
             "rechnung": {**ergebnis.als_dict(), "schritte": rechenweg(ergebnis, s), "annahmen": ANNAHMEN[s]}}
 
 
+JAHRESMAX = {
+    "de": "Mit einer Franchise von {f} Franken zahlen Sie in einem Kalenderjahr höchstens {total} Franken selbst: "
+          "zuerst die Franchise von {f} Franken, danach 10 Prozent Selbstbehalt, aber höchstens {sb} Franken. "
+          "Darüber übernimmt die Versicherung die Kosten. Die Prämien sind darin nicht enthalten.",
+    "fr": "Avec une franchise de {f} francs, vous payez au maximum {total} francs vous-même par année civile : "
+          "d'abord la franchise de {f} francs, puis 10 pour cent de quote-part, mais au plus {sb} francs. "
+          "Au-delà, l'assurance prend les coûts en charge. Les primes ne sont pas comprises.",
+    "it": "Con una franchigia di {f} franchi paga al massimo {total} franchi di tasca propria per anno civile: "
+          "prima la franchigia di {f} franchi, poi il 10 per cento di aliquota, ma al massimo {sb} franchi. "
+          "Oltre, i costi sono a carico dell'assicurazione. I premi non sono compresi.",
+}
+
+
+def _jahresmaximum_antwort(r: Route) -> dict:
+    """Höchstbetrag pro Kalenderjahr: Franchise plus Jahresobergrenze des Selbstbehalts (700, Kinder 350)."""
+    s = r.sprache
+    franchise = float(r.zahlen["franchise"])
+    sb = 350.0 if r.kind else 700.0
+    text = JAHRESMAX[s].format(f=chf(franchise), total=chf(franchise + sb), sb=chf(sb))
+    text += " " + ANNAHME_KURZ[s] + " " + T[s]["kein_rat"]
+    ids = quellen.gueltige(["Q01", "Q09" if r.kind else "Q03"], s) or quellen.fuer_themen(["jahresobergrenze"], s)[:1]
+    return {"typ": "antwort", "text": text, "quellen": ids, "sprache": s,
+            "jahresmaximum": {"franchise": franchise, "selbstbehalt_max": sb, "total": franchise + sb}}
+
+
 def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     s = r.sprache
+    if r.absicht == "jahresmaximum" and r.zahlen.get("franchise") is not None:
+        return _jahresmaximum_antwort(r)
     ergebnis = _rechnung_fuer(r) if r.typ == "antwort" else None
     if ergebnis:
         return _rechnung_antwort(r, ergebnis)

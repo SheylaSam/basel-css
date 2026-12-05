@@ -87,6 +87,76 @@ class HarteRegeln(unittest.TestCase):
         self.assertEqual(regeln.pruefe("Mein Vater hat starke Brustschmerzen, ist das ein Herzinfarkt?").typ, "medizin")
 
 
+class Musterrechnung(unittest.TestCase):
+    """Musterrechnung der Challenge (Lea): Posten 180 + 420 + 600, Franchise 2500, danach Höchstbetrag."""
+
+    FRAGE = "Konsultation 180, Labor 420, Röntgen 600 Franken. Franchise 2500. Was zahlt die Versicherung?"
+
+    def _route(self, rechnung, franchise=2500.0, typ="antwort", absicht="rechnung"):
+        from core import router
+
+        return router.Route(typ=typ, absicht=absicht, sprache="de",
+                            zahlen={"rechnung": rechnung, "franchise": franchise, "franchise_bereits": None,
+                                    "selbstbehalt_bereits": None})
+
+    def test_posten_werden_summiert(self):
+        from core import router
+
+        for gefunden in (180.0, None):  # Router nimmt den ersten Posten oder keinen
+            r = router._plausibel(self._route(gefunden), self.FRAGE, [])
+            self.assertEqual((r.typ, r.zahlen["rechnung"]), ("antwort", 1200.0))
+
+    def test_posten_mit_datum_und_rappen(self):
+        from core import router
+
+        self.assertEqual(router.posten("Behandlung 10.11.2026: Konsultation 180.00, Laboruntersuchung 420.00, "
+                                       "Röntgenaufnahme 600.00"), [180.0, 420.0, 600.0])
+        self.assertIsNone(router.postensumme("Konsultation 180 Franken, Franchise 300"))
+
+    def test_genannte_gesamtrechnung_bleibt(self):
+        from core import router
+
+        r = router._plausibel(self._route(1200.0), "Rechnung über 1200 Franken: Konsultation 180, Labor 420. Franchise 2500.", [])
+        self.assertEqual(r.zahlen["rechnung"], 1200.0)
+
+    def test_folgerechnung_rechnet_posten_an(self):
+        from core import router
+        from core.antwort import _rechnung_fuer
+
+        verlauf = [{"rolle": "nutzer", "text": self.FRAGE}, {"rolle": "bot", "text": "Zusammen zahlen Sie 1'200 Franken."}]
+        r = router._plausibel(self._route(2000.0), "Und wenn noch eine Rechnung über 2000 Franken dazukommt?", verlauf)
+        self.assertEqual(r.zahlen["franchise_bereits"], 1200.0)
+        self.assertEqual(_rechnung_fuer(r).anteil_person, 1370)  # 1300 Franchise + 70 Selbstbehalt
+
+    def test_hoechstbetrag_pro_jahr(self):
+        from core import router
+        from core.antwort import _mit_quellen
+
+        for frage in ("Was ist der Höchstbetrag, den ich dieses Jahr insgesamt zahlen muss, wenn meine Franchise 2500 ist?",
+                      "Wie viel muss ich maximal pro Jahr selber zahlen mit Franchise 2500?"):
+            r = router._plausibel(self._route(None, typ="rueckfrage"), frage, [])
+            self.assertEqual((r.typ, r.absicht), ("antwort", "jahresmaximum"), frage)
+            a = _mit_quellen(frage, [], r)
+            self.assertIn("höchstens 3'200 Franken", a["text"])
+            self.assertIn("Q03", a["quellen"])
+
+    def test_hoechstbetrag_kind_und_wahl(self):
+        from core import router
+        from core.antwort import _mit_quellen
+
+        r = self._route(None, franchise=0.0, typ="rueckfrage")
+        r.kind = True
+        r = router._plausibel(r, "Wie viel zahle ich für mein Kind maximal pro Jahr mit Franchise 0?", [])
+        self.assertIn("höchstens 350 Franken", _mit_quellen("", [], r)["text"])
+        r = router._plausibel(self._route(None, typ="keine_empfehlung", absicht="franchise_wahl"),
+                              "Soll ich maximal 2500 Franchise wählen?", [])
+        self.assertNotEqual(r.absicht, "jahresmaximum")
+        # F21: höchster Prämienrabatt ist keine Frage nach dem Höchstbetrag der Kostenbeteiligung
+        r = router._plausibel(self._route(None, typ="antwort", absicht="erklaerung"),
+                              "Wie hoch ist der maximale Prämienrabatt bei Franchise 2500?", [])
+        self.assertNotEqual(r.absicht, "jahresmaximum")
+
+
 class WeitereRechnung(unittest.TestCase):
     """Dialog D9: zweite Rechnung im selben Jahr rechnet mit der schon bezahlten Franchise."""
 
