@@ -101,6 +101,31 @@ def python_wechsel(version, finde=None):
     return anderes, f"{jetzt} ist zu {zu} für die Sprachpakete, starte mit {anderes} …"
 
 
+def umgebung_wechsel(python, aktuell, lauf=subprocess.run):
+    """Vorhandene Sprach-Umgebung (src/voice/.venv) mit anderem Python als diesem: damit neu starten.
+
+    Gibt None zurück, wenn es keine gibt oder sie passt, sonst (ihr Python, Hinweis). Läuft ihr Python
+    nicht oder ist es nicht unterstützt, endet der Start mit der Bitte, die Umgebung zu entfernen.
+    """
+    if not python.exists():
+        return None
+    jetzt = tuple(aktuell[:2])
+    try:
+        probe = lauf([str(python), "-c", _PROBE], capture_output=True, text=True, timeout=30)
+        version = tuple(int(teil) for teil in probe.stdout.strip().splitlines()[1].split("."))
+        laeuft = probe.returncode == 0
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        version, laeuft = None, False
+    if laeuft and version == jetzt:
+        return None
+    umgebung = python.parent.parent
+    if laeuft and version in UNTERSTUETZT:
+        return str(python), (f"Die vorhandene {umgebung} nutzt Python {version[0]}.{version[1]}, "
+                             f"nicht {jetzt[0]}.{jetzt[1]}: starte damit neu …")
+    raise SystemExit(f"Die vorhandene {umgebung} passt nicht zu Python {jetzt[0]}.{jetzt[1]} und lässt sich nicht "
+                     "nutzen. Entferne diese virtuelle Umgebung und starte erneut.")
+
+
 # Port belegt: errno 48 (macOS), 98 (Linux), 10048 (Windows, WSAEADDRINUSE).
 _BELEGT = {errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", 10048)}
 
@@ -190,6 +215,8 @@ def main():
         print("Hinweis: --basel-stimme braucht --core und wird ohne --core ignoriert (kein Download).", flush=True)
         args.basel_stimme = False
     wechsel = python_wechsel(sys.version_info)
+    if not wechsel and not args.ui_only:
+        wechsel = umgebung_wechsel(venv_python(VOICE / ".venv"), sys.version_info)
     if wechsel:
         anderes, hinweis = wechsel
         print(hinweis, flush=True)
@@ -207,17 +234,6 @@ def main():
         os.chdir(WEB)
         uebergib([npm, "run", "dev:web"])
     python = venv_python(VOICE / ".venv")
-    if python.exists():
-        probe = subprocess.run(
-            [str(python), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
-            capture_output=True, text=True,
-        )
-        expected = f"{sys.version_info.major}.{sys.version_info.minor}"
-        if probe.returncode != 0 or probe.stdout.strip() != expected:
-            parser.error(
-                f"Die vorhandene {VOICE / '.venv'} passt nicht zu Python {expected}. "
-                "Entferne diese virtuelle Umgebung und starte erneut."
-            )
     if not python.exists():
         print("Installiere lokale Sprachlaufzeit …", flush=True)
         neue_umgebung(VOICE / ".venv")

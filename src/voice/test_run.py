@@ -78,6 +78,7 @@ class PortPruefungTest(unittest.TestCase):
         argv = ["run.py", "--core", "core:answer", "--port", str(self.port)]
         with mock.patch("sys.argv", argv), mock.patch.object(run.shutil, "which") as which, \
                 mock.patch.object(run, "UNTERSTUETZT", (sys.version_info[:2],)), \
+                mock.patch.object(run, "umgebung_wechsel", return_value=None), \
                 mock.patch.object(run.subprocess, "run") as lauf:
             with self.assertRaises(SystemExit) as beendet:
                 run.main()
@@ -148,6 +149,40 @@ class PythonWahlTest(unittest.TestCase):
     def test_datei_parst_unter_python_39(self):
         quelle = Path(run.__file__).read_text(encoding="utf-8")
         ast.parse(quelle, feature_version=(3, 9))
+
+
+class UmgebungWechselTest(unittest.TestCase):
+    """Vorhandene .venv (z.B. 3.11) und Start mit anderem unterstütztem Python (3.12): mit der .venv neu starten."""
+
+    def setUp(self):
+        ordner = Path(tempfile.mkdtemp())
+        self.python = ordner / ".venv" / "bin" / "python"
+        self.python.parent.mkdir(parents=True)
+        self.python.write_text("", encoding="utf-8")
+
+    def wechsel(self, aktuell, ausgabe, code=0):
+        def lauf(befehl, **kwargs):
+            return subprocess.CompletedProcess(befehl, code, ausgabe, "")
+
+        return run.umgebung_wechsel(self.python, aktuell, lauf=lauf)
+
+    def test_ohne_umgebung_nichts_zu_tun(self):
+        self.python.unlink()
+        self.assertIsNone(self.wechsel((3, 12), ""))
+
+    def test_passende_umgebung_bleibt(self):
+        self.assertIsNone(self.wechsel((3, 11, 14), f"{self.python}\n3.11\n"))
+
+    def test_andere_unterstuetzte_version_startet_mit_der_umgebung_neu(self):
+        anderes, hinweis = self.wechsel((3, 12, 1), f"{self.python}\n3.11\n")
+        self.assertEqual(anderes, str(self.python))
+        self.assertIn("nutzt Python 3.11, nicht 3.12", hinweis)
+
+    def test_kaputte_oder_zu_alte_umgebung_bricht_mit_hinweis_ab(self):
+        for ausgabe, code in (("", 1), (f"{self.python}\n3.10\n", 0)):
+            with self.subTest(ausgabe=ausgabe), self.assertRaises(SystemExit) as beendet:
+                self.wechsel((3, 12, 1), ausgabe, code)
+            self.assertIn("Entferne diese virtuelle Umgebung", str(beendet.exception.code))
 
 
 if __name__ == "__main__":
