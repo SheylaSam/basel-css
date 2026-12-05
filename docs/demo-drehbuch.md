@@ -7,7 +7,7 @@ Das Drehbuch ergibt ein Demo-Video von etwa 3½ Minuten mit Ton.
 
 Der Server läuft auf **Andreas Mac**. Der Windows-Laptop erreicht ihn über einen SSH-Tunnel, für Chrome ist das `localhost`. Damit bleiben Mikrofon und WebSocket erlaubt, und es braucht keine zweite Installation und keine zweite `.env`.
 
-Am 5.12.2026 um 11:10 wurde Teil A auf `main` (`5b2c433`) in **einem** Gespräch durchgespielt. Alle 8 Fragen lieferten das erwartete Ergebnis, die Antwortzeiten lagen zwischen 0,0 und 5,3 s.
+Teil A wurde am 5.12.2026 zweimal in **einem** Gespräch durchgespielt: um 11:10 auf `5b2c433` und um 11:40 auf `5ef369b` (mit #109 und #110). Alle 8 Fragen lieferten jedes Mal das erwartete Ergebnis. Sieben antworteten in 0,0 bis 1,2 s; Szene 4 («Welche Franchise passt zu mir?») braucht den 70B und dauerte 5,3 s bzw. 12,2 s (Badge «langsam»).
 
 ## Prompt für Claude (auf dem Windows-Laptop, Session mit Claude in Chrome und Computer Use)
 
@@ -32,7 +32,7 @@ Am 5.12.2026 um 11:10 wurde Teil A auf `main` (`5b2c433`) in **einem** Gespräch
 5. **Chrome:** ein Fenster, nur ein Tab, Zoom 100 %, **maximiert**. Lesezeichenleiste aus. Die Seitenleiste von Claude in Chrome während der Aufnahme geschlossen lassen, falls möglich; die Game Bar nimmt das ganze Chrome-Fenster auf.
 6. `http://127.0.0.1:8765/` öffnen → **«Login»**. Erwartet: «Grüezi Maria Muster». Maria Muster ist eine erfundene Demo-Person.
 7. Chrome fragt beim ersten Mikrofonzugriff nach der Erlaubnis. Einmal vorab erlauben: `http://127.0.0.1:8765/#assistent` → «Gespräch beginnen» → erlauben → «Aufnahme senden» (leer). Danach wieder `http://127.0.0.1:8765/` öffnen.
-8. **Auslastung prüfen:** Assistent öffnen, Badge **«Apertus: …»** ansehen.
+8. **Auslastung prüfen:** Assistent öffnen, Badge **«Apertus: …»** anklicken und das Panel offen lassen, bis Werte für 8B und 70B erscheinen (bis 20 s; Messanfragen laufen nur bei offenem Panel). Danach innert 5 Minuten mit der Aufnahme beginnen, sonst zeigt das Badge in Szene 1 wieder «wird gemessen …».
    - **grün (normal):** ganzes Drehbuch.
    - **orange (langsam):** nur Teil A aufnehmen; Teil B zeigt ihr live, wenn es wieder grün ist.
    - **rot (überlastet) oder «wird gemessen …» länger als 1 Minute:** nicht aufnehmen. 5 Minuten warten, erneut prüfen.
@@ -89,7 +89,7 @@ Sprechtext zu Teil B: «One more thing. Lea fragt auf Baseldeutsch, und unser Bo
 | Problem | Vorgehen |
 |---|---|
 | Seite lädt nicht oder «Nicht verbunden» | Tunnel prüfen (PowerShell-Fenster offen? Mac wach?), Seite neu laden |
-| Eine Antwort dauert länger als 15 s oder «Verbindung unterbrochen» | Aufnahme stoppen, Video verwerfen, Badge prüfen (Vorbereitung 8), neu beginnen |
+| Eine Antwort dauert länger als 20 s oder «Verbindung unterbrochen» (Szene 4 braucht bei «langsam» bis 12 s; das ist normal) | Aufnahme stoppen, Video verwerfen, Badge prüfen (Vorbereitung 8), neu beginnen |
 | Eine Prüfung schlägt fehl (andere Zahl, Deutsch statt Französisch) | weiterlaufen lassen und die Szene **einmal** wiederholen. Klappt es wieder nicht: stoppen und Szene und Antwort melden |
 | Teil B: Rückfrage statt 370 | Das Transkript hat die Zahlen nicht erkannt. Szene 12 einmal wiederholen, langsamer, oder auf Hochdeutsch: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich selbst?»* (Die Antwort kommt trotzdem auf Baseldeutsch.) Klappt es wieder nicht, Teil B weglassen; Teil A reicht |
 | Teil B: Stimme spricht Hochdeutsch | Häkchen «Im Dialekt sprechen» fehlt, oder die Basler Stimme ist auf dem Mac nicht geladen (`/voice/health`). Teil B wiederholen |
