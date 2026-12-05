@@ -268,3 +268,23 @@ class DialektStimmeTest(unittest.IsolatedAsyncioTestCase):
     async def test_health_nennt_dialektstimmen(self):
         r = await self.client.get("/voice/health")
         self.assertEqual((await r.json())["dialectVoices"], ["bs"])
+
+
+class DialektHerkunftTest(unittest.IsolatedAsyncioTestCase):
+    async def test_herkunft_geht_an_den_client(self):
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            return {"typ": "antwort", "text": "HD", "quellen": [], "text_dialekt": "BS", "dialekt": dialekt,
+                    "dialekt_quelle": "geprueft"}
+
+        app = create_app(asr=FakeASR(), answer=fake_answer, source_loader=lambda s: [])
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        ws = await client.ws_connect("/voice/ws")
+        await ws.send_json({"type": "text.query", "turn": 1, "text": "Frage", "dialect": "bs"})
+        while True:
+            event = (await ws.receive_json(timeout=5))["event"]
+            if event["type"] == "assistant.text":
+                break
+        self.assertEqual(event["dialectSource"], "reviewed")
+        await ws.close()
+        await client.close()

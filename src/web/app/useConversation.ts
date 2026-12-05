@@ -32,6 +32,7 @@ export type Turn = {
   /** Dialektfassung der Antwort, falls Core eine geliefert hat. */
   answerDialect?: string;
   dialect?: string;
+  dialectSource?: "reviewed" | "apertus";
   /** Beim Start der Frage gewählter Dialektcode ("" oder fehlend = Hochdeutsch). */
   dialectRequested?: string;
   /** Turn ended without a transcript (error or interruption). */
@@ -155,6 +156,7 @@ export function useConversation(
             behavior: event.behavior,
             answerDialect: event.dialectText,
             dialect: event.dialect,
+            dialectSource: event.dialectSource,
           });
           break;
         case "assistant.audio":
