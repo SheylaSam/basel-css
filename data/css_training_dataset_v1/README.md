@@ -21,9 +21,9 @@ Neu bauen: `python3 src/training/css_dataset.py` (ohne Netz, deterministisch, Se
 | --- | --- |
 | Automatisch | Quellen-IDs vorhanden, Rechenfälle mit `core.rechnung.berechne` nachgerechnet, jede Zahl in der Antwort steht in Quelle, Frage oder Rechnung, alle Varianten mit denselben Zahlen, keine hochdeutschen Formen in der Mundart, Dialektmerkmale passen, keine Duplikate, keine Familie in zwei Splits, Überschneidung mit den 81 Evaluationsfragen (Wort-Jaccard, höchster Wert 0,29). Zwei Familien lagen zuerst bei 0,52 (Satzbau wie F04) und wurden neu formuliert. |
 | KI-gestützt | Texte von Claude geschrieben. Keine unabhängige KI-Prüfung. |
-| Menschlich | **ausstehend.** Basel: Andrea. Hochdeutsch fachlich: Sheyla oder Andrea. Aargau: niemand im Team. |
+| Menschlich | **Basel sprachlich freigegeben** von Andrea am 5.12.2026 (eine Korrektur), `dialect_verified: true`. Fachlich ausstehend (Sheyla oder Andrea). Aargau: niemand im Team, ungeprüft. Stimmen Basel und Aargau von Andrea angehört: «perfekt». |
 
-Darum stehen `dialect_verified`, `facts_verified`, `audio_verified` und `quality_verified` überall auf `false`. Liste zum Prüfen: `quality/pending_review.jsonl`.
+`dialect_verified` ist nur für Basel `true`. `facts_verified`, `audio_verified` und `quality_verified` stehen überall auf `false`. Liste zum Prüfen: `quality/pending_review.jsonl`.
 
 ## Nicht verwendet
 

@@ -1,6 +1,6 @@
 id,semantic_group_id,language,dialect,speaking_style,voice_id,text,audio_path,split
 css_0001_de,css_0001,de,de,natural,,"Ähm, kurze Frage: Fängt die Franchise am ersten Januar eigentlich wieder bei null an?",datasets/audio/synthetic/de/css_0001_de_v01.wav,test
-css_0001_basel,css_0001,gsw,basel,natural,,"Ähm, kurzi Frog: Fangt d Franchise am erschte Januar eigentlig wider bi null aa?",datasets/audio/synthetic/basel/css_0001_basel_v01.wav,test
+css_0001_basel,css_0001,gsw,basel,natural,,"Ähm, kurzi Frog: Fangt d Franchise am erschte Januar eigentlig widr bi null aa?",datasets/audio/synthetic/basel/css_0001_basel_v01.wav,test
 css_0001_aargau,css_0001,gsw,aargau,natural,,"Ähm, churzi Frog: Fangt d Franchise am erschte Januar eigentli wieder bi null a?",datasets/audio/synthetic/aargau/css_0001_aargau_v01.wav,test
 css_0002_de,css_0002,de,de,natural,,"Guten Tag. Wenn ich bei der Franchise nie etwas ausgewählt habe, wie hoch ist sie dann?",datasets/audio/synthetic/de/css_0002_de_v01.wav,train
 css_0002_basel,css_0002,gsw,basel,natural,,"Guete Daag. Wenn i bi dr Franchise nie öbbis uusgwäält ha, wie hooch isch si denn?",datasets/audio/synthetic/basel/css_0002_basel_v01.wav,train
