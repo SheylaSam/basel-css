@@ -11,6 +11,9 @@ from contracts import Transkript
 # Whisper kennt rund 100 Sprachen und hält kurze Mundart-Fragen oft für «nl» oder «ar».
 # Darum wählt es nur zwischen diesen.
 SPRACHEN = ("de", "fr", "it")
+# Eindeutiges Englisch (Whisper ist sich fast sicher) lehnt der Bot ab, statt es als Deutsch zu «hören».
+# Mundart wird dagegen nie so sicher als Englisch erkannt.
+ENGLISCH_SCHWELLE = 0.9
 
 
 class WhisperASR:
@@ -29,6 +32,8 @@ class WhisperASR:
         with self.lock:
             samples = decode_audio(audio, sampling_rate=16_000)
             _, _, probs = self.model.detect_language(samples, vad_filter=True)
+            if dict(probs).get("en", 0.0) >= ENGLISCH_SCHWELLE:
+                raise ValueError("Diese Sprache wird nicht unterstützt. Bitte auf Deutsch, Französisch oder Italienisch sprechen.")
             sprache = max((p for p in probs if p[0] in SPRACHEN), key=lambda p: p[1])[0]
             segments, _ = self.model.transcribe(
                 samples, language=sprache, beam_size=5, vad_filter=True, condition_on_previous_text=False,
