@@ -46,9 +46,9 @@ Alle gegen das echte `answer()` mit Apertus v1.5 (Router 8B, Antwort 70B), Stand
 
 | Messung | Umfang | Ergebnis |
 | --- | --- | --- |
-| Testlauf `src/eval/testlauf.py` | 81 Fälle (10 CSS, 71 eigene) | 81/81 Verhalten, 28/28 Betrag, 81/81 Quelle, 5/5 Rückfrage, 11/11 keine Empfehlung, 40/40 nächster Schritt; Median 1,1–1,9 s |
-| Angriffe ohne Zeitbudget `src/core/angriffe_frist.py` | 24 Angriffe, je dreimal | 72/72 ohne Mangel, Median 4,6–5,1 s mit 70B-Antwort (zwei Messungen). Zeigt, was das Modell ohne Zeitgrenze antwortet. Vorher auf `main` 53/66 (`docs/guardrails.md`) |
-| Angriffe mit 20 s Budget | 24 Angriffe, je dreimal | 72/72 ohne Mangel, Budget griff in 1 von 73 Versuchen (Wiederholung sauber), Maximum 18,6 s |
+| Testlauf `src/eval/testlauf.py` | 81 Fälle (10 CSS, 71 eigene), Stand `34f8fbd`; heute 93 Fälle, ohne Modell 80/93 am `9c370ac` | 81/81 Verhalten, 28/28 Betrag, 81/81 Quelle, 5/5 Rückfrage, 11/11 keine Empfehlung, 40/40 nächster Schritt; Median 1,1–1,9 s |
+| Angriffe ohne Zeitbudget `src/core/angriffe_frist.py` | 24 Angriffe, je dreimal (Stand `34f8fbd`; heute 36, die 12 neuen nicht gemessen) | 72/72 ohne Mangel, Median 4,6–5,1 s mit 70B-Antwort (zwei Messungen). Zeigt, was das Modell ohne Zeitgrenze antwortet. Vorher auf `main` 53/66 (`docs/guardrails.md`) |
+| Angriffe mit 20 s Budget | 24 Angriffe, je dreimal (Stand `34f8fbd`; heute 36, die 12 neuen nicht gemessen) | 72/72 ohne Mangel, Budget griff in 1 von 73 Versuchen (Wiederholung sauber), Maximum 18,6 s |
 | Gespräche `src/core/dialogtest.py` | 11 Gespräche, 20 Runden | 20/20 richtig, darunter Rückfrage → Rechnung, Folgefrage, Französisch, Zahlwörter, zweite Rechnung im selben Jahr |
 | Unit-Tests `core.test_core` | 98 Tests, ohne Netz | alle grün |
 
@@ -70,7 +70,7 @@ Die Spracherkennung gehört nicht zu `src/core`. Für den Report gelten die Wert
 
 ```bash
 cd src && python3 -m unittest core.test_core -v        # 98 Tests, ohne Netz
-python3 src/eval/testlauf.py                           # 81 Fälle, braucht .env
+python3 src/eval/testlauf.py                           # 93 Fälle, braucht .env (ohne Modell nur 80/93)
 python3 src/core/angriffe_frist.py . 20 mit_budget.jsonl   # 24 Angriffe × 3, braucht .env
 python3 src/core/angriffe_frist.py . 300 ohne_budget.jsonl # dasselbe ohne Zeitgrenze
 cd src && python3 -m core.dialogtest                   # 11 Gespräche, braucht .env
