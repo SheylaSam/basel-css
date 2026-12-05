@@ -406,6 +406,14 @@ def main():
     asr = WhisperASR(args.asr_model, local_only=args.local_only) if args.asr_model else None
     tts = PiperTTS(args.tts_model) if args.tts_model else None
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    if args.core:
+        try:
+            from core import llm
+            if not llm.konfiguriert():
+                print("Hinweis: LLM_NAME, LLM_BASE_URL oder LLM_API_KEY fehlt (.env im Repo-Root, Vorlage .env.example). "
+                      "Ohne Apertus antwortet der Bot nur mit festen Texten und Rechnungen.", flush=True)
+        except ImportError:
+            pass
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
                      understand=load_callable(args.verstehen) if args.verstehen else None,

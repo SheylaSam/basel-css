@@ -9,6 +9,25 @@ things in the same place.
 Submissions must use the v1.5 Apertus model family.
 The submission must comply with the [HackApertus T&C](https://hackapertus.ch/terms-and-conditions) and the [model and challenge requirements](https://hackapertus.notion.site/basel-challenges-model-requirements)
 
+## ▶️ Run it (judges start here)
+
+Requirements: macOS or Linux, Python 3.11 or newer, Node.js 22.12 or newer, about 1 GB free disk.
+
+```bash
+cp .env.example .env          # then set LLM_API_KEY (LLM_NAME and LLM_BASE_URL are prefilled)
+python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme
+```
+
+Open http://127.0.0.1:8765 once the terminal shows `Running on`. The first start installs the
+speech runtime and downloads Whisper `small` and the voices (about 700 MB, a few minutes).
+
+- Ask by holding the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
+- `--mithoeren`: Apertus listens along and corrects misheard words from Whisper.
+- `--basel-stimme`: choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen». The Basel voice is CC BY-NC 4.0 (non-commercial).
+- Without both flags the bot runs with Whisper and the Standard German voice only.
+
+Architecture, models, licences, measurements and limitations: [technical_report.md](technical_report.md).
+
 ## 🎯 The Challenge
 
 Voicebot for Swiss Health Insurance Customers
