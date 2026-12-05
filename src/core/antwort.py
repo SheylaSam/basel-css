@@ -440,6 +440,12 @@ def _answer(text: str, verlauf: list[dict] | None, sprache: str | None, dialekt:
         # Nur der feste Antworttext geht ans Modell, nie der Text des Kunden.
         return _mit_dialekt(a, dialekt, s)
 
+    gruss = _nur_gruss(text)
+    if gruss:
+        s = s or _sprache_schnell(text)
+        a = {"typ": "antwort", "text": GRUSS[gruss][s], "quellen": [], "sprache": s, "grund": f"gruss:{gruss}"}
+        return _mit_dialekt(a, dialekt, s)
+
     if not text:
         s = s or "de"
         return {"typ": "rueckfrage", "text": {"de": "Ich habe Sie leider nicht verstanden. Können Sie Ihre Frage nochmals stellen?", "fr": "Je ne vous ai pas compris. Pouvez-vous répéter votre question ?", "it": "Non l'ho capita. Può ripetere la domanda?"}[s], "quellen": [], "sprache": s}
@@ -490,6 +496,36 @@ def _mit_dialekt(a: dict, dialekt: str | None, sprache: str) -> dict:
 def _sprache_schnell(text: str) -> str:
     from .router import _sprache
     return _sprache(text)
+
+
+# Nur ein Gruss oder Dank, ohne Frage: kurze feste Antwort statt Sachtext (kein Modellaufruf).
+_GRUSS = re.compile(
+    r"^\W*(hallo|hoi|hey|grüezi|grüessech|grüess?di|guten (tag|morgen|abend)|guete (tag|morge|obe)|salut|bonjour|bonsoir|"
+    r"ciao|buongiorno|buonasera|servus)\b[\w\s,!.]{0,20}$", re.I)
+_DANK = re.compile(
+    r"^\W*(danke|merci|vielen dank|dankeschön|merci vilmal|e guete|tschüss|tschau|adieu|ade|uf widerluege|"
+    r"au revoir|grazie|arrivederci)\b[\w\s,!.]{0,40}$", re.I)
+GRUSS = {
+    "hallo": {"de": "Grüezi! Ich erkläre Franchise, Selbstbehalt und die Jahresobergrenze und rechne Ihnen eine Rechnung "
+                    "Schritt für Schritt durch. Was möchten Sie wissen?",
+              "fr": "Bonjour ! J'explique la franchise, la quote-part et le plafond annuel, et je calcule une facture étape "
+                    "par étape. Que souhaitez-vous savoir ?",
+              "it": "Buongiorno! Spiego franchigia, aliquota percentuale e limite annuo e calcolo una fattura passo dopo "
+                    "passo. Che cosa desidera sapere?"},
+    "dank": {"de": "Gern geschehen. Wenn noch eine Rechnung kommt, rechne ich sie Ihnen gerne durch.",
+             "fr": "Avec plaisir. Si une autre facture arrive, je la calcule volontiers avec vous.",
+             "it": "Prego. Se arriva un'altra fattura, la calcolo volentieri con Lei."},
+}
+
+
+def _nur_gruss(text: str) -> str | None:
+    if not text or "?" in text or re.search(r"\d", text):
+        return None
+    if _GRUSS.match(text):
+        return "hallo"
+    if _DANK.match(text):
+        return "dank"
+    return None
 
 
 def _rechnung_fuer(r: Route):
