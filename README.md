@@ -29,6 +29,9 @@ If `python` is not found, use `py` instead.
 
 Open http://127.0.0.1:8765 once the terminal shows `Running on`. The first start installs the
 speech runtime and downloads Whisper `small` and the voices (about 700 MB, a few minutes).
+The page opens on a «Login myCSS» screen: this is a demo login, just click «Login», no data needed.
+If port 8765 is already in use (for example the bot still runs in another terminal), stop it with Ctrl+C
+or add `--port 8766` to the command and open http://127.0.0.1:8766 instead.
 
 - In the portal, open the assistant and click the sample-bill example «Konsultation 180, Labor 420, Röntgen 600 Franken …» (answer: 1,200 francs, with a «Rechenweg» card). Or hold the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
 - `--mithoeren`: Apertus listens along and corrects misheard words from Whisper. For this the recording is sent to the Apertus gateway (recordings in which the insurance number or other protected data is detected stay local); without the flag the audio never leaves the laptop.
