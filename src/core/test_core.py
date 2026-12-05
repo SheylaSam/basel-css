@@ -274,6 +274,33 @@ class SelbstbehaltPlausibel(unittest.TestCase):
         self.assertEqual(r.zahlen["selbstbehalt_bereits"], 200.0)
 
 
+class GrussUndMundart(unittest.TestCase):
+    def test_gruss_ohne_modell(self):
+        from unittest import mock
+
+        from core import antwort, llm
+
+        with mock.patch.object(llm, "chat") as chat:
+            for text, art in (("Hallo", "hallo"), ("Grüezi mitenand!", "hallo"), ("Bonjour", "hallo"),
+                              ("Merci, das hat mir geholfen!", "dank"), ("Danke vielmals", "dank")):
+                a = antwort.answer(text, [], None)
+                self.assertEqual(a["grund"], f"gruss:{art}", text)
+            chat.assert_not_called()
+
+    def test_frage_mit_gruss_ist_kein_gruss(self):
+        from core.antwort import _nur_gruss
+
+        for text in ("Hallo, was ist eine Franchise?", "Hallo, Rechnung 1000 Franken", "Danke, und was zahle ich bei 500 Franken"):
+            self.assertIsNone(_nur_gruss(text), text)
+
+    def test_mundart_betragsfrage(self):
+        from core import router
+
+        for frage in ("Was mues i zahle?", "Wie vill zahl i?", "Was muess ig zahle für d Rächnig?"):
+            r = router._plausibel(router.Route(typ="antwort", absicht="erklaerung", sprache="de"), frage, [])
+            self.assertEqual(r.typ, "rueckfrage", frage)
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
