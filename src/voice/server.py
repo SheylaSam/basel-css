@@ -68,9 +68,14 @@ log = logging.getLogger("voice.server")
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
-               understand=None, to_wav=zu_wav, dialect_tts=None):
+               understand=None, to_wav=zu_wav, dialect_tts=None, allowed_hosts=None):
     # dialect_tts: {Dialektcode: PiperTTS}; spricht die Dialektfassung, wenn der Client «dialectVoice» wünscht.
     dialect_tts = dialect_tts or {}
+    # Eng begrenzte Entwicklungsoption: zusätzlich erlaubte Hostnamen (ohne Port),
+    # z. B. 10.0.2.2 (Android-Emulator) oder die LAN-IP für ein physisches Gerät.
+    # Standard bleibt Loopback-only; die Browser-Origin-Prüfung bleibt unverändert.
+    extra_hosts = {str(host).strip().lower().split(":", 1)[0] for host in (allowed_hosts or ())}
+    allowed_host_names = {"127.0.0.1", "localhost"} | {host for host in extra_hosts if host}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
@@ -79,7 +84,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
     @web.middleware
     async def origin_check(request, handler):
-        if request.host.split(":", 1)[0] not in {"127.0.0.1", "localhost"}:
+        if request.host.split(":", 1)[0].lower() not in allowed_host_names:
             raise web.HTTPForbidden(text="Nur lokaler Zugriff erlaubt.")
         origin = request.headers.get("Origin")
         allowed = {f"http://{request.host}", f"https://{request.host}",
@@ -426,6 +431,10 @@ def main():
     parser.add_argument("--tts-model", help="Pfad zur lokalen Piper-ONNX-Datei")
     parser.add_argument("--web-dist", type=Path)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="Bindungsadresse (Entwicklung: 0.0.0.0 nur zusammen mit --allow-host für Emulator/Gerät)")
+    parser.add_argument("--allow-host", action="append", default=[], metavar="HOST",
+                        help="Zusätzlich erlaubter Hostname ohne Port, z. B. 10.0.2.2 oder die LAN-IP des Rechners")
     parser.add_argument("--dialekt-stimme", action="append", default=[], metavar="CODE=PFAD",
                         help="Lokale Piper-Stimme für eine Dialektfassung, z.B. bs=build/piper-swissdial/bs_de_CH-swissdial_bs-medium.onnx")
     parser.add_argument("--verstehen", help="Apertus hört mit, z.B. core.hoeren:verstehen (Whisper bleibt Sicherheitsnetz)")
@@ -446,8 +455,9 @@ def main():
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
                      understand=load_callable(args.verstehen) if args.verstehen else None,
-                     dialect_tts=dialect_voices(args.dialekt_stimme))
-    web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
+                     dialect_tts=dialect_voices(args.dialekt_stimme),
+                     allowed_hosts=args.allow_host)
+    web.run_app(app, host=args.host, port=args.port, access_log=None)
 
 
 if __name__ == "__main__":
