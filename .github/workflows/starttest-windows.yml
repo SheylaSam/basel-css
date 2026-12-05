@@ -33,5 +33,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Einrichten, Server starten, Oberfläche abrufen (Demo-Modus, Whisper tiny)
-        run: python .github/scripts/starttest.py --asr-model tiny
+      # Der Befehl aus dem README, ohne LLM_API_KEY: der Server startet trotzdem (feste Texte und Rechnungen).
+      - name: Einrichten und Server starten mit dem Befehl aus dem README
+        run: python .github/scripts/starttest.py --asr-model small --core core:answer --mithoeren --basel-stimme
