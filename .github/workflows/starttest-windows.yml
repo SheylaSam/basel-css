@@ -1,0 +1,37 @@
+name: Starttest Windows
+
+# Prüft, dass der Startbefehl aus dem README auf Windows durchläuft.
+# Lädt Pakete und Modelle aus dem Netz, läuft darum nur, wenn sich der Startweg ändert.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/voice/run.py
+      - src/voice/requirements.txt
+      - src/web/package.json
+      - src/web/package-lock.json
+      - .github/scripts/starttest.py
+      - .github/workflows/starttest-windows.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starttest-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  start:
+    name: run.py startet auf Windows
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Einrichten, Server starten, Oberfläche abrufen (Demo-Modus, Whisper tiny)
+        run: python .github/scripts/starttest.py --asr-model tiny
