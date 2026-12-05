@@ -160,12 +160,13 @@ rules and web server run on the operator's machine. All models are open-weights:
 ## 3. Use of Apertus
 
 - **Model:** `swiss-ai/Apertus-v1.5-70B` writes answers, listens along and rewrites into dialect; `swiss-ai/Apertus-v1.5-8B` is the router.
-- **How it is used:** inference. The running system uses no fine-tuned model, adapter or quantisation.
+- **How it is used:** inference. The core (answers, router, listening along, dialect) calls the base models above through `LLM_NAME`, without adapter or quantisation (`src/core/llm.py`).
+- **Fine-tuned model, optional:** the speech server can additionally call `JJukic22/Apertus-CSS-8B-V2`, a LoRA fine-tune of `swiss-ai/Apertus-v1.5-8B-SFT` that runs on CSCS Clariden behind an SSH tunnel. It is used only when the server is started with `--apertus-v2`, and then by default only rewrites the checked Standard German answer into Basel, Aargau, Bern or Zurich German; detecting the dialect and transcribing the question need the extra switch `--apertus-v2-hoeren` ([src/voice/apertus_v2.py](src/voice/apertus_v2.py), [docs/FINAL_IMPLEMENTATION_REPORT.md](docs/FINAL_IMPLEMENTATION_REPORT.md)). Measured in one live run: 17–67 s per question with the dialect version, dialect detection 0 of 4 on real recordings. Training data and licence of the adapter are not documented in this repository. TODO: whether V2 is part of the demo (team decision).
 - **Where it runs:** hosted endpoint at CSCS, set through `LLM_NAME`, `LLM_BASE_URL` and `LLM_API_KEY`.
 
 Prompts are in `src/core/router.py`, `antwort.py`, `hoeren.py` and `dialekt.py`.
 
-**Prepared, not in use:** a dataset for LoRA fine-tuning of Apertus 8B on Swiss German, 100 question
+**Our own training dataset** (not documented as the training data of V2): a dataset for LoRA fine-tuning of Apertus 8B on Swiss German, 100 question
 families in five variants (Standard German, Basel, Aargau, Bern, Zurich). Amounts are
 recalculated in code, and an automatic check found no overlap with our test questions. A team member (Basel German) has reviewed 20 of the 400 dialect dialogues so far, and the facts of no dialogue have been checked by a person.
 

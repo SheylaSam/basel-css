@@ -85,7 +85,7 @@ Vorschlag für die neue Tabelle «Today / Next»:
 
 ## Neu, möglich als Folie 10 oder im Report: Feintuning (Weg A)
 
-Nur aufnehmen, wenn Josips Go/No-go um 08:00 «Go» ist. Sonst ein Satz unter «Next».
+Ein Go/No-go ist nicht dokumentiert. V2 ist als optionaler Baustein gemergt (PR #120, `docs/FINAL_IMPLEMENTATION_REPORT.md`). Ob die Folie kommt, entscheidet das Team; sonst ein Satz unter «Next».
 
 - Datensatz für LoRA auf `swiss-ai/Apertus-v1.5-8B-SFT`: **100 Fragenfamilien × 5 Varianten** (Hochdeutsch, Basel, Aargau, Bern, Zürich) = 500 Dialoge, 2314 Trainingszeilen, 1000 Audiodateien
 - Jede Antwort an eine Quelle gebunden, Beträge mit dem Rechner im Code nachgerechnet, keine Überschneidung mit den 81 Testfragen
@@ -115,6 +115,6 @@ Abschnitte, die dieselben Zahlen brauchen:
 ## Was Sheyla noch entscheidet
 
 1. Demo-Frage: Frage 2 klappt jetzt mit `small` plus «Apertus hört mit» (9 von 10). Damit passt sie zu Folie 2, ohne `large-v3`. Live nur, wenn der Server mit `--verstehen core.hoeren:verstehen` läuft (PR #75).
-2. Folie 10 Feintuning: ja oder nein nach Josips Go/No-go um 08:00.
-3. Projektname und Screenshots: unverändert offen; Zielarchitektur entschieden (Andrea, Sa 5.12.) aus `deck-entwurf.md`.
+2. Folie 10 Feintuning: offen. Kein Go/No-go dokumentiert; V2 ist optional gemergt (PR #120).
+3. Projektname und Screenshots: unverändert offen; Zielarchitektur: Vorschlag Andrea (Sa 5.12.), vom Team noch zu bestätigen (`deck-entwurf.md`).
 4. Dialekt-Aussage vereinheitlichen: `auslegeordnung.md` sagt «Basel, Zürich und Aargau prüfen wir als Muttersprachler». Stand: Basel css_0001–0020 geprüft (Andrea), Bern (Josip) und Zürich (Sheyla) ausstehend, Aargau von niemandem im Team. Folie 9 und Report nennen den Stand der Tabelle «Today / Next».
