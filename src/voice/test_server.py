@@ -1,3 +1,4 @@
+import threading
 import time
 import unittest
 from unittest import mock
@@ -317,6 +318,25 @@ class DialektStimmeTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(event["type"], "turn.complete")
         self.assertIn("assistant.audio", gesehen)
         self.assertEqual(self.gesprochen(), (["Baseldytsch"], ["Hochdeutsch"]))
+
+    async def test_zuercher_stimme_spricht_geprueften_text(self):
+        await self.starten()
+        await self.turn(dialect="zh", dialectVoice=True)
+        self.assertEqual(self.gesprochen(), (["Baseldytsch"], []))
+
+    async def test_haengende_dialektstimme_wird_begrenzt(self):
+        # Piper hängt: nach dem Restbudget spricht die Standardstimme, der Zug endet rechtzeitig.
+        await self.starten()
+        freigabe = threading.Event()
+        self.addCleanup(freigabe.set)
+        self.bs.synthesize = lambda text: (freigabe.wait(10), b"RIFFbs")[1]
+        with mock.patch.object(server_module, "TURN_WAIT_BUDGET", 2.0),                 mock.patch.object(server_module, "DIALECT_MIN_REMAINING", 0.5),                 mock.patch.object(server_module, "FALLBACK_RESERVE", 0.5):
+            beginn = time.monotonic()
+            event, gesehen = await self.turn(dialect="bs", dialectVoice=True)
+        self.assertEqual(event["type"], "turn.complete")
+        self.assertIn("assistant.audio", gesehen)
+        self.assertEqual(self.hd.texte, ["Hochdeutsch"])
+        self.assertLess(time.monotonic() - beginn, 3.5)
 
     async def test_knappe_restzeit_rueckfall(self):
         await self.starten()
