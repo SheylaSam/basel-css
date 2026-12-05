@@ -140,6 +140,27 @@ class Musterrechnung(unittest.TestCase):
             self.assertIn("höchstens 3'200 Franken", a["text"])
             self.assertIn("Q03", a["quellen"])
 
+    def test_hoechstbetrag_als_folgefrage(self):
+        """Router übernimmt die Rechnung aus dem Verlauf; die Folgefrage fragt aber nach dem Jahresmaximum."""
+        from core import router
+
+        verlauf = [{"rolle": "nutzer", "text": "Was mues i zahle, wenn d Rächnig 1000 Frangge isch und mini Franchise 300?"},
+                   {"rolle": "bot", "text": "Zusammen zahlen Sie 370 Franken."}]
+        r = self._route(1000.0, franchise=300.0)
+        r = router._plausibel(r, "Und wie vill zahl i maximal im Johr?", verlauf)
+        self.assertEqual((r.absicht, r.zahlen["rechnung"]), ("jahresmaximum", None))
+        # Rechnung in der Frage selbst: gerechnet wird die Rechnung
+        r = router._plausibel(self._route(1000.0, franchise=300.0), "Rechnung 1000 Franken, Franchise 300. Was zahle ich maximal?", [])
+        self.assertEqual(r.absicht, "rechnung")
+
+    def test_sprache_getippt_eindeutig(self):
+        from core.router import _sprache_eindeutig
+
+        self.assertEqual(_sprache_eindeutig("Visita 180, analisi 420, radiografia 600 franchi. Franchigia 2500. Quanto pago?"), "it")
+        self.assertEqual(_sprache_eindeutig("Consultation 180, analyses 420, radiographie 600 francs. Combien je paie ?"), "fr")
+        self.assertIsNone(_sprache_eindeutig(self.FRAGE))
+        self.assertIsNone(_sprache_eindeutig("Was mues i zahle, wenn d Rächnig 1000 Frangge isch?"))
+
     def test_hoechstbetrag_kind_und_wahl(self):
         from core import router
         from core.antwort import _mit_quellen

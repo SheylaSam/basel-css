@@ -290,6 +290,12 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
             try:
                 roh = llm.json_aus(llm.chat(nachrichten, max_tokens=350, json_modus=True, modell=modell, versuche=2))
                 r = _bereinige(roh, sprache)
+                if sprache is None:
+                    # Getippte Frage: Steht sie eindeutig auf Französisch oder Italienisch, gilt das, nicht der Router
+                    # («Visita 180, analisi 420 … Quanto pago?» kam sonst auf Deutsch zurück).
+                    klar = _sprache_eindeutig(text)
+                    if klar:
+                        r.sprache = klar
                 return _plausibel(r, text, verlauf)
             except llm.LLMFehler:
                 continue
@@ -376,12 +382,20 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     _frueher_angerechnet(r, text, verlauf)
     hat_franchise = r.zahlen.get("franchise") is not None or bool(r.franchise_ausgeschoepft)
     # Höchstbetrag pro Jahr bei bekannter Franchise: rechnet der Code (Franchise + Jahresobergrenze Selbstbehalt).
-    if (not sonderfall and not hat_rechnung and r.zahlen.get("franchise") is not None
-            and _JAHRESMAX.search(text) and (_JAHR.search(text) or _KOSTEN.search(text))
+    # Eine Rechnung aus dem Verlauf zählt hier nicht («Und wie viel zahle ich maximal im Jahr?» nach einer Rechnung),
+    # nur eine in der aktuellen Frage. Die Übergaberegeln oben (Mahnung, Kontakt, Leistungen) gehen vor.
+    zahlen_hier = {_norm(x) for x in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", tausender(_datumsfrei(text)))}
+    rechnung_hier = _rechnung_im_text(text) is not None or (
+        hat_rechnung and _norm(str(r.zahlen["rechnung"])) in zahlen_hier)
+    streng_sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl") or r.typ in ("medizin", "keine_empfehlung")
+    regel_uebergabe = bool(_AUSSERHALB.search(text) or _KONTAKT_FRAGE.search(text) or _LEISTUNG.search(text))
+    if (not streng_sonderfall and not regel_uebergabe and not rechnung_hier and r.zahlen.get("franchise") is not None
+            and _JAHRESMAX.search(text) and (_JAHR.search(text) or _KOSTEN.search(text) or re.search(r"\bzahl", text, re.I))
             and not _RE["empfehlung"].search(text) and not _EMPFEHLUNG_FRANCHISE.search(text)
             and not re.search(r"wählen|wechseln|choisir|changer|scegliere|cambiare|"
                               r"prämie|rabatt|spar|prime|rabais|économ|premi|sconto|risparm", text, re.I)):
         r.typ, r.absicht = "antwort", "jahresmaximum"
+        r.zahlen["rechnung"] = None
         r.fehlt = []
         return r
     # Rechnung mit allen nötigen Zahlen ist eine Antwort, keine Rückfrage.
@@ -468,7 +482,7 @@ _JAHRESMAX = re.compile(
     r"montant maximal|au maximum|au plus|au pire|importo massimo|al massimo|massimo|nel peggiore dei casi",
     re.I,
 )
-_JAHR = re.compile(r"\b(jahr\w*|jährlich|kalenderjahr|année|par an|annuel\w*|anno|annu[ao]|all'anno)\b", re.I)
+_JAHR = re.compile(r"\b(jahr\w*|johr\w*|joor\w*|jöhrlich|jährlich|kalenderjahr|année|par an|annuel\w*|anno|annu[ao]|all'anno)\b", re.I)
 
 
 def _norm(z: str) -> str:
@@ -610,6 +624,31 @@ _KONTAKT_FRAGE = re.compile(
     r"quel numéro|numéro de téléphone|joindre la css|quale numero|numero di telefono|contattare la css",
     re.I,
 )
+
+
+# Fachwörter zusätzlich zu den Funktionswörtern: kurze Fragen haben oft keine Funktionswörter.
+_FACH = {
+    "de": ("franken", "rechnung", "selbstbehalt", "zahle", "krankenkasse", "versicherung", "röntgen", "konsultation"),
+    "fr": ("francs", "facture", "combien", "quote-part", "assurance", "je paie", "radiographie", "analyses", "médecin"),
+    "it": ("franchi", "franchigia", "fattura", "quanto", "pago", "aliquota", "assicurazione", "radiografia", "analisi",
+           "visita", "medico"),
+}
+
+
+def _sprache_eindeutig(text: str) -> str | None:
+    """«fr» oder «it», wenn nur diese Sprache Treffer hat (Funktions- und Fachwörter), sonst None."""
+    t = f" {text.lower()} "
+    treffer = {s: sum(len(re.findall(rf"(?<![\wäöüéèàç']){re.escape(w)}(?![\wäöüéèàç])", t)) for w in woerter)
+               for s, woerter in _FACH.items()}
+    treffer["fr"] += sum(t.count(w) for w in (" je ", " la ", " le ", " est ", " les ", " une ", " que ", " pour "))
+    treffer["it"] += sum(t.count(w) for w in (" il ", " che ", " di ", " è ", " una ", " per ", " sono ", " mia "))
+    treffer["de"] += sum(t.count(w) for w in (" ich ", " die ", " der ", " und ", " ist ", " das ", " mein", " nicht "))
+    if treffer["de"]:
+        return None
+    for s, andere in (("fr", "it"), ("it", "fr")):
+        if treffer[s] >= 2 and treffer[s] >= 2 * treffer[andere]:
+            return s
+    return None
 
 
 def _sprache(text: str) -> str:
