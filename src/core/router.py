@@ -490,6 +490,11 @@ _POSTEN = re.compile(
 )
 
 
+def _posten_jahr(wert: float) -> bool:
+    """Nur das aktuelle Jahr ±3 ist ohne Währung eine Jahreszahl; «Konsultation 2000» ist ein Betrag."""
+    return wert == int(wert) and 2020 <= wert <= 2030
+
+
 def posten(text: str) -> list[float]:
     """Beträge direkt nach einer Leistung («Konsultation 180, Labor 420»). Erst ab zwei Posten aussagekräftig.
     Jahreszahlen («Arztbesuch 2026») ohne Währung und Mengen («Medikament 3 mal») sind keine Beträge."""
@@ -498,7 +503,7 @@ def posten(text: str) -> list[float]:
         ganz = re.sub(r"\D", "", m.group("ganz"))
         wert = float(ganz + ("." + m.group("dez") if m.group("dez") else ""))
         # Nur das aktuelle Jahr ±3 ohne Währung ist eine Jahreszahl; «Konsultation 2000» ist ein Betrag.
-        jahr = wert == int(wert) and 2020 <= wert <= 2030
+        jahr = _posten_jahr(wert)
         if m.group("menge") or (jahr and not (m.group("w1") or m.group("w2") or m.group("dez"))):
             continue
         werte.append(wert)
@@ -719,7 +724,7 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
     text = tausender(text)
     # Datum und Jahr sind kein Betrag (F58, Review #50), auch nicht im Rückfall ohne Router-Modell.
     zahlen_im_text = [float(_norm(z)) for z in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", _datumsfrei(text))
-                      if _norm(z).replace(".", "").isdigit() and not _wie_jahr(float(_norm(z)))]
+                      if _norm(z).replace(".", "").isdigit() and not _posten_jahr(float(_norm(z)))]
     zahlen = dict.fromkeys(ZAHL_FELDER)
     franchise_m = (re.search(r"franchi\w*\D{0,25}?(\d[\d'’]*)", text, re.I)
                    or re.search(r"(\d[\d'’]*)\D{0,15}franchi", text, re.I))
@@ -729,6 +734,8 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
     mit_waehrung = rechnungsbetrag(text)
     if mit_waehrung is not None and mit_waehrung != zahlen["franchise"]:
         zahlen["rechnung"] = mit_waehrung
+    elif postensumme(text) is not None:
+        zahlen["rechnung"] = postensumme(text)  # mehrere Posten: Summe statt grösster Betrag
     elif rest:
         zahlen["rechnung"] = max(rest)
     ausg = True if _franchise_erreicht(text) else None

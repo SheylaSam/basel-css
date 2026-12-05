@@ -1949,3 +1949,12 @@ class NachreviewRunde2(unittest.TestCase):
         self.assertEqual(r.zahlen["rechnung"], 2420.0)
         # Jahr mit Bezug bleibt ausgeschlossen
         self.assertEqual(router.posten("Arztbesuch im Jahr 2000, Behandlung 300 Franken"), [300.0])
+
+    @mock.patch.dict(os.environ, {"LLM_API_KEY": ""})
+    def test_posten_2000_ohne_modell(self):
+        from core import router
+
+        r = router.route("Konsultation 2000, Labor 420, Franchise 300. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 2420.0)
+        r = router.route("Arztbesuch 2026, Behandlung 300 Franken, Franchise 500. Was zahle ich?", [])
+        self.assertEqual(r.zahlen["rechnung"], 300.0)
