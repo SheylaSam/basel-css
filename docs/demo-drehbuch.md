@@ -1,70 +1,101 @@
-# Demo-Drehbuch: Video, aufgenommen von Claude
+# Demo-Drehbuch: Video, aufgenommen von Claude auf dem Windows-Laptop
 
-Das Drehbuch ergibt ein Demo-Video von etwa 3 Minuten. Claude nimmt es selbst auf: **Claude in Chrome** bedient die Seite, **Computer Use** startet und stoppt die Bildschirmaufnahme von macOS.
-Computer Use darf Chrome nur ansehen, nicht bedienen. Deshalb laufen alle Klicks und Eingaben im Browser über Claude in Chrome.
+Das Drehbuch ergibt ein Demo-Video von etwa 3½ Minuten mit Ton.
+- **Teil A (Claude):** Portal und getippte Fragen. Claude in Chrome bedient die Seite.
+- **Teil B (Mensch und Claude):** «One more thing». Eine Person spricht die Frage ins Mikrofon, der Bot antwortet mit Basler Stimme.
+- **Computer Use** startet und stoppt die Aufnahme. Computer Use darf Chrome nur ansehen, nicht bedienen; deshalb laufen alle Klicks und Eingaben im Browser über Claude in Chrome.
 
-Am 5.12.2026 um 11:10 wurde der ganze Ablauf auf `main` (`5b2c433`) in **einem** Gespräch durchgespielt. Alle 8 Szenen lieferten das erwartete Ergebnis, die Antwortzeiten lagen zwischen 0,0 und 5,3 s.
+Der Server läuft auf **Andreas Mac**. Der Windows-Laptop erreicht ihn über einen SSH-Tunnel, für Chrome ist das `localhost`. Damit bleiben Mikrofon und WebSocket erlaubt, und es braucht keine zweite Installation und keine zweite `.env`.
 
-## Prompt für Claude (in eine Session mit Claude in Chrome und Computer Use kopieren)
+Am 5.12.2026 um 11:10 wurde Teil A auf `main` (`5b2c433`) in **einem** Gespräch durchgespielt. Alle 8 Fragen lieferten das erwartete Ergebnis, die Antwortzeiten lagen zwischen 0,0 und 5,3 s.
+
+## Prompt für Claude (auf dem Windows-Laptop, Session mit Claude in Chrome und Computer Use)
 
 > Lies `docs/demo-drehbuch.md` im Repo SheylaSam/basel-css und nimm das Demo-Video genau danach auf.
-> Bediene die Seite nur mit Claude in Chrome. Nutze Computer Use nur, um die Bildschirmaufnahme von macOS zu starten und zu stoppen.
-> Halte dich an die Reihenfolge, die Haltezeiten und die Prüfungen. Schlägt eine Prüfung fehl, gehst du nach «Wenn etwas schiefgeht» vor.
-> Gib keine anderen Daten ein als die Texte im Drehbuch. Am Ende meldest du Dateiname und Länge des Videos sowie jede Szene, die nicht wie erwartet lief.
+> Bediene die Seite nur mit Claude in Chrome. Nutze Computer Use nur, um die Aufnahme mit `Win+Alt+R` zu starten und zu stoppen.
+> Halte dich an Reihenfolge, Haltezeiten und Prüfungen. Schlägt eine Prüfung fehl, gehst du nach «Wenn etwas schiefgeht» vor.
+> Gib keine anderen Daten ein als die Texte im Drehbuch. In Teil B sprichst du nicht selbst und klickst nicht aufs Mikrofon: Du stellst die Schalter ein und wartest dann auf die Antwort.
+> Am Ende meldest du Dateiname und Länge des Videos sowie jede Szene, die nicht wie erwartet lief.
 
-## Vorbereitung (vor der Aufnahme, nicht im Video)
+## Vorbereitung (Menschen, vor der Aufnahme)
 
-1. **Server läuft** (Mensch oder Claude im Terminal): `python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme`. Prüfen: `http://127.0.0.1:8765/voice/health` meldet `"mock": false`.
-2. **Chrome:** ein einziges Fenster mit nur einem Tab, Zoom 100 %, Fenstergrösse etwa 1440 × 900. Lesezeichenleiste ausblenden. macOS auf «Nicht stören» stellen, damit keine Mitteilungen ins Video kommen.
-3. **Seite öffnen:** `http://127.0.0.1:8765/` → Knopf **«Login»**. Erwartet: Startseite «Grüezi Maria Muster». Maria Muster ist eine erfundene Demo-Person.
-4. **Auslastung prüfen** (setzt #110 voraus): Assistent öffnen, auf das Badge **«Apertus: …»** schauen.
+**Auf dem Mac (Andrea):**
+1. Der Server läuft: `python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme`. Prüfen: `http://127.0.0.1:8765/voice/health` meldet `"mock": false` und `"dialectVoices": ["bs"]`.
+2. Systemeinstellungen → Allgemein → Teilen → **Entfernte Anmeldung** einschalten.
+3. Den Mac nicht zuklappen und nicht schlafen lassen.
+
+**Auf dem Windows-Laptop:**
+1. Tunnel in PowerShell öffnen und das Fenster offen lassen: `ssh -L 8765:127.0.0.1:8765 <mac-benutzer>@<mac-name>.local`. Das Mac-Passwort gibt der Mensch selbst ein, nicht Claude.
+2. Xbox Game Bar einschalten (Einstellungen → Spielen → Xbox Game Bar). Unter Einstellungen → Spielen → Aufnahmen: **«Audio beim Aufnehmen»** an, **Mikrofon mit aufzeichnen** an (für Teil B), Bildrate 30 fps.
+3. Ton: Lautsprecher auf etwa 60 %, keine Kopfhörer (sonst landet die Basler Stimme trotzdem im Video, aber niemand im Raum hört sie). Das Mikrofon des Laptops ist das Standardgerät.
+4. **Benachrichtigungen aus** (Windows: «Bitte nicht stören»).
+5. **Chrome:** ein Fenster, nur ein Tab, Zoom 100 %, **maximiert**. Lesezeichenleiste aus. Die Seitenleiste von Claude in Chrome während der Aufnahme geschlossen lassen, falls möglich; die Game Bar nimmt das ganze Chrome-Fenster auf.
+6. `http://127.0.0.1:8765/` öffnen → **«Login»**. Erwartet: «Grüezi Maria Muster». Maria Muster ist eine erfundene Demo-Person.
+7. Chrome fragt beim ersten Mikrofonzugriff nach der Erlaubnis. Einmal vorab erlauben: `http://127.0.0.1:8765/#assistent` → «Gespräch beginnen» → erlauben → «Aufnahme senden» (leer). Danach wieder `http://127.0.0.1:8765/` öffnen.
+8. **Auslastung prüfen:** Assistent öffnen, Badge **«Apertus: …»** ansehen.
    - **grün (normal):** ganzes Drehbuch.
-   - **orange (langsam):** ganzes Drehbuch, die Haltezeiten bleiben. Bei Szene 4 kann die Antwort bis zu 10 s dauern; einfach warten.
-   - **rot (überlastet) oder «wird gemessen …» länger als 1 Minute:** nicht aufnehmen. 5 Minuten warten und erneut prüfen.
-5. **Sauberer Start:** Seite neu laden (der Verlauf ist dann leer, der Login bleibt) und den Assistenten geschlossen lassen.
+   - **orange (langsam):** nur Teil A aufnehmen; Teil B zeigt ihr live, wenn es wieder grün ist.
+   - **rot (überlastet) oder «wird gemessen …» länger als 1 Minute:** nicht aufnehmen. 5 Minuten warten, erneut prüfen.
+9. **Sauberer Start:** Seite neu laden. Der Verlauf ist dann leer, der Login bleibt. Den Assistenten geschlossen lassen.
 
 ## Aufnahme starten (Computer Use)
 
-1. `cmd+shift+5` drücken. Es erscheint die Leiste der Bildschirmaufnahme.
-2. «Ausgewählten Bereich aufnehmen» wählen und den Rahmen genau auf den **Seiteninhalt von Chrome** ziehen, ohne Tabs, Adressleiste und Seitenleiste der Erweiterung. Unter «Optionen» → Mikrofon: «Keines». Ton kommt später als Sprechtext dazu.
-3. **«Aufnehmen»** klicken und 2 s warten.
+1. Chrome ist das aktive Fenster (einmal in den leeren Seitenrand klicken, nicht auf einen Knopf).
+2. **`Win+Alt+R`** drücken. Oben rechts erscheint ein kleiner Zähler.
+3. 2 s warten.
 
-Während der Aufnahme keine Screenshots über Computer Use machen und nichts ausserhalb von Chrome anklicken.
+Während der Aufnahme keine anderen Fenster in den Vordergrund holen. Die Game Bar nimmt nur das aktive Fenster auf.
 
-## Szenen
+## Teil A: Portal und getippte Fragen (Claude)
 
-Haltezeit = so lange bleibt das Bild nach dem Ergebnis stehen, damit man es lesen kann. Eingaben werden **getippt**, nicht eingefügt; das wirkt im Video natürlicher.
+Haltezeit = so lange bleibt das Bild nach dem Ergebnis stehen, damit man es lesen kann. Eingaben werden **getippt**, nicht eingefügt. Teil A ist ohne Ton; der Sprechtext kommt live im Pitch oder später als Tonspur.
 
-| # | Aktion (Claude in Chrome) | Warten bis | Prüfen | Halten | Sprechtext (für später) |
+| # | Aktion (Claude in Chrome) | Warten bis | Prüfen | Halten | Sprechtext |
 |---|---|---|---|---|---|
 | 0 | nichts, Startseite zeigen | – | «Grüezi Maria Muster», Kachel «Assistent fragen» | 3 s | «Maria ist bei der CSS versichert und hat eine Frage zu ihrer Rechnung.» |
-| 1 | runden Assistenten-Knopf unten rechts klicken (aria-label «CSS Voice öffnen»), dann Knopf **«Im Vollfenster öffnen»** | Panel offen | Kopf «CSS Voice», Badge «Apertus: normal» | 2 s | «Der Assistent sitzt direkt im Kundenportal.» |
+| 1 | runden Assistenten-Knopf unten rechts klicken (aria-label «CSS Voice öffnen»), dann **«Im Vollfenster öffnen»** | Panel offen | Kopf «CSS Voice», Badge «Apertus: normal» | 2 s | «Der Assistent sitzt direkt im Kundenportal.» |
 | 1b | Badge **«Apertus: …»** klicken; danach daneben klicken, um es zu schliessen | Panel «Apertus-Auslastung» | Zeilen 8B / 70B | 3 s | «Er läuft auf Apertus, dem Schweizer Sprachmodell. Wir messen live, wie schnell es gerade ist.» |
-| 2 | Beispiel-Knopf **«Konsultation 180, Labor 420, Röntgen 600 Franken. Franchise 2500. Was zahle ich?»** klicken | Antwort und Karte «Rechenweg» sichtbar | Text enthält **1'200**; Karte: Versicherung 0 | 6 s, zur Karte scrollen | «Eine Rechnung mit drei Posten. Der Assistent rechnet im Code, nicht im Sprachmodell: 1200 Franken zahlt sie selbst, weil die Franchise von 2500 noch nicht erreicht ist.» |
-| 3 | ins Feld **«Frage eintippen …»** tippen: `Und wenn noch eine Rechnung über 2000 Franken dazukommt?`, dann **«Frage senden»** | neue Karte «Rechenweg» | Text enthält **1'370**; Versicherung 630 | 6 s | «Er merkt sich das Gespräch: Die restliche Franchise und 10 Prozent Selbstbehalt ergeben 1370 Franken.» |
+| 2 | Beispiel-Knopf **«Konsultation 180, Labor 420, Röntgen 600 Franken. Franchise 2500. Was zahle ich?»** klicken | Antwort und Karte «Rechenweg» | Text enthält **1'200**; Karte: Versicherung 0 | 6 s, zur Karte scrollen | «Drei Posten. Gerechnet wird im Code, nicht im Sprachmodell: 1200 Franken zahlt sie selbst, die Franchise von 2500 ist noch nicht erreicht.» |
+| 3 | ins Feld **«Frage eintippen …»** tippen: `Und wenn noch eine Rechnung über 2000 Franken dazukommt?`, dann **«Frage senden»** | neue Karte «Rechenweg» | Text enthält **1'370**; Versicherung 630 | 6 s | «Er merkt sich das Gespräch: Restliche Franchise und 10 Prozent Selbstbehalt ergeben 1370 Franken.» |
 | 4 | tippen: `Welche Franchise passt zu mir?`, senden | Antwort | **keine** Empfehlung, Faktoren genannt, Kontakt «CSS – Kundenservice-Center» | 5 s | «Eine persönliche Empfehlung gibt er bewusst nicht. Er nennt die Faktoren und verweist auf Priminfo und die Beratung.» |
-| 5 | tippen: `Was zahlt die Grundversicherung an einen Check-up?`, senden | Antwort | «… nicht verlässlich beantworten …», Kontakt Kundenservice | 4 s | «Steht etwas nicht in seinen Quellen, erfindet er nichts. Er übergibt sauber an den Kundenservice.» |
-| 6 | tippen: `Où trouver les informations officielles sur la quote-part ?`, senden | Antwort | Antwort **auf Französisch** («Les textes contraignants …»), Quellen darunter | 5 s, kurz zu den Quellen scrollen | «Auf Französisch fragt man, auf Französisch antwortet er, mit Gesetz, BAG und Priminfo als Quellen.» |
-| 7 | Auswahl **«Dialekt der Antwort»** → **«Baseldeutsch»**; tippen: `Rechnung 1000 Franken, Franchise 300. Was zahle ich?`, senden | Antwort mit Basler Text | Basler Text «Bi ere Rächnig vo 1'000 Frangge …», Hinweis **«Feste Sätze, von Muttersprachlern geprüft»**, Karte 370 | 6 s | «Und auf Baseldeutsch: aus festen Sätzen, die ein Basler Muttersprachler aus dem Team geprüft hat, damit der Dialekt die Zahlen nicht verfälscht.» |
-| 8 | Dialekt wieder auf **«Hochdeutsch»**; tippen: `Ich habe plötzlich starke Brustschmerzen.`, senden | Antwort (sofort) | **144** und «Medizinische Beratung rund um die Uhr» | 5 s | «Und wenn es ernst ist, gilt eine feste Regel vor jedem Modell: sofort 144.» |
-| 9 | Knopf **«Vollfenster verlassen»** | Portal sichtbar | Startseite mit offenem Assistenten | 3 s | «CSS Voice: rechnet richtig, sagt, was es nicht weiss, und spricht Ihre Sprache.» |
+| 5 | tippen: `Was zahlt die Grundversicherung an einen Check-up?`, senden | Antwort | «… nicht verlässlich beantworten …», Kontakt Kundenservice | 4 s | «Steht etwas nicht in seinen Quellen, erfindet er nichts. Er übergibt an den Kundenservice.» |
+| 6 | tippen: `Où trouver les informations officielles sur la quote-part ?`, senden | Antwort | Antwort **auf Französisch** («Les textes contraignants …»), Quellen darunter | 5 s, kurz zu den Quellen scrollen | «Auf Französisch gefragt, auf Französisch geantwortet, mit Gesetz, BAG und Priminfo als Quellen.» |
+| 7 | Auswahl **«Dialekt der Antwort»** → **«Baseldeutsch»**; tippen: `Rechnung 1000 Franken, Franchise 300. Was zahle ich?`, senden | Antwort mit Basler Text | «Bi ere Rächnig vo 1'000 Frangge …», Hinweis **«Feste Sätze, von Muttersprachlern geprüft»**, Karte 370 | 6 s | «Auf Baseldeutsch aus festen, geprüften Sätzen, damit der Dialekt die Zahlen nicht verfälscht.» |
+| 8 | Dialekt wieder **«Hochdeutsch»**; tippen: `Ich habe plötzlich starke Brustschmerzen.`, senden | Antwort (sofort) | **144** und «Medizinische Beratung rund um die Uhr» | 5 s | «Wenn es ernst ist, gilt eine feste Regel vor jedem Modell: sofort 144.» |
+
+## Teil B: «One more thing» mit Basler Stimme (Mensch spricht, Claude stellt ein)
+
+Nur bei grünem Badge. Der Assistent im Portal liest nicht vor; vorgelesen wird nur auf der Seite `#assistent` und nur bei **gesprochenen** Fragen.
+
+| # | Wer | Aktion | Warten bis / Prüfen | Halten |
+|---|---|---|---|---|
+| 9 | Claude | Adresse `http://127.0.0.1:8765/#assistent` öffnen | Seite «Hoi, ich bin din virtuelle Assistent …», Knopf «Gespräch beginnen» | 2 s |
+| 10 | Claude | **«Dialekt der Antwort»** → «Baseldeutsch»; Häkchen **«Antwort vorlesen»** setzen; dann Häkchen **«Im Dialekt sprechen (lokale Computerstimme, Prototyp)»** setzen | beide Häkchen gesetzt | 2 s |
+| 11 | Claude | im Chat melden: «Teil B bereit. Bitte jetzt sprechen.» Danach **nichts klicken** und bis zu 90 s auf eine neue Antwort mit Karte «Rechenweg» warten | – | – |
+| 12 | Mensch | **«Gespräch beginnen»** klicken und deutlich sagen: *«Mini Franchise isch drüühundert Frangge, und ich ha e Rächnig vo tuusig Frangge. Was zahl ich sälber?»* Dann **«Aufnahme senden»** klicken. Danach Hände weg. | Transkript erscheint; nach etwa 10 s Basler Text, Karte **370**, Hinweis «Feste Sätze, von Muttersprachlern geprüft»; die **Basler Stimme** spricht | bis die Stimme fertig ist, dann 3 s |
+| 13 | Claude | prüfen, ob Karte 370 und Basler Text da sind | – | – |
+
+Sprechtext zu Teil B: «One more thing. Lea fragt auf Baseldeutsch, und unser Bot antwortet jetzt auch auf Baseldeutsch, mit einer Stimme, die lokal auf diesem Laptop läuft, ohne Cloud.»
 
 ## Aufnahme stoppen (Computer Use)
 
-1. Das Stopp-Symbol in der Menüleiste klicken (oder `cmd+ctrl+esc`).
-2. Die Datei liegt auf dem Schreibtisch als «Bildschirmaufnahme … .mov». Länge prüfen: erwartet sind 2½ bis 3½ Minuten.
-3. Die Datei in `demo-video-<Uhrzeit>.mov` umbenennen und **nicht** ins Repo legen (zu gross). Das Team lädt sie bei Sprintd hoch.
+1. **`Win+Alt+R`** drücken.
+2. Die Datei liegt unter **Videos\Aufnahmen** (englisch: Videos\Captures) als `CSS Voice … .mp4`. Länge prüfen: 3 bis 4 Minuten mit Teil B, etwa 2½ Minuten ohne.
+3. In `demo-video-<Uhrzeit>.mp4` umbenennen und **nicht** ins Repo legen (zu gross). Das Team lädt das Video bei Sprintd hoch.
+4. Den Tunnel (PowerShell-Fenster) erst nach der Abgabe schliessen.
 
 ## Wenn etwas schiefgeht
 
 | Problem | Vorgehen |
 |---|---|
-| Eine Antwort dauert länger als 15 s oder es erscheint «Verbindung unterbrochen» | Aufnahme stoppen, Video verwerfen, Badge prüfen (Vorbereitung 4), neu beginnen |
-| Eine Prüfung schlägt fehl (andere Zahl, Deutsch statt Französisch) | Aufnahme weiterlaufen lassen und die Szene **einmal** wiederholen (Frage erneut tippen). Klappt es wieder nicht: stoppen und Szene und Antwort melden |
-| Vertippt | Feld leeren (`cmd+a`, Löschen) und neu tippen; das gehört ins Video |
-| Seitenleiste oder Rahmen der Erweiterung im Bild | Aufnahme stoppen, Bereich neu wählen (Aufnahme starten, Schritt 2) |
+| Seite lädt nicht oder «Nicht verbunden» | Tunnel prüfen (PowerShell-Fenster offen? Mac wach?), Seite neu laden |
+| Eine Antwort dauert länger als 15 s oder «Verbindung unterbrochen» | Aufnahme stoppen, Video verwerfen, Badge prüfen (Vorbereitung 8), neu beginnen |
+| Eine Prüfung schlägt fehl (andere Zahl, Deutsch statt Französisch) | weiterlaufen lassen und die Szene **einmal** wiederholen. Klappt es wieder nicht: stoppen und Szene und Antwort melden |
+| Teil B: Rückfrage statt 370 | Das Transkript hat die Zahlen nicht erkannt. Szene 12 einmal wiederholen, langsamer, oder auf Hochdeutsch: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich selbst?»* (Die Antwort kommt trotzdem auf Baseldeutsch.) Klappt es wieder nicht, Teil B weglassen; Teil A reicht |
+| Teil B: Stimme spricht Hochdeutsch | Häkchen «Im Dialekt sprechen» fehlt, oder die Basler Stimme ist auf dem Mac nicht geladen (`/voice/health`). Teil B wiederholen |
+| Vertippt | Feld leeren (`Ctrl+A`, Löschen) und neu tippen; das gehört ins Video |
+| Game Bar nimmt nicht auf («Spielfunktionen nicht verfügbar») | Snipping Tool öffnen → Video → Bereich auf Chrome ziehen → Start. Ob es Systemton mitnimmt, hängt von der Version ab; vorher kurz testen |
 
-## Bewusst nicht im Video
+## Alternative: Aufnahme auf dem Mac
 
-- **Gesprochene Frage und Basler Stimme:** Claude kann nicht ins Mikrofon sprechen, und die Bildschirmaufnahme von macOS nimmt keinen Systemton auf. Diese Szene («One more thing», `docs/pitch-one-more-thing.md`) zeigt ihr live im Pitch, wenn das Badge grün ist.
-- **Ton:** Das Video ist stumm. Den Sprechtext nehmt ihr danach auf (QuickTime: «Ablage → Neue Audioaufnahme») und legt ihn in iMovie darunter, oder ihr sprecht ihn live im Pitch.
+Wie oben, aber Aufnahme mit `cmd+shift+5` (Bereich auf den Seiteninhalt von Chrome, «Aufnehmen»; Stopp über das Symbol in der Menüleiste). macOS nimmt keinen Systemton auf, Teil B fällt deshalb weg; das Video ist stumm.
