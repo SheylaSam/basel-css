@@ -533,8 +533,23 @@ GRUSS = {
 }
 
 
+# Wörter, die nach Gruss/Dank noch höflich sein dürfen. Alles andere (Frage, Beschwerde, Symptom) ist Inhalt:
+# Spracheingabe hat kein «?», «Hallo ich habe Fieber» ist kein Gruss.
+_HOEFLICH = frozenset("""
+hallo hoi hey grüezi grüessech grüess grüessdi guten gute guete tag morgen morge abend obe salut bonjour bonsoir ciao
+buongiorno buonasera servus danke merci vielen dank dankeschön vilmal vielmals herzlich schön sehr besten
+e tschüss tschau adieu ade uf widerluege wiederschauen wiederhören au revoir grazie arrivederci
+mitenand zusammen allerseits euch ihnen dir lieben liebe zäme für die ihre ihr hilfe auskunft antwort antworten
+das hat mir geholfen gut super toll perfekt prima ok okay alles und auch bis bald später gern gerne ebenfalls
+beaucoup à tous tout le monde votre aide bonne journée soirée et aussi vous
+mille molte tanti tutti buona giornata serata per aiuto lei
+""".split())
+
+
 def _nur_gruss(text: str) -> str | None:
     if not text or "?" in text or re.search(r"\d", text):
+        return None
+    if not all(w in _HOEFLICH for w in re.findall(r"[^\W\d_]+", text.lower())):
         return None
     if _GRUSS.match(text):
         return "hallo"
@@ -632,7 +647,7 @@ def _jahresmaximum_antwort(r: Route) -> dict:
     franchise = float(r.zahlen["franchise"])
     sb = 350.0 if r.kind else 700.0
     text = JAHRESMAX[s].format(f=chf(franchise), total=chf(franchise + sb), sb=chf(sb))
-    text += " " + ANNAHME_KURZ[s] + " " + T[s]["kein_rat"]
+    text += " " + T[s]["kein_rat"]  # keine Rechnung im Spiel: ANNAHME_KURZ («Die Rechnung ist anerkannt») passt hier nicht
     ids = quellen.gueltige(["Q01", "Q09" if r.kind else "Q03"], s) or quellen.fuer_themen(["jahresobergrenze"], s)[:1]
     return {"typ": "antwort", "text": text, "quellen": ids, "sprache": s,
             "jahresmaximum": {"franchise": franchise, "selbstbehalt_max": sb, "total": franchise + sb}}
@@ -736,7 +751,7 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
 
     text_fertig = quellen.ohne_marken(roh)
     # Q10 nennt eine Bedingung (ab der 13. Schwangerschaftswoche). Fehlt sie, wird die Aussage zu allgemein (F17).
-    if "Q10" in ids and not re.search(r"13|dreizehn|treizi|tredicesim", text_fertig, re.I):
+    if "Q10" in ids and not HAT_13.search(text_fertig):
         text_fertig = text_fertig.rstrip() + " " + Q10_BEDINGUNG[s]
     antwort = {
         "typ": r.typ,
@@ -747,6 +762,8 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     _naechster_schritt(antwort)
     return antwort
 
+
+HAT_13 = re.compile(r"(?<![\d'’.,])13(?![\d'’])|dreizehn|treizi|tredicesim", re.I)  # nicht «130», «2013»
 
 Q10_BEDINGUNG = {
     "de": "Das gilt für die Leistungen nach Artikel 29 Absatz 2 KVG und für Leistungen ab der 13. Schwangerschaftswoche, "

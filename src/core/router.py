@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import llm, quellen, regeln
+from .rechnung import FRANCHISEN_ERWACHSENE, FRANCHISEN_KINDER
 
 
 _EINER = {"ein": 1, "eins": 1, "eine": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9}
@@ -338,7 +339,7 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         r.typ, r.absicht = "uebergabe", "ausserhalb"
     elif _KONTAKT_FRAGE.search(text) and r.zahlen.get("rechnung") is None:
         r.typ, r.absicht = "uebergabe", "ausserhalb"
-    elif (_LEISTUNG.search(text) and not _KORPUS_THEMA.search(text) and rechnungsbetrag(text) is None
+    elif (_leistung_frage(text) and rechnungsbetrag(text) is None
           and postensumme(text) is None and r.typ not in ("medizin", "keine_empfehlung")):
         r.typ, r.absicht = "uebergabe", "ausserhalb"
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
@@ -396,12 +397,7 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     rechnung_hier = _rechnung_im_text(text) is not None or (
         hat_rechnung and _norm(str(r.zahlen["rechnung"])) in zahlen_hier)
     streng_sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl") or r.typ in ("medizin", "keine_empfehlung")
-    regel_uebergabe = bool(_AUSSERHALB.search(text) or _KONTAKT_FRAGE.search(text) or _LEISTUNG.search(text))
-    if (not streng_sonderfall and not regel_uebergabe and not rechnung_hier and r.zahlen.get("franchise") is not None
-            and _JAHRESMAX.search(text) and (_JAHR.search(text) or _KOSTEN.search(text) or re.search(r"\bzahl", text, re.I))
-            and not _RE["empfehlung"].search(text) and not _EMPFEHLUNG_FRANCHISE.search(text)
-            and not re.search(r"wählen|wechseln|choisir|changer|scegliere|cambiare|"
-                              r"prämie|rabatt|spar|prime|rabais|économ|premi|sconto|risparm", text, re.I)):
+    if not streng_sonderfall and not rechnung_hier and _jahresmaximum_frage(r, text):
         r.typ, r.absicht = "antwort", "jahresmaximum"
         r.zahlen["rechnung"] = None
         r.fehlt = []
@@ -411,7 +407,7 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         r.typ, r.absicht = "antwort", "rechnung"
     # Rechnungsbetrag ohne Franchise, oder «was muss ich zahlen» ohne Zahlen: nachfragen.
     elif not sonderfall and r.typ != "uebergabe" and not r.franchise_ausgeschoepft and (
-        hat_rechnung or _BETRAG_FRAGE.search(text)
+        hat_rechnung or (_BETRAG_FRAGE.search(text) and not _KORPUS_DIREKT.search(text))
     ):
         r.typ, r.absicht = "rueckfrage", "rechnung"
         r.fehlt = r.fehlt or [k for k in ("rechnung", "franchise", "franchise_bereits") if r.zahlen.get(k) is None]
@@ -426,6 +422,34 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     if r.absicht == "medizinisch":
         r.typ = "medizin"
     return r
+
+
+def _leistung_frage(text: str) -> bool:
+    """Leistungskatalog, Modelle, Zahn/Brille: nicht im Korpus. Korpusthemen und Fragen zur Rechnung («den Rest der
+    Rechnung», «Muss ich die Rechnung selbst zahlen?») sind keine Leistungsfrage."""
+    return bool(_LEISTUNG.search(text) and not _KORPUS_THEMA.search(text) and not _RECHNUNGS_BEZUG.search(text))
+
+
+def _franchise_gueltig(r: Route) -> bool:
+    f = r.zahlen.get("franchise")
+    return f is not None and f in (FRANCHISEN_KINDER if r.kind else FRANCHISEN_ERWACHSENE)
+
+
+def _jahresmaximum_frage(r: Route, text: str) -> bool:
+    """Frage nach dem Höchstbetrag pro Jahr bei bekannter, gültiger und noch nicht erreichter Franchise
+    (ohne Modell wie mit Modell). Die Übergaberegeln (Mahnung, Kontakt, Leistungen) gehen vor."""
+    z = r.zahlen
+    erreicht = bool(r.franchise_ausgeschoepft) or (
+        z.get("franchise_bereits") is not None and z.get("franchise") is not None and z["franchise_bereits"] >= z["franchise"])
+    if (erreicht or not _franchise_gueltig(r) or _AUSSERHALB.search(text) or _KONTAKT_FRAGE.search(text)
+            or _leistung_frage(text)):
+        return False
+    if not _JAHRESMAX.search(_MAL.sub(" ", text)):
+        return False
+    return bool((_JAHR.search(text) or _KOSTEN.search(text) or re.search(r"\bzahl", text, re.I))
+                and not _RE["empfehlung"].search(text) and not _EMPFEHLUNG_FRANCHISE.search(text)
+                and not re.search(r"wählen|wechseln|choisir|changer|scegliere|cambiare|"
+                                  r"prämie|rabatt|spar|prime|rabais|économ|premi|sconto|risparm", text, re.I))
 
 
 _WAEHRUNG = r"(?:CHF|Fr\.|Franken|francs?|franchi|franco)"
@@ -458,18 +482,24 @@ _POSTEN = re.compile(
     r"consultations?|analyses?|radiographies?|médicaments?|physiothérapie|"
     r"visit[ae]|consult[ao]|analisi|radiografi[ae]|farmac[io]|fisioterapia)\b\W{0,3}"
     r"(?:(?:über|von|für|de|du|di|da|per)\s*)?"
-    rf"(?:{_WAEHRUNG}\s*)?"
-    r"(?P<ganz>\d{1,3}(?:[ '’.\u202f\u00a0]\d{3})+(?!\d)|\d+)(?:[.,](?P<dez>\d{1,2})(?!\d))?",
+    rf"(?P<w1>{_WAEHRUNG}\s*)?"
+    r"(?P<ganz>\d{1,3}(?:[ '’.\u202f\u00a0]\d{3})+(?!\d)|\d+)(?:[.,](?P<dez>\d{1,2})(?!\d))?"
+    rf"(?P<w2>\s*{_WAEHRUNG})?"
+    r"(?P<menge>\s*(?:mal|x|stück|tabletten|packungen|boîtes?|fois|volte|scatole)\b)?",
     re.I,
 )
 
 
 def posten(text: str) -> list[float]:
-    """Beträge direkt nach einer Leistung («Konsultation 180, Labor 420»). Erst ab zwei Posten aussagekräftig."""
+    """Beträge direkt nach einer Leistung («Konsultation 180, Labor 420»). Erst ab zwei Posten aussagekräftig.
+    Jahreszahlen («Arztbesuch 2026») ohne Währung und Mengen («Medikament 3 mal») sind keine Beträge."""
     werte = []
     for m in _POSTEN.finditer(tausender(_datumsfrei(text))):
         ganz = re.sub(r"\D", "", m.group("ganz"))
-        werte.append(float(ganz + ("." + m.group("dez") if m.group("dez") else "")))
+        wert = float(ganz + ("." + m.group("dez") if m.group("dez") else ""))
+        if m.group("menge") or (_wie_jahr(wert) and not (m.group("w1") or m.group("w2") or m.group("dez"))):
+            continue
+        werte.append(wert)
     return werte
 
 
@@ -525,7 +555,7 @@ _BETRAG_FRAGE = re.compile(
     r"(wie ?vill?|was) (mues|muess|muen|mue|mus|muesch|zahl|zahle) (i|ig|ich)\b(?!.{0,40}\bprämie)|"
     r"(wie ?viel|was) ich\b.{0,30}\b(selber |selbst )?(zahle|bezahle)\b(?!.{0,40}\b(prämie|prämien)\b)|"
     r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|combien est-ce que je (dois|vais)|"
-    r"combien je paie|quanto devo|quanto mi resta|quanto pago",
+    r"combien je paie(?!.{0,40}\bprimes?\b)|quanto devo|quanto mi resta|quanto pago(?!.{0,40}\bpremi\w*)",
     re.I,
 )
 
@@ -608,6 +638,16 @@ _KORPUS_THEMA = re.compile(
     r"quote-part|maternité|hôpital|enfant|franchigia|aliquota|maternità|ospedal|bambin|figli",
     re.I,
 )
+# «Rechnung», «Rest» (Folgefrage nach einer Rechnung): gehört zur Rechnungsrechnung, nicht zum Leistungskatalog.
+_RECHNUNGS_BEZUG = re.compile(r"rechnung|\brest\b|facture|\breste\b|fattura|\bresto\b|décompte|conteggio", re.I)
+# Betragsfragen zu Themen, die der Korpus direkt beantwortet («Was zahle ich bei einer Geburt?»): keine Rückfrage.
+_KORPUS_DIREKT = re.compile(
+    r"mutterschaft|schwanger|geburt|entbindung|spital|\bkind|maternité|accouchement|naissance|hôpital|enfant|"
+    r"maternità|parto|nascita|ospedal|bambin|figli", re.I)
+_BETRAG_FRAGE_ODER_PRAEMIE = re.compile(r"wie ?viel|was.{0,20}(kostet|zahle)|combien|quanto|quant", re.I)
+# «maximal einmal pro Jahr», «höchstens zweimal»: Häufigkeit, kein Höchstbetrag.
+_MAL = re.compile(r"\b(?:maximal|höchstens|au (?:plus|maximum)|al massimo|massimo)\s+(?:\w*mal|\d+\s*mal|\d+\s*fois|"
+                  r"une fois|deux fois|\w+ volt[ae]|\d+ volt[ae])\b", re.I)
 
 
 _KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
@@ -689,12 +729,17 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
         zahlen["rechnung"] = max(rest)
     ausg = True if _franchise_erreicht(text) else None
 
-    if _AUSSERHALB.search(text):
+    if _AUSSERHALB.search(text) or (_KONTAKT_FRAGE.search(text) and not zahlen["rechnung"]):
         typ, absicht = "uebergabe", "ausserhalb"
     elif _RE["medizin"].search(text):
         typ, absicht = "medizin", "medizinisch"
     elif _RE["empfehlung"].search(text):
         typ, absicht = "keine_empfehlung", "franchise_wahl"
+    elif _leistung_frage(text) and not zahlen["rechnung"]:
+        typ, absicht = "uebergabe", "ausserhalb"  # Leistungskatalog, Modelle: nicht im Korpus
+    elif (re.search(r"prämie|prime|premi", text, re.I) and _BETRAG_FRAGE_ODER_PRAEMIE.search(text)
+          and not zahlen["rechnung"] and not _KORPUS_DIREKT.search(text)):
+        typ, absicht = "uebergabe", "ausserhalb"  # Prämienhöhe steht nicht im Korpus
     elif _RE["eigene"].search(text):
         typ, absicht = "uebergabe", "eigene_daten"
     elif zahlen["rechnung"] and (zahlen["franchise"] or ausg):
@@ -710,8 +755,12 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
     else:
         typ, absicht = "uebergabe", "ausserhalb"
     fehlt = [] if typ != "rueckfrage" else [k for k in ("rechnung", "franchise", "franchise_bereits") if not zahlen.get(k)]
-    return Route(typ=typ, absicht=absicht, sprache=s, zahlen=zahlen, franchise_ausgeschoepft=ausg,
-                 fehlt=fehlt, frage_kurz=text[:300], quelle="stichwort")
+    r = Route(typ=typ, absicht=absicht, sprache=s, zahlen=zahlen, franchise_ausgeschoepft=ausg,
+              fehlt=fehlt, frage_kurz=text[:300], quelle="stichwort")
+    # Höchstbetrag pro Jahr bei gültiger Franchise: rechnet der Code, auch ohne Modell.
+    if typ in ("antwort", "rueckfrage") and not zahlen["rechnung"] and _jahresmaximum_frage(r, text):
+        r.typ, r.absicht, r.fehlt = "antwort", "jahresmaximum", []
+    return r
 
 
 def als_json(r: Route) -> str:
