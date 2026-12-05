@@ -80,7 +80,7 @@ or add `--port 8766` to the command and open http://127.0.0.1:8766 instead.
 
 - In the portal, open the assistant (bottom right) and click the sample-bill example «Konsultation 180, Labor 420, Röntgen 600 Franken …» (answer: 1,200 francs, with a «Rechenweg» card). Or hold the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
 - Language: the portal assistant detects German, French or Italian by itself. The answer dialect (for example «Baseldeutsch») applies to German questions only. English is not supported and is politely declined.
-- Speech output is off by default: tick «Antwort vorlesen» in the assistant. Spoken questions are read aloud; typed questions are answered as text.
+- Speech output is off by default: tick «Antwort vorlesen» in the assistant. Spoken and typed questions are then read aloud.
 - `--mithoeren`: Apertus listens along and corrects misheard words from Whisper. For this the recording is sent to the Apertus gateway (recordings in which the insurance number or other protected data is detected stay local); without the flag the audio never leaves the laptop.
 - `--basel-stimme` (works only together with `--core`): choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen». Only the reviewed Basel sentences are spoken with this voice; anything else is read by the Standard German voice. The Basel voice is CC BY-NC 4.0 (non-commercial).
 - Without both flags the bot runs with Whisper and the Standard German voice only.
@@ -131,7 +131,7 @@ oder `--port 8766` anhängen und http://127.0.0.1:8766 öffnen.
 
 - Im Portal den Assistenten unten rechts öffnen und das Beispiel «Konsultation 180, Labor 420, Röntgen 600 Franken …» anklicken (Antwort: 1'200 Franken, mit Karte «Rechenweg»). Oder die Mikrofontaste halten oder tippen. Zum Beispiel: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (Antwort: 370 Franken, mit Quellen).
 - Sprache: Der Assistent im Portal erkennt Deutsch, Französisch und Italienisch selbst. Der Dialekt der Antwort (etwa «Baseldeutsch») gilt nur für deutsche Fragen. Englisch wird nicht unterstützt und freundlich abgelehnt.
-- Sprachausgabe ist zuerst aus: im Assistenten «Antwort vorlesen» ankreuzen. Gesprochene Fragen werden vorgelesen, getippte als Text beantwortet.
+- Sprachausgabe ist zuerst aus: im Assistenten «Antwort vorlesen» ankreuzen. Dann werden gesprochene und getippte Fragen vorgelesen.
 - `--mithoeren`: Apertus hört mit und korrigiert falsch verstandene Wörter von Whisper. Dafür geht die Aufnahme an das Apertus-Gateway (Aufnahmen, in denen die Versichertennummer oder andere geschützte Daten erkannt werden, bleiben lokal); ohne die Option verlässt der Ton den Laptop nie.
 - `--basel-stimme` (nur zusammen mit `--core`): «Baseldeutsch» wählen, «Antwort vorlesen» und dann «Im Dialekt sprechen» ankreuzen. Nur die geprüften Basler Sätze spricht diese Stimme, alles andere die hochdeutsche Stimme. Die Basler Stimme steht unter CC BY-NC 4.0 (nicht kommerziell).
 - Ohne beide Optionen läuft der Bot nur mit Whisper und der hochdeutschen Stimme.

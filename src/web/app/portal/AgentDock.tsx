@@ -401,10 +401,6 @@ export function AgentDock({ open, onOpenChange, customerName, request, launcherH
                 Im Dialekt sprechen (Prototyp)
               </label>
             )}
-            {speak && (
-              // Wie auf #assistent: Der Server liest getippte Fragen (noch) nicht vor.
-              <small>Vorgelesen werden gesprochene Fragen; getippte Fragen kommen als Text.</small>
-            )}
           </div>
           <p className="p-agent-disclaimer">
             KI-Assistent · keine Beratung. Bitte keine Versichertennummern oder
