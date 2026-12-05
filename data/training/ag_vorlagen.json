@@ -1,0 +1,15 @@
+{
+ "start": "Bi ere Rächnig vo {r} Franke und ere Franchise vo {f} Franke:",
+ "start_bereits": "Bi ere Rächnig vo {r} Franke und ere Franchise vo {f} Franke, wo scho {f0} Franke devo aagrächnet sind:",
+ "start_kind": "Bi ere Rächnig vo {r} Franke für es Chind, ohni Franchise:",
+ "franchise": "Zersch zahled Si {af} Franke sälber, das isch de Räscht vo Ihrere Franchise.",
+ "franchise_ausgeschoepft": "Ihri Franchise isch scho ufbrucht, drum chunnt do nüt meh dezue.",
+ "selbstbehalt": "Vom Räscht, also {rest} Franke, zahled Si 10 Prozänt Selbstbehalt, das sind {sb} Franke.",
+ "selbstbehalt_ganze_rechnung": "Vo de Rächnig, {rest} Franke, zahled Si 10 Prozänt Selbstbehalt, das sind {sb} Franke.",
+ "obergrenze": "Vom Räscht, {rest} Franke, wärs 10 Prozänt, aber de Selbstbehalt isch uf {max} Franke pro Johr begränzt. Si zahled drum nur {sb} Franke.",
+ "obergrenze_ganze_rechnung": "Vo de Rächnig, {rest} Franke, wärs 10 Prozänt, aber de Selbstbehalt isch uf {max} Franke pro Johr begränzt. Si zahled drum nur {sb} Franke.",
+ "kein_selbstbehalt": "Di ganz Rächnig fallt under d Franchise, en Selbstbehalt chunnt no ned dezue.",
+ "total": "Zäme zahled Si {p} Franke, d Versicherig übernimmt {v} Franke.",
+ "annahme": "Debi gang ich vom vereifachte Grundmodell us: D Rächnig isch anerchannt, ohni Spitalbiitrag und ohni Sonderfäll.",
+ "kein_rat": "Das isch e allgemeini Information, kei verbindlichi Beurteilig vo Ihrere Abrächnig."
+}
