@@ -1,12 +1,55 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 23:55
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Sa 5.12.2026, 01:30
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
 Diese Datei führt keine Liste der Pull Requests mehr: Die veraltet schneller, als ein PR gemergt wird. Was offen und was gemergt ist, zeigen `gh pr list --repo SheylaSam/basel-css`, `gh issue list --repo SheylaSam/basel-css` und `git log origin/main`. Hier steht, was sich daraus nicht ablesen lässt. Verbindlich für Ordner und Schnittstellen ist [struktur.md](struktur.md).
 
 Wir mergen nicht selbst.
+
+## Zwei Wege bis 11:00 (Entscheid Andrea und Josip, Sa 5.12., 01:15)
+
+Ziel: Wir heben uns mit eigenem Feintuning ab, haben aber einen fertigen Weg, falls es nicht rechtzeitig steht. Ausgabe-Dialekte: Hochdeutsch (Referenz), Baseldeutsch, Aargauerdeutsch.
+
+| | WG A: Feintuning | WG B: bestehender Weg |
+| --- | --- | --- |
+| Wer | Josip | Sheyla, Andrea |
+| Was | Apertus mit LoRA auf eigenen Trainingsdaten, spricht hd, bs, ag | Core wie gemergt: geprüfte hochdeutsche Antwort, Mundart aus `dialekt_saetze.json` (Rechnungen) und `dialekt.umschreiben` (Rest) |
+| Läuft in der Demo | nur bei «Go» um 08:00 | sonst immer |
+
+### WG A: Feintuning (Josip)
+
+**Daten:** `data/training/`, erzeugt mit `python3 src/training/trainingsdaten.py`. Felder `dialekt`, `frage`, `antwort`, `quelle`, `geprueft`; `chat.jsonl` im Chat-Format für den Trainer, `umschreiben.jsonl` für die Aufgabe «hochdeutsche Antwort → Dialekt». Die richtigen Antworten kommen nur aus geprüften Quellen: Rechenfälle aus dem Code (exakte Beträge), Testlauf-Antworten des Core. Basler Antworten der Rechenfälle hat Andrea geprüft. Alles mit `geprueft: false` (Aargau, umgeschriebene Testlauf-Fragen) ist von Apertus umgeschrieben und von niemandem gelesen.
+
+**Empfohlener Einbau:** Das feingetunte Modell ersetzt nur das Umschreiben in den Dialekt (`dialekt.umschreiben`). Der Core liefert weiter die geprüfte hochdeutsche Antwort, Schutzregeln und Rechnung bleiben vor dem Modell. So kann das Feintuning keine falsche Auskunft erzeugen, die heute verhindert wird, und der Einbau ist eine Zeile (Modellname bzw. Endpunkt).
+
+**Zuerst klären (bis 03:00), sonst ist WG A nicht machbar:**
+1. GPU für Training **und** für die Demo. Das CSCS-Gateway bedient nur die Basismodelle, keinen eigenen Adapter.
+2. Welches Apertus (8B ist in der Zeit realistisch, 70B kaum).
+3. Regel: Feingetuntes Apertus ist weiter Apertus. Bei Lisa schriftlich bestätigen lassen.
+
+**Meilensteine:** 03:00 Training läuft · 06:00 Adapter fertig · 08:00 Go/No-go.
+
+**Go um 08:00 nur, wenn alles erfüllt ist:**
+1. Das Modell ist im Demo-Aufbau erreichbar (nicht nur auf dem Trainingsrechner).
+2. 20 Fragen, die nicht im Training waren: alle Beträge exakt gleich wie Hochdeutsch in mindestens 19.
+3. Andrea liest 10 Basler Antworten: mindestens 8 «klingt echt».
+4. Antwort inklusive Dialekt in höchstens 10 s.
+
+Sonst gilt WG B. Im Pitch dann ehrlich: Feintuning-Pipeline und eigener Datensatz gebaut, mit dem gemessenen Stand.
+
+### WG B: bestehender Weg (Sheyla, Andrea)
+
+| Wer | Bis | Was |
+| --- | --- | --- |
+| Andrea | 03:00 | #72 nach Merge: Testlauf und Angriffe auf `main`, Zahlen in `messung-core.md`, Core einfrieren. |
+| Andrea | 06:00 | `core.verstehen` (Variante 1, #63) in den Sprachserver einbauen. Bereich von Josip, er ist in WG A: Andrea baut, Josip liest den PR. |
+| Andrea | 08:00 | Ende-zu-Ende-Probe auf `main`: 4 Demo-Fragen (Rechnung, Erklärung, Empfehlung abgelehnt, Notfall), davon eine auf Baseldeutsch. |
+| Sheyla | 11:00 | Report, Deck, Video-Skript. Aargauer Fassungen: niemand im Team spricht Aargauerdeutsch, darum im Pitch «eingebaut, nicht von Muttersprachlern geprüft». |
+| alle | 08:00–11:00 | nur Fehlerbehebung und Generalprobe auf `main` |
+
+**Ab 11:00:** kein Code mehr, nur Report, Deck, Video. Abgabe 14:30.
 
 ## Messwerte vom 4.12.2026
 
