@@ -157,6 +157,28 @@ class Musterrechnung(unittest.TestCase):
         self.assertNotEqual(r.absicht, "jahresmaximum")
 
 
+class Fundort(unittest.TestCase):
+    """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
+
+    def test_feste_antwort_mit_quellen(self):
+        from core import router
+        from core.antwort import _mit_quellen
+
+        for sprache, frage in (("de", "Wo finde ich die offiziellen Informationen zur Franchise?"),
+                               ("fr", "Où trouver les informations officielles sur la quote-part?"),
+                               ("it", "Dove trovo le informazioni ufficiali sulla franchigia?")):
+            r = router.Route(typ="antwort", absicht="erklaerung", sprache=sprache)
+            a = _mit_quellen(frage, [], r)
+            self.assertIn("fedlex.admin.ch", a["text"], sprache)
+            self.assertEqual(a["quellen"][:2], ["Q01", "Q03"], sprache)
+
+    def test_eigene_daten_bleiben_beim_modell(self):
+        from core.antwort import fundort_frage
+
+        self.assertFalse(fundort_frage("Wo kann ich nachlesen, wie viel Selbstbehalt ich schon bezahlt habe?"))
+        self.assertFalse(fundort_frage("Wo finde ich meine Police?"))
+
+
 class WeitereRechnung(unittest.TestCase):
     """Dialog D9: zweite Rechnung im selben Jahr rechnet mit der schon bezahlten Franchise."""
 

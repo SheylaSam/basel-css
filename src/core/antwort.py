@@ -539,6 +539,40 @@ JAHRESMAX = {
 }
 
 
+# «Wo finde ich die offiziellen Informationen?» (Mindestumfang der Challenge): feste Antwort aus den Quellen.
+FUNDORT_FRAGE = re.compile(
+    r"\b(wo|wie)\b.{0,40}\b(finde|nachlesen|nachschauen|steht|stehen|informieren)\b.{0,60}\b(offiziell\w*|gesetz\w*|regeln|amtlich\w*|verbindlich\w*)|"
+    r"\b(offiziell\w*|amtlich\w*)\b.{0,30}\b(information\w*|quelle\w*|angaben|regeln)\b.{0,40}\b(wo|finden|nachlesen)\b|"
+    r"\boù\b.{0,60}\b(officiel\w*|loi|légal\w*|règles)\b|\b(informations?|sources?) officiel\w*.{0,30}\boù\b|"
+    r"\bdove\b.{0,60}\b(ufficial\w*|legge|legal\w*|regole)\b|\b(informazioni|fonti) ufficial\w*.{0,30}\bdove\b",
+    re.I,
+)
+FUNDORT = {
+    "de": "Verbindlich sind das Krankenversicherungsgesetz, Artikel 64, und die Verordnung über die Krankenversicherung, "
+          "Artikel 103, beide auf fedlex.admin.ch. Verständlich erklärt das Bundesamt für Gesundheit Franchise und "
+          "Selbstbehalt auf bag.admin.ch, Franchisen vergleichen können Sie auf priminfo.admin.ch. Ihre eigenen Beträge "
+          "zeigt die Leistungsabrechnung, bei der CSS auch in myCSS. Die Links stehen unten bei den Quellen.",
+    "fr": "Les textes contraignants sont la loi sur l'assurance-maladie, article 64, et l'ordonnance sur l'assurance-maladie, "
+          "article 103, tous deux sur fedlex.admin.ch. L'Office fédéral de la santé publique explique la franchise et la "
+          "quote-part sur bag.admin.ch, et vous pouvez comparer les franchises sur priminfo.admin.ch. Vos propres montants "
+          "figurent sur le décompte de prestations, à la CSS aussi dans myCSS. Les liens figurent ci-dessous dans les sources.",
+    "it": "Sono vincolanti la legge sull'assicurazione malattie, articolo 64, e l'ordinanza sull'assicurazione malattie, "
+          "articolo 103, entrambe su fedlex.admin.ch. L'Ufficio federale della sanità pubblica spiega franchigia e aliquota "
+          "su bag.admin.ch, e può confrontare le franchigie su priminfo.admin.ch. I suoi importi figurano nel conteggio "
+          "delle prestazioni, alla CSS anche in myCSS. I link sono qui sotto tra le fonti.",
+}
+
+
+def fundort_frage(text: str) -> bool:
+    return bool(FUNDORT_FRAGE.search(text or ""))
+
+
+def _fundort_antwort(r: Route) -> dict:
+    s = r.sprache
+    ids = quellen.gueltige(["Q01", "Q03", "E01", "E06", "E11"], s)
+    return {"typ": "antwort", "text": FUNDORT[s], "quellen": ids, "sprache": s}
+
+
 def _jahresmaximum_antwort(r: Route) -> dict:
     """Höchstbetrag pro Kalenderjahr: Franchise plus Jahresobergrenze des Selbstbehalts (700, Kinder 350)."""
     s = r.sprache
@@ -555,6 +589,8 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     s = r.sprache
     if r.absicht == "jahresmaximum" and r.zahlen.get("franchise") is not None:
         return _jahresmaximum_antwort(r)
+    if r.typ == "antwort" and r.zahlen.get("rechnung") is None and fundort_frage(text):
+        return _fundort_antwort(r)
     ergebnis = _rechnung_fuer(r) if r.typ == "antwort" else None
     if ergebnis:
         return _rechnung_antwort(r, ergebnis)
