@@ -106,6 +106,41 @@ export default function App() {
   const [dialect, setDialect] = useState("");
   const conversation = useConversation(mode, language, speak, dialect, dialectVoice);
   const { phase, turns, capabilities } = conversation;
+  // Dialektstimmen schon beim Laden aus /voice/health lesen, damit der Schalter
+  // «Im Dialekt sprechen» vor der ersten Frage erscheint (und nach einem Fehler
+  // nicht verschwindet). Sobald ein Gespräch läuft, gilt die Angabe des Servers.
+  const [healthVoices, setHealthVoices] = useState<string[]>([]);
+  useEffect(() => {
+    // Läuft ein Gespräch, gilt die Angabe des Servers (capabilities). Nach jedem Gesprächsende
+    // wird neu gelesen, damit ein neu gestarteter Server ohne Stimme keine alte Liste hinterlässt.
+    if (mode !== "server" || capabilities) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    const timer = setTimeout(() => controller.abort(), 4000);
+    fetch("/voice/health", { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : undefined))
+      .then((health: { dialectVoices?: unknown } | undefined) => {
+        if (cancelled) return;
+        const voices = health?.dialectVoices;
+        setHealthVoices(Array.isArray(voices) ? voices.filter((voice): voice is string => typeof voice === "string") : []);
+      })
+      .catch(() => {
+        // Server nicht erreichbar: keine Stimme anbieten.
+        if (!cancelled) setHealthVoices([]);
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [mode, capabilities]);
+  const dialectVoices = capabilities?.dialectVoices ?? healthVoices;
+  // Gibt es die Stimme nicht mehr (Dialekt gewechselt, Server ohne Stimme), den Schalter zurücksetzen.
+  const voiceAvailable = Boolean(dialect) && dialectVoices.includes(dialect);
+  useEffect(() => {
+    if (!voiceAvailable) setDialectVoice(false);
+  }, [voiceAvailable]);
   const micButton = useRef<HTMLButtonElement>(null);
   const latest = turns.at(-1);
   const active = ["listening", "thinking", "speaking"].includes(phase);
@@ -309,7 +344,7 @@ export default function App() {
               />
               <span>Antwort vorlesen</span>
             </label>
-            {speak && dialect && capabilities?.dialectVoices?.includes(dialect) && (
+            {speak && voiceAvailable && (
               <label className="setting setting-check one-more-thing">
                 <input
                   type="checkbox"
@@ -317,7 +352,7 @@ export default function App() {
                   onChange={(event) => setDialectVoice(event.target.checked)}
                   disabled={phase === "listening"}
                 />
-                <span>Im Dialekt sprechen</span>
+                <span>Im Dialekt sprechen (lokale Computerstimme, Prototyp)</span>
               </label>
             )}
           </div>
