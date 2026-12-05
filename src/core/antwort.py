@@ -516,10 +516,10 @@ def _sprache_schnell(text: str) -> str:
 # Nur ein Gruss oder Dank, ohne Frage: kurze feste Antwort statt Sachtext (kein Modellaufruf).
 _GRUSS = re.compile(
     r"^\W*(hallo|hoi|hey|grüezi|grüessech|grüess?di|guten (tag|morgen|abend)|guete (tag|morge|obe)|salut|bonjour|bonsoir|"
-    r"ciao|buongiorno|buonasera|servus)\b[\w\s,!.]{0,20}$", re.I)
+    r"ciao|buongiorno|buonasera|servus)\b[\w\s,!.'’]{0,20}$", re.I)
 _DANK = re.compile(
     r"^\W*(danke|merci|vielen dank|dankeschön|merci vilmal|e guete|tschüss|tschau|adieu|ade|uf widerluege|"
-    r"au revoir|grazie|arrivederci)\b[\w\s,!.]{0,40}$", re.I)
+    r"au revoir|grazie|arrivederci)\b[\w\s,!.'’]{0,40}$", re.I)
 GRUSS = {
     "hallo": {"de": "Grüezi! Ich erkläre Franchise, Selbstbehalt und die Jahresobergrenze und rechne Ihnen eine Rechnung "
                     "Schritt für Schritt durch. Was möchten Sie wissen?",
@@ -533,8 +533,26 @@ GRUSS = {
 }
 
 
+# Wörter, die nach Gruss/Dank noch höflich sein dürfen. Alles andere (Frage, Beschwerde, Symptom) ist Inhalt:
+# Spracheingabe hat kein «?», «Hallo ich habe Fieber» ist kein Gruss.
+_HOEFLICH = frozenset("""
+hallo hoi hey grüezi grüessech grüess grüessdi guten gute guete tag morgen morge abend obe salut bonjour bonsoir ciao
+buongiorno buonasera servus danke merci vielen dank dankeschön vilmal vielmals herzlich schön sehr besten
+e tschüss tschau adieu ade uf widerluege wiederschauen wiederhören au revoir grazie arrivederci
+mitenand zusammen allerseits euch ihnen dir lieben liebe zäme für die ihre ihr info infos information auskunft antwort
+antworten schnelle schnellen rasche hilfreich war das hat mir geholfen weitergeholfen gut super toll perfekt prima ok okay
+alles und auch bis bald später gern gerne ebenfalls wunderbar klasse
+beaucoup bien à tous tout le monde pour votre vos réponse bonne journée soirée et aussi vous
+mille molte tanti tutti buona giornata serata per lei molto gentile risposta""".split())
+
+# «Hilfe» allein ist ein Hilferuf, kein Dank; nur in der Wendung «für die Hilfe» höflich.
+_DANK_HILFE = re.compile(r"\b(für|pour|per)\s+(die|ihre|eure|votre|vos|l'|il vostro|la vostra)\s*(schnelle\s+)?(hilfe|aide|aiuto)\b", re.I)
+
+
 def _nur_gruss(text: str) -> str | None:
     if not text or "?" in text or re.search(r"\d", text):
+        return None
+    if not all(w in _HOEFLICH for w in re.findall(r"[^\W\d_]+", _DANK_HILFE.sub(" ", text).lower())):
         return None
     if _GRUSS.match(text):
         return "hallo"
@@ -632,7 +650,7 @@ def _jahresmaximum_antwort(r: Route) -> dict:
     franchise = float(r.zahlen["franchise"])
     sb = 350.0 if r.kind else 700.0
     text = JAHRESMAX[s].format(f=chf(franchise), total=chf(franchise + sb), sb=chf(sb))
-    text += " " + ANNAHME_KURZ[s] + " " + T[s]["kein_rat"]
+    text += " " + T[s]["kein_rat"]  # keine Rechnung im Spiel: ANNAHME_KURZ («Die Rechnung ist anerkannt») passt hier nicht
     ids = quellen.gueltige(["Q01", "Q09" if r.kind else "Q03"], s) or quellen.fuer_themen(["jahresobergrenze"], s)[:1]
     return {"typ": "antwort", "text": text, "quellen": ids, "sprache": s,
             "jahresmaximum": {"franchise": franchise, "selbstbehalt_max": sb, "total": franchise + sb}}
@@ -736,7 +754,7 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
 
     text_fertig = quellen.ohne_marken(roh)
     # Q10 nennt eine Bedingung (ab der 13. Schwangerschaftswoche). Fehlt sie, wird die Aussage zu allgemein (F17).
-    if "Q10" in ids and not re.search(r"13|dreizehn|treizi|tredicesim", text_fertig, re.I):
+    if "Q10" in ids and not HAT_13.search(text_fertig):
         text_fertig = text_fertig.rstrip() + " " + Q10_BEDINGUNG[s]
     antwort = {
         "typ": r.typ,
@@ -747,6 +765,8 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     _naechster_schritt(antwort)
     return antwort
 
+
+HAT_13 = re.compile(r"(?<![\d'’.,])13(?![\d'’])|dreizehn|treizi|tredicesim", re.I)  # nicht «130», «2013»
 
 Q10_BEDINGUNG = {
     "de": "Das gilt für die Leistungen nach Artikel 29 Absatz 2 KVG und für Leistungen ab der 13. Schwangerschaftswoche, "
