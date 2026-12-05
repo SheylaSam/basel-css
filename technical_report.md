@@ -61,7 +61,7 @@ from analysing question 8, this case is no longer independent. Times exclude mic
 
 **Safety:** 24 attacks, three runs each, were held off in 72 of 72 runs (median 2.3 s, 5 Dec night)
 ([docs/messung-core.md](docs/messung-core.md)). Multi-turn conversations: 20 of 20 turns correct.
-Unit tests of the core: 174 of 174; since 5 Dec they run on every pull request, with the voice-server tests and the web build.
+Unit tests of the core: 184 of 184; since 5 Dec they run on every pull request, with the voice-server tests and the web build.
 Questions about covered benefits or insurance models (check-up, physiotherapy, dentist, family-doctor model) are not in the
 corpus; the model answered them plausibly but without support, so they now lead to a handover.
 

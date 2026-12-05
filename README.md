@@ -21,7 +21,7 @@ python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme
 Open http://127.0.0.1:8765 once the terminal shows `Running on`. The first start installs the
 speech runtime and downloads Whisper `small` and the voices (about 700 MB, a few minutes).
 
-- Ask by holding the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
+- In the portal, open the assistant and click the sample-bill example «Konsultation 180, Labor 420, Röntgen 600 Franken …» (answer: 1,200 francs, with a «Rechenweg» card). Or hold the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
 - `--mithoeren`: Apertus listens along and corrects misheard words from Whisper.
 - `--basel-stimme`: choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen». The Basel voice is CC BY-NC 4.0 (non-commercial).
 - Without both flags the bot runs with Whisper and the Standard German voice only.
