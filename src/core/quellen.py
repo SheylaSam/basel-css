@@ -98,8 +98,20 @@ def gueltige(ids: list[str], sprache: str = "de") -> list[str]:
     return [i for i in ids if i in bekannt]
 
 
+_VERWEIS = re.compile(
+    r"\b(laut|gemäss|gemäß|selon|secondo)\s*[\[(]\s*(?:(?:Quellen?|Source|Sources|Fonte|Fonti)\s*:?\s*)?"
+    r"[QEKB]\d{2,3}(?:\s*[,;/und&et]+\s*[QEKB]\d{2,3})*\s*[\])]",
+    re.I,
+)
+_VERWEIS_ERSATZ = {"laut": "laut den Quellen", "gemäss": "gemäss den Quellen", "gemäß": "gemäss den Quellen",
+                   "selon": "selon les sources", "secondo": "secondo le fonti"}
+
+
 def ohne_marken(text: str) -> str:
     """Entfernt [E01]-Marken für die Anzeige und die Sprachausgabe."""
+    # «Laut [Q03] beträgt …» ergäbe ohne Marke «Laut beträgt …»: Verweis sprachlich ersetzen.
+    text = _VERWEIS.sub(lambda m: _VERWEIS_ERSATZ[m.group(1).lower()][0].upper() + _VERWEIS_ERSATZ[m.group(1).lower()][1:] if m.group(1)[0].isupper()
+                        else _VERWEIS_ERSATZ[m.group(1).lower()], text)
     text = _MARKE.sub("", text)
     text = ID_MUSTER.sub("", text)
     text = re.sub(r"\(\s*(?:Quellen?|Source|Fonte)?\s*:?\s*\)", "", text)
