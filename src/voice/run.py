@@ -42,7 +42,7 @@ def main():
     parser.add_argument("--port", default="8765")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
-        parser.error("Python 3.11 oder neuer wird benötigt. Starte mit python3.11 oder python3.12.")
+        parser.error("Python 3.11 oder neuer wird benötigt. Starten Sie mit python3.11 oder python3.12.")
     if sys.version_info[:2] not in UNTERSTUETZT:
         anderes = passendes_python()
         if not anderes:

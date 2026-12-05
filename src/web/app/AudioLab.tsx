@@ -112,7 +112,7 @@ export function AudioLab({ enabled }: { enabled: boolean }) {
         </p>
         {!enabled && (
           <p className="lab-note">
-            Wähle «Lokaler Sprachserver» und starte den ASR-Adapter, um die
+            Wählen Sie «Lokaler Sprachserver» und starten Sie den ASR-Adapter, um die
             Testaudios zu verarbeiten.
           </p>
         )}

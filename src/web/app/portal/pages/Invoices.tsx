@@ -97,7 +97,7 @@ function PaymentRow({ payment }: { payment: OpenPayment }) {
         )}
       </div>
       <div className="m-payment-amount">
-        <small>Du bezahlst</small>
+        <small>Sie bezahlen</small>
         <b>CHF {payment.amount}</b>
       </div>
       <button
@@ -176,11 +176,11 @@ export function InvoicedPage() {
         </div>
         <div className="m-chart-legend" aria-hidden="true">
           <span className="is-css">CSS zahlt</span>
-          <span className="is-own">Deine Eigenbeteiligung</span>
+          <span className="is-own">Ihre Eigenbeteiligung</span>
         </div>
         <div className="m-totals">
           <div>
-            <small>Deine Eigenbeteiligung</small>
+            <small>Ihre Eigenbeteiligung</small>
             <b className="is-own">{CO_PAYMENT_TOTAL}</b>
             <dl>
               <div>
@@ -266,7 +266,7 @@ export function BenefitStatementPage({ id }: { id: string }) {
         </div>
       </dl>
       <Card className="m-due">
-        <small>Du bezahlst</small>
+        <small>Sie bezahlen</small>
         <b className="m-due-amount">CHF {payment.amount}</b>
         <span className={`m-due-status ${payment.overdue ? "is-overdue" : ""}`}>
           {payment.overdue ? (
@@ -279,7 +279,7 @@ export function BenefitStatementPage({ id }: { id: string }) {
             </>
           )}
         </span>
-        <p className="m-muted">Bitte gib die Zahlung in deinem eBill-Postfach frei.</p>
+        <p className="m-muted">Bitte geben Sie die Zahlung in Ihrem eBill-Postfach frei.</p>
       </Card>
       <Notice
         tone="grey"
@@ -297,7 +297,7 @@ export function BenefitStatementPage({ id }: { id: string }) {
           )
         }
       >
-        Brauchst du mehr Zeit? Du kannst die Zahlungsfrist einmal um 28 Tage verlängern.
+        Brauchen Sie mehr Zeit? Sie können die Zahlungsfrist einmal um 28 Tage verlängern.
       </Notice>
       <AskButton
         label="Fragen zu dieser Abrechnung? Assistent fragen"
@@ -305,7 +305,7 @@ export function BenefitStatementPage({ id }: { id: string }) {
           ask(`Ich habe eine Leistungsabrechnung über CHF ${payment.amount}. Warum muss ich das selbst bezahlen?`)
         }
       />
-      <Section title="Für dich abgerechnet">
+      <Section title="Für Sie abgerechnet">
         <p className="m-muted">Diese Rechnung haben wir direkt bezahlt.</p>
         <Card className="m-settled">
           <div>
@@ -313,7 +313,7 @@ export function BenefitStatementPage({ id }: { id: string }) {
             <small>{PROVIDER}</small>
           </div>
           <div className="m-payment-amount">
-            <small>Du bezahlst</small>
+            <small>Sie bezahlen</small>
             <b>CHF {payment.amount}</b>
           </div>
           <button className="m-btn is-primary is-small" onClick={() => setHint("Demo: Die Rechnungsdetails sind im Prototyp nicht umgesetzt.")}>
