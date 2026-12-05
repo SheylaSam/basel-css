@@ -1,0 +1,32 @@
+{
+  "idiotikon": {
+    "available": 162031,
+    "downloaded": 162031,
+    "pages": 163,
+    "complete": true,
+    "checksum_manifest": "metadata/idiotikon_import.json"
+  },
+  "sprachatlas": {
+    "maps": 1400,
+    "maps_available": 1400,
+    "raw_files": 2802,
+    "complete": true,
+    "checksum_manifest": "metadata/sprachatlas_import.json"
+  },
+  "processed": {
+    "observations": 596616,
+    "duplicates": 0,
+    "per_region": {
+      "bern": 180223,
+      "wallis": 55007,
+      "innerschweiz": 129278,
+      "zuerich": 99774,
+      "aargau": 92794,
+      "basel": 39540
+    }
+  },
+  "notes": [
+    "Raw JSON and generated JSONL/SQLite are local and gitignored due to size.",
+    "Meaning sample for Idiotikon lemma 175393 cached separately; no complete meaning download."
+  ]
+}

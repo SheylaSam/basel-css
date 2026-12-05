@@ -1,0 +1,27 @@
+{
+  "total": 596616,
+  "per_region": {
+    "bern": 180223,
+    "wallis": 55007,
+    "innerschweiz": 129278,
+    "zuerich": 99774,
+    "aargau": 92794,
+    "basel": 39540
+  },
+  "per_canton": {
+    "BE": 180223,
+    "WS": 55007,
+    "UW": 19548,
+    "ZH": 99774,
+    "SZ": 26568,
+    "UR": 19040,
+    "ZG": 12798,
+    "LU": 51324,
+    "AG": 92794,
+    "BA": 39540
+  },
+  "missing_lemma_de": 596616,
+  "missing_coordinates": 0,
+  "duplicate_ids": 0,
+  "errors": []
+}

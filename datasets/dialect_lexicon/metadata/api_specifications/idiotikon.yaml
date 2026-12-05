@@ -1,0 +1,274 @@
+openapi: '3.0.3'
+info:
+  version: '0.4'
+  title: Schweizerisches Idiotikon digital – REST API
+  description: '<b>Quellenangabe/Attribution:</b><br>Schweizerisches Idiotikon &lt;Band/volume&gt;, &lt;Spalte/column&gt;. https://www.idiotikon.ch.'
+  termsOfService: ''
+  contact:
+    email: info@idiotikon.ch
+  license:
+    name: 'Lizenz/License: CC BY-SA 4.0'
+    url: 'https://creativecommons.org/licenses/by-sa/4.0/'
+paths:
+  '/api/lemmata':
+    get:
+      summary: Search for matching lemmata or get a dump of all lemmata
+      description: "Search for matching lemmata or get a dump of all lemmata"
+      operationId: getLemmata
+      parameters:
+        - name: query
+          in: query
+          description: "Search term"
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: "(default: 1000)"
+          schema:
+            type: integer
+          required: false
+        - name: offset
+          in: query
+          schema:
+            type: integer
+          required: false
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            'application/json':
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                    description: Hit count
+                  next:
+                    type: string
+                    description: URL of next result page
+                    nullable: true
+                  previous:
+                    type: string
+                    description: URL of previous result page
+                    nullable: true
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Lemma'
+  '/api/lemmata/{id}':
+    get:
+      summary: "Get a lemma using its lemma ID"
+      description: "Get a lemma using its lemma ID"
+      operationId: getLemmaById
+      parameters:
+        - name: id
+          in: path
+          description: lemma ID
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Lemma'
+  '/api/lemmata/{id}/meanings':
+    get:
+      summary: "Get all the meanings of the lemma specified by its ID"
+      description: "Get all the meanings of the lemma specified by its ID"
+      operationId: getMeaningsByLemmaId
+      parameters:
+        - name: id
+          in: path
+          description: lemma ID
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            'application/json':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Meaning'
+  '/api/meanings/{id}':
+    get:
+      summary: "Get a meaning using its ID"
+      description: "Get a meaning using its ID"
+      operationId: getMeaningById
+      parameters:
+        - name: id
+          in: path
+          description: meaning ID
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Meaning'
+  /api/lemmalist:
+    get:
+      summary: Search for matching lemmata
+      description: "Search for matching lemmata\n&nbsp;\nDeprecated: Use '/api/lemmata' instead"
+      operationId: lemmalist
+      deprecated: true
+      parameters:
+        - name: query
+          in: query
+          description: "Search term"
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: 'Maximum number of hits (default is 20, maximum 100)'
+          schema:
+            type: integer
+          required: false
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            'application/json':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Lemma'
+        '404':
+          description: Object not found
+  /api/meaninglist:
+    get:
+      summary: Get meanings of a lemma (using the lemma ID)
+      description: "Get meanings of a lemma (using the lemma ID).\n&nbsp;\nDeprecated: Use '/api/lemmata/{id}/meanings' instead"
+      operationId: meaninglist
+      deprecated: true
+      parameters:
+        - name: lemma_id
+          in: query
+          description: "Lemma ID"
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            'application/json':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Meaning'
+        '404':
+          description: Object not found
+  /api/meaning_by_identifier:
+    get:
+      summary: Get a meaning record using its identifier
+      description: "Get a meaning record using its identifier (ID or 'index entry:numbering')\n&nbsp;\nReturns an ordered list of objects (as described in 'meaningGetResponse')\n&nbsp;\nDeprecated: Use '/api/meanings/{id}' instead"
+      operationId: meaning_by_identifier
+      deprecated: true
+      parameters:
+        - name: identifier
+          in: query
+          description: "ID of the meaning entry (semID), or index entry as shown in the printed index (incl. vol[ume],col[umn]) followed by colon and the numbering label"
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Meaning'
+        '404':
+          description: Object not found
+  /api/lemma_by_identifier:
+    get:
+      summary: Get a lemma using its identifier
+      description: "Get a lemma using its identifier (lemma ID or index entry)\n&nbsp;\nDeprecated: Use '/api/lemmata/{id}' instead"
+      operationId: lemma_by_identifier
+      deprecated: true
+      parameters:
+        - name: identifier
+          in: query
+          description: "Lemma ID or index entry as shown in the printed index (incl. vol[ume],col[umn])"
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            'application/json':
+              schema:
+                $ref: '#/components/schemas/Lemma'
+        '404':
+          description: Object not found
+components:
+  schemas:
+    Lemma:
+      type: object
+      properties:
+        lemmaID:
+          type: integer
+        indexEntry:
+          type: string
+          description: 'lemma as shown in the printed index (incl. vol[ume],col[umn])'
+        vol:
+          type: integer
+          description: 'volume number'
+        col:
+          type: integer
+          description: 'column number'
+        url:
+          type: string
+          description: 'URL pointing to the lemma in the dictionary facsimile'
+        lemmaText:
+          type: string
+        lemmaSimple:
+          type: string
+        isMainLemma:
+          type: boolean
+        mainLemmaID:
+          type: integer
+        semEntryCount:
+          type: integer
+          description: 'number of currently present meaning entries belonging to this lemma'
+    Meaning:
+      type: object
+      properties:
+        semID:
+          type: string
+          description: "ID of the meaning entry"
+        lemmaIndexEntry:
+          type: string
+          description: 'Index entry of the lemma as shown in the printed index'
+        semShortDescription:
+          type: string
+          description: 'Meaning definition without parent definitions'
+        semDescription:
+          type: string
+          description: Complete meaning definition including parent definitions'
+        vol:
+          type: integer
+          description: 'volume number'
+        col:
+          type: integer
+          description: 'column number'
+        numLabel:
+          type: string
+          description: "numbering label, e.g. '2. a)'"
+        numLabelShort:
+          type: string
+          description: "numbering label without punctuation/space, e.g. '2a'"
+        lemmaID:
+          type: integer
