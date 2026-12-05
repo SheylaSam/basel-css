@@ -92,7 +92,17 @@ def main():
     parser.add_argument("--omnivoice", action="store_true",
                         help="Liest de/fr/it mit OmniVoice vor, Satz für Satz (eigene Umgebung mit PyTorch, Modell ~3,3 GB, CC-BY-NC)")
     parser.add_argument("--port", default="8765")
+    parser.add_argument("--apertus-v2", metavar="URL",
+                        help="Apertus CSS V2 über SSH-Tunnel (scripts/clariden_tunnel.sh), z.B. http://127.0.0.1:18800")
+    parser.add_argument("--apertus-v2-token-datei", metavar="PFAD",
+                        help="Optional: Datei mit Bearer-Token für den V2-Server (nie ins Repo)")
+    parser.add_argument("--apertus-v2-hoeren", action="store_true",
+                        help="Opt-in: Aufnahmen gehen zusätzlich an Clariden (Dialekterkennung, Hörfassung)")
+    parser.add_argument("--lexikon", metavar="PFAD",
+                        help="Optional: lexicon.sqlite (Dialektbelege nur in der Technikansicht)")
     args = parser.parse_args()
+    if args.apertus_v2 and not args.core:
+        parser.error("--apertus-v2 benötigt --core core:answer")
     if args.basel_stimme and not args.core:
         print("Hinweis: --basel-stimme braucht --core und wird ohne --core ignoriert (kein Download).", flush=True)
         args.basel_stimme = False
@@ -158,6 +168,14 @@ def main():
         command += ["--verstehen", "core.hoeren:verstehen"]
     if args.basel_stimme:
         command += ["--dialekt-stimme", f"bs={basel}"]
+    if args.apertus_v2:
+        command += ["--apertus-v2", args.apertus_v2]
+        if args.apertus_v2_hoeren:
+            command += ["--apertus-v2-hoeren"]
+        if args.apertus_v2_token_datei:
+            command += ["--apertus-v2-token-datei", args.apertus_v2_token_datei]
+    if args.lexikon:
+        command += ["--lexikon", args.lexikon]
     if args.omnivoice:
         command += ["--omnivoice-python", str(omni_python)]
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
