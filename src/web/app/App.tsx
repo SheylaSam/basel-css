@@ -105,7 +105,9 @@ export default function App() {
   // Französisch und Italienisch antworten und sprechen in ihrer Sprache.
   // Ein Wechsel beendet das laufende Gespräch (useConversation).
   const [language, setLanguage] = useState<Language>("de");
-  const dialectAllowed = language === "de";
+  // Dialekt bei «Deutsch» und «Automatisch erkennen»; bei «auto» greift er nur,
+  // wenn die Frage deutsch erkannt wird (Server/Core prüfen die Antwortsprache).
+  const dialectAllowed = language !== "fr" && language !== "it";
   // Vorlesen ist ein optionales Zusatzziel; die Textantwort zählt.
   const [speak, setSpeak] = useState(false);
   // «One more thing»: die Dialektfassung mit lokaler Dialektstimme vorlesen.
@@ -404,7 +406,7 @@ export default function App() {
                   const next = event.target.value as Language;
                   setLanguage(next);
                   // Dialekt gibt es nur für deutsche Antworten.
-                  if (next !== "de") {
+                  if (next === "fr" || next === "it") {
                     setDialect("");
                     setDialectVoice(false);
                   }
@@ -486,6 +488,13 @@ export default function App() {
             <p className="language-note">
               Vorgelesen werden zurzeit nur gesprochene Fragen; getippte Fragen und
               Beispielfragen beantwortet der Assistent als Text.
+            </p>
+          )}
+          {dialectAllowed && dialect && language === "auto" && (
+            <p className="language-note">
+              Der Dialekt gilt nur, wenn Ihre Frage als Deutsch erkannt wird. Auf
+              Französisch oder Italienisch antwortet der Assistent in dieser Sprache, ohne
+              Dialekt.
             </p>
           )}
           {dialectAllowed && dialect && (
