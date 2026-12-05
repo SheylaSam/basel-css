@@ -164,7 +164,9 @@ class RueckfrageOhneZahlen(unittest.TestCase):
         from core import router
 
         for frage in ("Meine Rechnung ist da. Was zahle ich selbst?", "Wie viel bezahle ich von der Arztrechnung?",
-                      "J'ai reçu une facture. Combien je paie ?", "Ho ricevuto una fattura, quanto pago?"):
+                      "J'ai reçu une facture. Combien je paie ?", "Ho ricevuto una fattura, quanto pago?",
+                      # indirekte Frage, so transkribiert Whisper CSS-Aufnahme 8 (Wallis)
+                      "Ich habe gerade eine Rechnung bekommen und weiss nicht, wie viel ich davon selber zahle."):
             r = router.Route(typ="antwort", absicht="erklaerung", sprache="de")
             r = router._plausibel(r, frage, [])
             self.assertEqual(r.typ, "rueckfrage", frage)
