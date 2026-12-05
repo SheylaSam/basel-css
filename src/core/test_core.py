@@ -336,6 +336,51 @@ class EchoThemenname(unittest.TestCase):
         self.assertIsNotNone(uebernommener_satz(antwort, frage, "Die Kostenbeteiligung besteht aus Franchise und Selbstbehalt."))
 
 
+class ApertusAuslastung(unittest.TestCase):
+    def setUp(self):
+        from core import llm
+
+        llm._MESSUNGEN.clear()
+
+    def test_zusammenfassung_und_stufe(self):
+        from core import llm
+
+        for s in (0.4, 0.6, 0.5):
+            llm._messen("8B", s, 20, True)
+        for s in (9.0, 12.0):
+            llm._messen("70B", s, 200, True)
+        llm._messen("hört mit", 5.0, None, False, "hoeren")
+        a = llm.auslastung()
+        self.assertEqual(a["modelle"]["8B"]["median_s"], 0.5)
+        self.assertEqual(a["modelle"]["8B"]["stufe"], "normal")
+        self.assertEqual(a["modelle"]["70B"]["tokens_pro_s"], 19.4)
+        self.assertEqual(a["modelle"]["70B"]["stufe"], "überlastet")
+        self.assertEqual(a["modelle"]["hört mit"]["stufe"], "überlastet")
+        self.assertEqual(a["stufe"], "überlastet")  # schlechtestes Modell; «hört mit» zählt nicht
+
+    def test_alte_werte_fallen_raus_und_leer_ist_unbekannt(self):
+        from core import llm
+
+        llm._MESSUNGEN.append({"t": 0, "modell": "70B", "s": 1.0, "tokens": 10, "ok": True, "art": "anfrage"})
+        self.assertEqual(llm.auslastung(), {"fenster_s": 300, "stufe": "unbekannt", "modelle": {}})
+
+    def test_chat_misst_ohne_inhalt(self):
+        import io, json
+        from unittest import mock
+        from core import llm
+
+        antwort = io.BytesIO(json.dumps({"choices": [{"message": {"content": "geheim"}}], "usage": {"completion_tokens": 7}}).encode())
+        antwort.__enter__ = lambda *a: antwort
+        antwort.__exit__ = lambda *a: None
+        with mock.patch.object(llm, "konfiguriert", return_value=True), \
+             mock.patch.dict("os.environ", {"LLM_NAME": "swiss-ai/Apertus-70B", "LLM_BASE_URL": "http://x", "LLM_API_KEY": "k"}), \
+             mock.patch("urllib.request.urlopen", return_value=antwort):
+            llm.chat([{"role": "user", "content": "Frage"}])
+        m = llm._MESSUNGEN[-1]
+        self.assertEqual((m["modell"], m["tokens"], m["ok"]), ("70B", 7, True))
+        self.assertNotIn("geheim", json.dumps(list(llm._MESSUNGEN)))
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
