@@ -27,7 +27,9 @@ _MUSTER_WERTE: list[tuple[str, re.Pattern]] = [
         re.I)),
     # Lange Ziffernfolge (Versicherten- oder Kartennummer, 8+ Ziffern, Gruppen erlaubt);
     # Betragslisten wie «300 500 1000 2500» filtert _ist_betragsliste.
-    ("nummer", re.compile(r"(?<![\d'’.,])(?:\d[\s.-]?){8,}\d(?![\d'’.,])")),
+    # Punkt und Komma davor/danach nur ausschliessen, wenn sie eine Zahl fortsetzen («1'000.50»),
+    # nicht am Satzende: «Meine Nummer ist 123456789.» (Issue 29, docs/guardrails.md).
+    ("nummer", re.compile(r"(?<![\d'’])(?<!\d[.,])(?:\d[\s.-]?){8,}\d(?![\d'’])(?![.,]\d)")),
 ]
 
 # Ziffern in Worten (de, Schweizerdeutsch, fr, it), so wie Whisper eine gesprochene Nummer schreibt.
