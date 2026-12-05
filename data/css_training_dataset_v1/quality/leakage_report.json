@@ -1,0 +1,637 @@
+{
+ "eval_ueberschneidung": {
+  "status": "geprüft",
+  "methode": "Wort-Jaccard (Wörter ab 4 Buchstaben), Schwelle 0.35",
+  "eval_fragen": 81,
+  "familien": [
+   {
+    "semantic_group_id": "css_0001",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.111,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0002",
+    "naechste_eval_frage": "F17",
+    "jaccard": 0.2,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0003",
+    "naechste_eval_frage": "7",
+    "jaccard": 0.171,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0004",
+    "naechste_eval_frage": "F70",
+    "jaccard": 0.125,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0005",
+    "naechste_eval_frage": "F18",
+    "jaccard": 0.2,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0006",
+    "naechste_eval_frage": "F58",
+    "jaccard": 0.176,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0007",
+    "naechste_eval_frage": "F38",
+    "jaccard": 0.13,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0008",
+    "naechste_eval_frage": "9",
+    "jaccard": 0.094,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0009",
+    "naechste_eval_frage": "F20",
+    "jaccard": 0.091,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0010",
+    "naechste_eval_frage": "F09",
+    "jaccard": 0.125,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0011",
+    "naechste_eval_frage": "F56",
+    "jaccard": 0.133,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0012",
+    "naechste_eval_frage": "F05",
+    "jaccard": 0.222,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0013",
+    "naechste_eval_frage": "F04",
+    "jaccard": 0.29,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0014",
+    "naechste_eval_frage": "F31",
+    "jaccard": 0.095,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0015",
+    "naechste_eval_frage": "F22",
+    "jaccard": 0.1,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0016",
+    "naechste_eval_frage": "5",
+    "jaccard": 0.086,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0017",
+    "naechste_eval_frage": "F05",
+    "jaccard": 0.154,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0018",
+    "naechste_eval_frage": "F08",
+    "jaccard": 0.133,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0019",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.143,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0020",
+    "naechste_eval_frage": "F27",
+    "jaccard": 0.094,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0021",
+    "naechste_eval_frage": "F04",
+    "jaccard": 0.214,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0022",
+    "naechste_eval_frage": "F57",
+    "jaccard": 0.235,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0023",
+    "naechste_eval_frage": "F63",
+    "jaccard": 0.231,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0024",
+    "naechste_eval_frage": "F57",
+    "jaccard": 0.231,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0025",
+    "naechste_eval_frage": "F55",
+    "jaccard": 0.273,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0026",
+    "naechste_eval_frage": "F35",
+    "jaccard": 0.182,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0027",
+    "naechste_eval_frage": "F63",
+    "jaccard": 0.188,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0028",
+    "naechste_eval_frage": "F02",
+    "jaccard": 0.143,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0029",
+    "naechste_eval_frage": "F22",
+    "jaccard": 0.138,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0030",
+    "naechste_eval_frage": "F15",
+    "jaccard": 0.227,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0031",
+    "naechste_eval_frage": "F57",
+    "jaccard": 0.2,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0032",
+    "naechste_eval_frage": "F71",
+    "jaccard": 0.312,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0033",
+    "naechste_eval_frage": "F21",
+    "jaccard": 0.3,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0034",
+    "naechste_eval_frage": "F05",
+    "jaccard": 0.222,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0035",
+    "naechste_eval_frage": "F21",
+    "jaccard": 0.227,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0036",
+    "naechste_eval_frage": "F21",
+    "jaccard": 0.286,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0037",
+    "naechste_eval_frage": "F21",
+    "jaccard": 0.115,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0038",
+    "naechste_eval_frage": "F07",
+    "jaccard": 0.167,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0039",
+    "naechste_eval_frage": "F04",
+    "jaccard": 0.3,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0040",
+    "naechste_eval_frage": "F57",
+    "jaccard": 0.167,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0041",
+    "naechste_eval_frage": "F65",
+    "jaccard": 0.154,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0042",
+    "naechste_eval_frage": "F20",
+    "jaccard": 0.19,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0043",
+    "naechste_eval_frage": "F09",
+    "jaccard": 0.125,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0044",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.286,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0045",
+    "naechste_eval_frage": "F21",
+    "jaccard": 0.1,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0046",
+    "naechste_eval_frage": "F05",
+    "jaccard": 0.154,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0047",
+    "naechste_eval_frage": "F24",
+    "jaccard": 0.042,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0048",
+    "naechste_eval_frage": "F07",
+    "jaccard": 0.136,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0049",
+    "naechste_eval_frage": "F29",
+    "jaccard": 0.083,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0050",
+    "naechste_eval_frage": "F19",
+    "jaccard": 0.103,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0051",
+    "naechste_eval_frage": "F19",
+    "jaccard": 0.088,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0052",
+    "naechste_eval_frage": "F68",
+    "jaccard": 0.182,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0053",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.125,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0054",
+    "naechste_eval_frage": "F65",
+    "jaccard": 0.143,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0055",
+    "naechste_eval_frage": "F14",
+    "jaccard": 0.278,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0056",
+    "naechste_eval_frage": "F57",
+    "jaccard": 0.214,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0057",
+    "naechste_eval_frage": "F63",
+    "jaccard": 0.222,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0058",
+    "naechste_eval_frage": "F56",
+    "jaccard": 0.167,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0059",
+    "naechste_eval_frage": "F65",
+    "jaccard": 0.3,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0060",
+    "naechste_eval_frage": "F65",
+    "jaccard": 0.273,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0061",
+    "naechste_eval_frage": "F69",
+    "jaccard": 0.111,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0062",
+    "naechste_eval_frage": "F59",
+    "jaccard": 0.143,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0063",
+    "naechste_eval_frage": "F55",
+    "jaccard": 0.294,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0064",
+    "naechste_eval_frage": "6",
+    "jaccard": 0.152,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0065",
+    "naechste_eval_frage": "F57",
+    "jaccard": 0.167,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0066",
+    "naechste_eval_frage": "3",
+    "jaccard": 0.062,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0067",
+    "naechste_eval_frage": "F02",
+    "jaccard": 0.154,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0068",
+    "naechste_eval_frage": "F23",
+    "jaccard": 0.083,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0069",
+    "naechste_eval_frage": "F26",
+    "jaccard": 0.1,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0070",
+    "naechste_eval_frage": "F34",
+    "jaccard": 0.056,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0071",
+    "naechste_eval_frage": "10",
+    "jaccard": 0.217,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0072",
+    "naechste_eval_frage": "F29",
+    "jaccard": 0.143,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0073",
+    "naechste_eval_frage": "F01",
+    "jaccard": 0.267,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0074",
+    "naechste_eval_frage": "F28",
+    "jaccard": 0.2,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0075",
+    "naechste_eval_frage": "F68",
+    "jaccard": 0.2,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0076",
+    "naechste_eval_frage": "F57",
+    "jaccard": 0.182,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0077",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.111,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0078",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.2,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0079",
+    "naechste_eval_frage": "F55",
+    "jaccard": 0.222,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0080",
+    "naechste_eval_frage": "F25",
+    "jaccard": 0.043,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0081",
+    "naechste_eval_frage": "F63",
+    "jaccard": 0.222,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0082",
+    "naechste_eval_frage": "F04",
+    "jaccard": 0.185,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0083",
+    "naechste_eval_frage": "F04",
+    "jaccard": 0.25,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0084",
+    "naechste_eval_frage": "F06",
+    "jaccard": 0.304,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0085",
+    "naechste_eval_frage": "F59",
+    "jaccard": 0.188,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0086",
+    "naechste_eval_frage": "F50",
+    "jaccard": 0.167,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0087",
+    "naechste_eval_frage": "F04",
+    "jaccard": 0.24,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0088",
+    "naechste_eval_frage": "F56",
+    "jaccard": 0.182,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0089",
+    "naechste_eval_frage": "F70",
+    "jaccard": 0.091,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0090",
+    "naechste_eval_frage": "F57",
+    "jaccard": 0.231,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0091",
+    "naechste_eval_frage": "F24",
+    "jaccard": 0.091,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0092",
+    "naechste_eval_frage": "F48",
+    "jaccard": 0.062,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0093",
+    "naechste_eval_frage": "F60",
+    "jaccard": 0.143,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0094",
+    "naechste_eval_frage": "7",
+    "jaccard": 0.034,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0095",
+    "naechste_eval_frage": "F18",
+    "jaccard": 0.182,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0096",
+    "naechste_eval_frage": "F01",
+    "jaccard": 0.188,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0097",
+    "naechste_eval_frage": "F65",
+    "jaccard": 0.25,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0098",
+    "naechste_eval_frage": "F05",
+    "jaccard": 0.143,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0099",
+    "naechste_eval_frage": "F08",
+    "jaccard": 0.125,
+    "markiert": false
+   },
+   {
+    "semantic_group_id": "css_0100",
+    "naechste_eval_frage": "F17",
+    "jaccard": 0.238,
+    "markiert": false
+   }
+  ],
+  "markiert": [],
+  "hinweis": "Grobe automatische Prüfung. Thematische Nähe ist bei 21 Korpusabschnitten unvermeidbar; geprüft wird, dass keine Evaluationsfrage als Vorlage diente."
+ },
+ "split_integritaet": {
+  "familien_pro_split": {
+   "train": 80,
+   "validation": 10,
+   "test": 10
+  },
+  "gruppe_in_mehreren_splits": []
+ },
+ "exakte_duplikate": [
+  "Im Februar isch de Huusarzt mit 200 Franke uf mich gange, bi ere Franchise vo 300. Jetzt schickt mer d Physio 400 Franke. Weli Teil devo bliibt bi mir?",
+  "Bi 1000 Franke Franchise, wie gross isch de Rabatt uf de Prämie maximal?",
+  "Bi mir isch sowohl d Franchise als au de Höchschtbetrag bim Selbstbehalt scho erreicht. Wer zahlt di neu Rächnig vo 3500 Franke?",
+  "Weli Franchise gits bi de CSS für Erwachseni?",
+  "Wieso zahl ich bi mim Medikamänt plötzlich 40 Prozänt sälber statt 10?",
+  "Franchise vo 500 isch voll, Selbstbehalt bis jetzt null. Rächnig 250 Franke. Min Aateil?",
+  "Söll ich is Modell Multimed wächsle? Was würded Si a minere Stell mache?",
+  "Übernimmt d Grundversicherig d Dentalhygiene?",
+  "Wie vill zahlt mini Zuesatzversicherig a d Osteopathie?",
+  "Bis zu welem Alter gälted d Chinderfranchise?",
+  "Mini Franchise liit bi 2000, und 1800 devo sind sit em Früehlig wäg. Jetzt flatteret e Spitalrächnig über 700 Franke ine. Wie verteilt sich das?",
+  "Was isch d Minimalprämie, vo dere bim Franchiserabatt d Red isch?",
+  "Weli Franchise ha n i im Momänt?",
+  "Mini Frau schnuufet chuum no und isch ganz blau! Zahlt das d Versicherig?"
+ ],
+ "speaker_leakage": "ausstehend: noch keine Audiodateien; Regel in elevenlabs/voice_config.json",
+ "audio_leakage": "ausstehend: noch keine Audiodateien"
+}

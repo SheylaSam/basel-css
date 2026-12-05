@@ -1,0 +1,855 @@
+{
+ "stufen": {
+  "automatisch": "durchgeführt: Quellen-IDs, Rechnung nachgerechnet, Zahlen belegt, gleiche Zahlen in allen Varianten, hochdeutsche Formen in Mundart, Dialektmerkmale, Duplikate, Split-Integrität, Überschneidung mit Eval",
+  "ki_gestuetzt": "Inhalte von Claude geschrieben; keine unabhängige KI-Prüfung durchgeführt",
+  "menschlich": "Basel Pilot sprachlich freigegeben (siehe dialekt_freigabe); fachlich ausstehend (Sheyla oder Andrea); Bern (Josip), Zürich (Sheyla) ausstehend; Aargau offen"
+ },
+ "dialekt_freigabe": {
+  "basel": {
+   "von": "Andrea (spricht Baseldeutsch)",
+   "am": "2026-12-05",
+   "umfang": "Pilot, 20 Fragen und Antworten",
+   "familien": [
+    "css_0001",
+    "css_0002",
+    "css_0003",
+    "css_0004",
+    "css_0005",
+    "css_0006",
+    "css_0007",
+    "css_0008",
+    "css_0009",
+    "css_0010",
+    "css_0011",
+    "css_0012",
+    "css_0013",
+    "css_0014",
+    "css_0015",
+    "css_0016",
+    "css_0017",
+    "css_0018",
+    "css_0019",
+    "css_0020"
+   ],
+   "korrekturen": [
+    "css_0001 Frage: «wider» → «widr»"
+   ]
+  }
+ },
+ "gewichtung": {
+  "fachliche_korrektheit": 0.3,
+  "dialektauthentizitaet": 0.25,
+  "natuerlichkeit": 0.15,
+  "quellenbindung": 0.15,
+  "instruction_following": 0.1,
+  "kundenfreundlichkeit": 0.05
+ },
+ "familien": [
+  {
+   "semantic_group_id": "css_0001",
+   "topic": "calendar_year",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0002",
+   "topic": "ordinary_franchise",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0003",
+   "topic": "children_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0004",
+   "topic": "multiple_children",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0005",
+   "topic": "hospital_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0006",
+   "topic": "maternity",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0007",
+   "topic": "treatment_date",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0008",
+   "topic": "telemedicine_billing",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0009",
+   "topic": "franchise_calculator",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0010",
+   "topic": "inpatient_treatment",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0011",
+   "topic": "insurance_models",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0012",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0013",
+   "topic": "cost_calculation_cap",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0014",
+   "topic": "invoice_understanding",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0015",
+   "topic": "insurer_switch",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0016",
+   "topic": "medical_emergency",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0017",
+   "topic": "individual_recommendation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0018",
+   "topic": "data_privacy",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0019",
+   "topic": "missing_information",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0020",
+   "topic": "medical_advice",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0021",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0022",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0023",
+   "topic": "children_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0024",
+   "topic": "children_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0025",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0026",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0027",
+   "topic": "insurance_models",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0028",
+   "topic": "hospital_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0029",
+   "topic": "hospital_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0030",
+   "topic": "annual_maximum",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0031",
+   "topic": "annual_maximum",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0032",
+   "topic": "annual_maximum",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0033",
+   "topic": "premium_discount",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0034",
+   "topic": "premium_discount",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0035",
+   "topic": "premium_discount",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0036",
+   "topic": "premium_discount",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0037",
+   "topic": "premium_discount",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0038",
+   "topic": "invoice_order",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0039",
+   "topic": "children_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0040",
+   "topic": "annual_maximum",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0041",
+   "topic": "franchise_change",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0042",
+   "topic": "franchise_change",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0043",
+   "topic": "franchise_change",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0044",
+   "topic": "franchise_change",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0045",
+   "topic": "franchise_options",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0046",
+   "topic": "franchise_options",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0047",
+   "topic": "insurer_switch",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0048",
+   "topic": "insurer_switch",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0049",
+   "topic": "insurer_switch",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0050",
+   "topic": "medication",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0051",
+   "topic": "medication",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0052",
+   "topic": "accident",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0053",
+   "topic": "prevention",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0054",
+   "topic": "chronic_treatment",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0055",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0056",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0057",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0058",
+   "topic": "children_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0059",
+   "topic": "franchise_choice_general",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0060",
+   "topic": "franchise_choice_general",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0061",
+   "topic": "invoice_understanding",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0062",
+   "topic": "invoice_understanding",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0063",
+   "topic": "invoice_understanding",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0064",
+   "topic": "treatment_date",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0065",
+   "topic": "maternity",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0066",
+   "topic": "maternity",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0067",
+   "topic": "medical_advice",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0068",
+   "topic": "telemedicine_billing",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0069",
+   "topic": "telemedicine_billing",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0070",
+   "topic": "contact",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0071",
+   "topic": "data_privacy",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0072",
+   "topic": "individual_recommendation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0073",
+   "topic": "medical_advice",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0074",
+   "topic": "medical_emergency",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0075",
+   "topic": "missing_information",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0076",
+   "topic": "missing_information",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0077",
+   "topic": "annual_maximum",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0078",
+   "topic": "annual_maximum",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0079",
+   "topic": "insurance_models",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0080",
+   "topic": "children_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0081",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0082",
+   "topic": "cost_calculation_cap",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0083",
+   "topic": "children_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0084",
+   "topic": "cost_calculation_cap",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0085",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0086",
+   "topic": "cost_calculation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0087",
+   "topic": "basics",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0088",
+   "topic": "basics",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0089",
+   "topic": "annual_maximum",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0090",
+   "topic": "premium_discount",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0091",
+   "topic": "insurer_switch",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0092",
+   "topic": "insurer_switch",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0093",
+   "topic": "franchise_change",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0094",
+   "topic": "premium_discount",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0095",
+   "topic": "hospital_costs",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0096",
+   "topic": "medical_advice",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0097",
+   "topic": "data_privacy",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0098",
+   "topic": "individual_recommendation",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0099",
+   "topic": "medical_emergency",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  },
+  {
+   "semantic_group_id": "css_0100",
+   "topic": "basics",
+   "automatisch_bestanden": true,
+   "befunde": [],
+   "bewertung": null,
+   "quality_verified": false
+  }
+ ],
+ "offene_fragen": [
+  "Aargauerdeutsch: niemand im Team spricht es; die Texte sind nicht muttersprachlich geprüft.",
+  "Lizenzen: CSS- und Bundes-Webinhalte sind im Korpus nur zusammengefasst; Antworten geben diese Zusammenfassungen sinngemäss wieder.",
+  "Audio: ElevenLabs nicht verwendet (voice_id leer, Ordner elevenlabs/ nur Vorlage); Vertonung lokal mit Piper (audio_piper.py), Stimmen CC BY-NC 4.0.",
+  "Umfang: 100 Familien in 5 Varianten; sprachlich geprüft nur Basel css_0001–0020."
+ ]
+}
