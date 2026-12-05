@@ -84,6 +84,12 @@ Dialektfassung entstanden ist, dazu `"dialectSource":"reviewed"` (feste, von
 Muttersprachlern geprüfte Sätze) oder `"apertus"` (von Apertus umgeschrieben);
 `text` bleibt Hochdeutsch, die Sprachausgabe auch, ausser mit `dialectVoice`. Der Dialekt ist gewählt, nie erkannt.
 
+Rechenantworten tragen in `assistant.text` zusätzlich `calculation` (CHF):
+`bill`, `deductible`, `deductibleBefore`, `fromDeductible`, `coPay`, `youPay`,
+`insurerPays`, `deductibleLeft`, `coPayLeft`, `coPayCap` (700, Kinder 350),
+`capReached`. Die Oberfläche zeigt daraus die Karte «Rechenweg». Gerechnet hat
+der Code in `core/rechnung.py`, nicht das Modell.
+
 Server → Client (`event.type`):
 
 ```json
