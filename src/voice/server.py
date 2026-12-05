@@ -261,21 +261,33 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                 if speak and dialect_voice and answer and dialect in dialect_tts and dialect_text:
                     # «One more thing»: die Dialektfassung mit lokaler Dialektstimme (SwissDial, CC BY-NC 4.0).
                     spoken = (dialect_tts[dialect], dialect_text)
-                elif speak and response_language in language_tts:
+                elif speak and response_language in language_tts and not getattr(language_tts[response_language], "ausgefallen", False):
                     spoken = (language_tts[response_language], text)
                 elif speak and tts and response_language in {"de", "de-CH"}:
                     spoken = (tts, text)
                 if spoken and hasattr(spoken[0], "saetze"):
                     # Satz für Satz: der erste Satz spielt, während der nächste entsteht.
-                    # Fällt die Stimme aus, bleibt die Textantwort; kein Fehler für die Person.
-                    try:
-                        for part in spoken[0].saetze(spoken[1]):
-                            wav = await offload(spoken[0].synthesize, part, _wait=SLOT_WAIT)
-                            if current_turn != turn:
-                                return
-                            await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
-                    except (RuntimeError, OSError) as error:
-                        log.info("sprachausgabe abgebrochen: %s", type(error).__name__)
+                    # Fällt die Stimme aus (auch im ersten Satz), spricht Piper den Rest (nur de);
+                    # sonst bleibt die Textantwort. Kein Fehler für die Person.
+                    stimme = spoken[0]
+                    ersatz = tts if tts and response_language in {"de", "de-CH"} else None
+                    for part in stimme.saetze(spoken[1]):
+                        wav = None
+                        while wav is None:
+                            try:
+                                wav = await offload(stimme.synthesize, part, _wait=remaining())
+                            except asyncio.CancelledError:
+                                raise
+                            except Exception as error:
+                                log.info("sprachausgabe fiel aus: %s", type(error).__name__)
+                                if ersatz is None or stimme is ersatz:
+                                    break
+                                stimme = ersatz
+                        if wav is None:
+                            break
+                        if current_turn != turn:
+                            return
+                        await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
                 elif spoken:
                     wav = await offload(spoken[0].synthesize, spoken[1], _wait=remaining())
                     if current_turn != turn:
@@ -459,7 +471,11 @@ def language_voices(python, schritte):
         return {}
     from .omni_tts import omnivoice_stimmen
     print("Lade OmniVoice (Stimmen für de, fr, it) …", flush=True)
-    stimmen = omnivoice_stimmen(python, schritte)
+    try:
+        stimmen = omnivoice_stimmen(python, schritte)
+    except Exception as error:
+        print(f"OmniVoice startet nicht ({type(error).__name__}); es spricht Piper, fr/it nur als Text.", flush=True)
+        return {}
     print(f"OmniVoice bereit: {', '.join(sorted(stimmen))}", flush=True)
     return stimmen
 
