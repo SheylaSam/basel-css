@@ -1,0 +1,4 @@
+{
+  "idiotikon": {"name": "Schweizerisches Idiotikon digital", "docs": "https://digital.idiotikon.ch/api/docs/", "spec": "https://digital.idiotikon.ch/static/api/openapi.yaml", "endpoint": "https://digital.idiotikon.ch/api/lemmata", "geography": "No municipality or canton in lemma response; not regionally assigned."},
+  "sprachatlas": {"name": "Sprachatlas der deutschen Schweiz", "docs": "https://api.sprachatlas.ch/static/api/docs/index.html", "spec": "https://api.sprachatlas.ch/static/api/docs/openapi.yaml", "endpoints": ["/public-api/maps", "/public-api/places", "/public-api/maps/{id}/symbols", "/public-api/maps/{id}/matches"], "geography": "SDS place IDs linked to symbol matches; historical canton codes BA, WS, UW retained."}
+}
