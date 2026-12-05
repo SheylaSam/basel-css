@@ -342,7 +342,7 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     elif (_leistung_frage(text) and rechnungsbetrag(text) is None
           and postensumme(text) is None and r.typ not in ("medizin", "keine_empfehlung")):
         r.typ, r.absicht = "uebergabe", "ausserhalb"
-    elif (_kassenwechsel_frage(text) and rechnungsbetrag(text) is None
+    elif (_kassenwechsel_frage(text) and rechnungsbetrag(text) is None and not _RE["empfehlung"].search(text)
           and postensumme(text) is None and r.typ not in ("medizin", "keine_empfehlung")):
         r.typ, r.absicht = "uebergabe", "ausserhalb"
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
@@ -436,7 +436,7 @@ def _leistung_frage(text: str) -> bool:
 def _kassenwechsel_frage(text: str) -> bool:
     """Kündigung oder Wechsel der Krankenkasse: Die Kündigungsfristen (Art. 7 KVG) stehen nicht im Korpus.
     Was beim Wechsel mit Franchise und Selbstbehalt geschieht (Q12) und die Franchise-Änderung (E07) bleiben Korpusthemen."""
-    return bool(_KUENDIGUNG.search(text) or (_KASSE_WECHSELN.search(text) and not _WECHSEL_KORPUS.search(text)))
+    return bool((_KUENDIGUNG.search(text) or _KASSE_WECHSELN.search(text)) and not _WECHSEL_KORPUS.search(text))
 
 
 def _franchise_gueltig(r: Route) -> bool:
@@ -552,7 +552,7 @@ def _norm(z: str) -> str:
 _RE = {
     "medizin": re.compile(r"symptom|schmerz|fieber|krank\b|medikament|tablette|arzt gehen|ausschlag|husten|"
                           r"douleur|fièvre|médicament|symptôme|dolore|febbre|farmaco|sintom", re.I),
-    "empfehlung": re.compile(r"empfehl|welche franchise|soll ich .*(franchise|nehmen|wählen|wechseln)|lohnt sich|"
+    "empfehlung": re.compile(r"empfehl|welche franchise|soll ich .*(franchise|nehmen|wählen|wechseln|kündig)|lohnt sich|"
                              r"am besten|conseill|recommand|quelle franchise|consigli|raccomand|quale franchigia", re.I),
     "eigene": re.compile(r"eigene[nr]? (rechnung|abrechnung)|mein(e)? konto|nachschauen|mit einem menschen|"
                          r"mitarbeiter|berater|conseiller|consulente", re.I),

@@ -272,11 +272,40 @@ class Kassenwechsel(unittest.TestCase):
                       "Si je change de caisse en cours d'année, la franchise déjà payée est-elle prise en compte ?"):
             self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
 
+    KORPUS_MIT_KUENDIGUNG = ("Was passiert mit meiner Franchise, wenn ich kündige?",
+                             "Wie hoch ist die Franchise bei Kündigung und Wechsel der Kasse?",
+                             "Que devient ma franchise si je résilie mon assurance ?",
+                             "Que devient la franchise déjà payée si je résilie et change de caisse ?",
+                             "Cosa succede alla mia franchigia se disdico la cassa malati?")
+
+    def test_korpusfragen_mit_kuendigung_bleiben_mit_modell(self):
+        from core import router
+
+        for frage in self.KORPUS_MIT_KUENDIGUNG:
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    def test_korpusfragen_mit_kuendigung_bleiben_ohne_modell(self):
+        from core import router
+
+        for frage in self.KORPUS_MIT_KUENDIGUNG:
+            self.assertNotEqual(router.stichwort_route(frage, []).typ, "uebergabe", frage)
+
+    EMPFEHLUNG = ("Soll ich kündigen?", "Welcher Versicherer ist besser, soll ich kündigen?")
+
     def test_empfehlung_und_medizin_bleiben(self):
         from core import router
 
         frage = "Soll ich die Krankenkasse wechseln?"
         self.assertEqual(router._plausibel(self._route("keine_empfehlung"), frage, []).typ, "keine_empfehlung")
+        self.assertEqual(router._plausibel(self._route("medizin"), "Ich habe Fieber, soll ich die Kasse wechseln?", []).typ, "medizin")
+        self.assertEqual(router.stichwort_route("Ich habe starke Schmerzen, soll ich kündigen?", []).typ, "medizin")
+
+    def test_soll_ich_kuendigen_ist_keine_empfehlung(self):
+        from core import router
+
+        for frage in self.EMPFEHLUNG:
+            self.assertEqual(router._plausibel(self._route(), frage, []).typ, "keine_empfehlung", frage)
+            self.assertEqual(router.stichwort_route(frage, []).typ, "keine_empfehlung", frage)
 
 
 class Q10Bedingung(unittest.TestCase):
