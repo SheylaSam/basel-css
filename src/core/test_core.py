@@ -208,6 +208,23 @@ class Leistungsfragen(unittest.TestCase):
             self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
 
 
+class Q10Bedingung(unittest.TestCase):
+    """F17: «pour les prestations liées à la grossesse, la franchise et la quote-part ne sont pas prélevées» ist zu allgemein."""
+
+    def test_bedingung_wird_ergaenzt(self):
+        from unittest import mock
+
+        from core import antwort, llm, router
+
+        r = router.Route(typ="antwort", absicht="erklaerung", sprache="fr")
+        zu_allgemein = "Non, pour les prestations liées à la grossesse, la franchise et la quote-part ne sont pas prélevées [Q10]."
+        vollstaendig = "Non, aucune participation aux coûts n'est due à partir de la 13e semaine de grossesse [Q10]."
+        for roh, ergaenzt in ((zu_allgemein, True), (vollstaendig, False)):
+            with mock.patch.object(llm, "konfiguriert", return_value=True), mock.patch.object(llm, "chat", return_value=roh):
+                a = antwort._mit_quellen("Grossesse, sixième mois: dois-je payer la franchise ?", [], r)
+            self.assertEqual(a["text"].endswith(antwort.Q10_BEDINGUNG["fr"]), ergaenzt, a["text"])
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
