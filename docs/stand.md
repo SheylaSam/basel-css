@@ -8,6 +8,8 @@ Diese Datei führt keine Liste der Pull Requests mehr: Die veraltet schneller, a
 
 Wir mergen nicht selbst.
 
+> **Hinweis (Nachreview 5.12.):** Diese Datei stammt von 01:30 und ist teilweise überholt (Zwei Wege bis 11:00, 7 von 10 Aufnahmen, «Wir mergen nicht selbst»). In der Nachtschicht wurde mit ausdrücklicher Freigabe gemergt, siehe [nachtschicht.md](nachtschicht.md). Aktuelle Zahlen: [technical_report.md](../technical_report.md). Zum Stand der Dialektprüfung: Geprüft ist nur Basel css_0001–0020 (Andrea, Teammitglied, keine externe Muttersprachprüfung). Zürich (Sheyla) und Bern (Josip) stehen aus. `GEPRUEFT` in `src/core/dialekt.py` und das Feld `geprueft` in `src/core/dialekt_saetze.json` führen `zh` (und `ag`) trotzdem als geprüft, und drei neue Basler Sätze sind dort nicht freigegeben. Dieser Widerspruch ist gemeldet, nicht geändert.
+
 ## Zwei Wege bis 11:00 (Entscheid Andrea und Josip, Sa 5.12., 01:15)
 
 Ziel: Wir heben uns mit eigenem Feintuning ab, haben aber einen fertigen Weg, falls es nicht rechtzeitig steht. Ausgabe-Dialekte wie im Abschnitt «Dialekte und Max Pro»: Hochdeutsch (Referenz), Baseldeutsch (Andrea), Berndeutsch (Josip), Zürichdeutsch (Sheyla). Aargauerdeutsch ist im Datensatz, aber von niemandem im Team geprüft, darum nicht in der Demo.
@@ -143,7 +145,7 @@ Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste
 | Projektname für den Titel des Reports | alle drei |
 | Zeitpunkt, an dem das Repo öffentlich wird | Sheyla |
 | **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Apertus erkennt den Dialekt in 0 von 8 Läufen, [apertus-audio.md](apertus-audio.md)) | entschieden (Andrea, 4.12.): ja |
-| **2.** Apertus soll die Aufnahme verstehen. Umgesetzt als Variante 1 in #63 (gemergt): Apertus hört mit, Whisper hilft und gilt, wenn Apertus inhaltlich abweicht. 10 Aufnahmen, Whisper `small`: Schlüsselinhalte 26/34 → 32/34, Verhalten wie erwartet 8/10 → 9/10, +2–4,6 s (`src/core/hoeren_messen.py`). Einbau im Sprachserver: Josip. | entschieden (Andrea, 4.12.) |
+| **2.** Apertus soll die Aufnahme verstehen. Umgesetzt als Variante 1 in #63 (gemergt): Apertus hört mit, Whisper hilft und gilt, wenn Apertus inhaltlich abweicht. 10 Aufnahmen, Whisper `small`: Schlüsselinhalte 26/34 → 32/34 (älterer Core vom 4.12., Basis 26/34; `v1-messung.md` zählt für `small` 27/34, die Werte sind nicht vergleichbar und im Report nicht verwendet), Verhalten wie erwartet 8/10 → 9/10, +2–4,6 s (`src/core/hoeren_messen.py`). Einbau im Sprachserver: Josip. | entschieden (Andrea, 4.12.) |
 | **3.** ~~Sind Whisper und Piper erlaubt?~~ Geklärt: Getting-Started-Guide (Discord, Lisa, 4.12.): «At runtime, the solution may use only Apertus and, for supporting tasks, other open-weights models (for example embeddings, OCR, speech-to-text or reranking).» Gemeint ist kein anderes **Sprachmodell** als Apertus (also nicht Gemma, Qwen oder GLM, obwohl der CSCS-Endpunkt sie anbietet). Whisper und Piper sind erlaubt. | entschieden |
 
 ## Messwerte, auf die sich andere Dokumente stützen

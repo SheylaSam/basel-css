@@ -19,6 +19,10 @@ _LUECKE = re.compile(r"\{(\w+)\}")
 _BETRAG = r"\d[\d'’]*(?:\.\d+)?"
 
 
+# Felder eines Eintrags, die keine Dialektfassung sind.
+KEINE_FASSUNG = {"de", "geprueft", "vorschlag", "unsicher"}
+
+
 def luecken(text: str) -> list[str]:
     return sorted(_LUECKE.findall(text))
 
