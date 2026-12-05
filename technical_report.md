@@ -124,7 +124,7 @@ amounts from code only, and checks on every written answer. If Apertus fails or 
 
 ### Target architecture (mandatory)
 
-**c) Sovereign Swiss cloud**, with a direct path to **a) on-premise**. TODO confirm in team.
+**c) Sovereign Swiss cloud**, with a direct path to **a) on-premise**.
 
 The language model runs on the CSCS endpoint in Switzerland. Speech recognition, corpus,
 rules and web server run on the operator's machine. All models are open-weights: pointing
@@ -140,7 +140,7 @@ rules and web server run on the operator's machine. All models are open-weights:
 ## 3. Use of Apertus
 
 - **Model:** `swiss-ai/Apertus-v1.5-70B` writes answers, listens along and rewrites into dialect; `swiss-ai/Apertus-v1.5-8B` is the router.
-- **How it is used:** inference. The running system uses no fine-tuned model, adapter or quantisation. TODO after the go/no-go for fine-tuning.
+- **How it is used:** inference. The running system uses no fine-tuned model, adapter or quantisation.
 - **Where it runs:** hosted endpoint at CSCS, set through `LLM_NAME`, `LLM_BASE_URL` and `LLM_API_KEY`.
 
 Prompts are in `src/core/router.py`, `antwort.py`, `hoeren.py` and `dialekt.py`.

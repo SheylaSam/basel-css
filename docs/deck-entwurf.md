@@ -175,7 +175,7 @@ Darunter: "Accepted response in 81 of 81 typed cases. Known gaps: slide 9."
 
 Darunter:
 
-- "Target: sovereign Swiss cloud, later on-premise" **(TODO: im Team bestätigen)**
+- "Target: sovereign Swiss cloud, later on-premise" (entschieden, Andrea, Sa 5.12.)
 - "All models are open-weights. Open licence question: speech output and an audio decoder contain GPL parts."
 
 **Bild:** Zwei Kästen («our machine», «CSCS, Switzerland») mit einem Pfeil «question + recording» und einem Schloss bei «personal data».
@@ -219,7 +219,7 @@ Die drei Lücken aus dem ersten Entwurf (144 bei Kostenfragen, Nummer vor Satzze
 **Entscheiden**
 
 1. **Projektname** für Folie 1, derselbe wie im Report. Das entscheidet ihr zu dritt.
-2. **Zielarchitektur** auf Folie 8 (Schweizer Cloud, später On-Premise): im Team bestätigen.
+2. **Zielarchitektur** auf Folie 8 (Schweizer Cloud, später On-Premise): entschieden (Andrea, Sa 5.12.).
 3. **Feintuning:** Nach dem Go/No-go um 08:00. Bei «Go» eine zehnte Folie, sonst reicht der Satz auf Folie 9.
 4. **Demo-Frage:** CSS-Frage 2 (370 Franken) passt zu Folie 2 und 3. Sie braucht den Sprachserver mit `--verstehen core.hoeren:verstehen`.
 
