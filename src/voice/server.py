@@ -17,7 +17,9 @@ from aiohttp import WSMsgType, web
 
 from contracts import VERHALTEN
 from knowledge import lade_quellen
-from .asr import WhisperASR
+import logging
+
+from .asr import WhisperASR, zu_wav
 from .tts import PiperTTS
 
 MAX_AUDIO = 15_000_000
@@ -25,6 +27,8 @@ MAX_WORK = 2
 SLOT_WAIT = 60
 # Total time one turn may wait for free model slots; well below the client's 120 s.
 TURN_WAIT_BUDGET = 45
+# Apertus hört höchstens so lange mit; danach gilt das Whisper-Transkript (Ziel: Antwort inkl. Dialekt in 10 s).
+HEAR_BUDGET = 5
 # Close sessions without user activity (heartbeat pongs do not count).
 IDLE_TIMEOUT = 600
 IDLE_CLOSE_CODE = 4000
@@ -60,7 +64,12 @@ def read_dialect(data):
     return dialect
 
 
-def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None):
+log = logging.getLogger("voice.server")
+
+
+def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
+               understand=None, to_wav=zu_wav):
+    # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
     work = set()
@@ -156,6 +165,23 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             event_id += 1
             await ws.send_json({"id": event_id, "turn": turn if event_turn is None else event_turn, "event": event})
 
+        async def hear_along(audio, transcript, remaining):
+            # Apertus hört mit; bei jedem Fehler oder jeder Abweichung gilt das Whisper-Transkript.
+            def run():
+                return understand(to_wav(audio), transcript["text"], sprache=transcript["sprache"])
+
+            try:
+                # Ein Slot, ein Warten, ein Zeitlimit. Läuft der Thread weiter, behält er den Slot (gewollt).
+                async with asyncio.timeout(HEAR_BUDGET):
+                    heard = await offload(run, _wait=min(remaining(), HEAR_BUDGET))
+            except Exception as error:  # auch TimeoutError
+                log.info("verstehen: whisper (Fehler %s)", type(error).__name__)
+                return transcript
+            if not isinstance(heard, dict) or not isinstance(heard.get("text"), str) or not heard["text"].strip():
+                return transcript
+            log.info("verstehen: %s", heard.get("quelle"))  # keine Inhalte loggen (grund enthält Zahlen)
+            return {**transcript, "text": heard["text"]}
+
         async def process(audio, current_turn, speak=False, dialect=None, typed=None):
             deadline = time.monotonic() + TURN_WAIT_BUDGET
 
@@ -171,6 +197,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     await emit({"type": "transcript.final", "text": typed}, current_turn)
                 elif asr:
                     transcript = await offload(asr.transcribe_bytes, audio, _wait=remaining())
+                    if understand:
+                        transcript = await hear_along(audio, transcript, remaining)
                     audio = b""
                     await emit({"type": "transcript.final", **{"text": transcript["text"], "language": transcript["sprache"]}}, current_turn)
                 elif answer:
@@ -349,13 +377,16 @@ def main():
     parser.add_argument("--tts-model", help="Pfad zur lokalen Piper-ONNX-Datei")
     parser.add_argument("--web-dist", type=Path)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--verstehen", help="Apertus hört mit, z.B. core.hoeren:verstehen (Whisper bleibt Sicherheitsnetz)")
     args = parser.parse_args()
     if args.core and not args.asr_model:
         parser.error("--core benötigt --asr-model")
     asr = WhisperASR(args.asr_model, local_only=args.local_only) if args.asr_model else None
     tts = PiperTTS(args.tts_model) if args.tts_model else None
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
-                     load_callable(args.sources) if args.sources else lade_quellen, args.web_dist)
+                     load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
+                     understand=load_callable(args.verstehen) if args.verstehen else None)
     web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
 
 

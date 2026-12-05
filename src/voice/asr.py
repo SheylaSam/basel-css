@@ -34,6 +34,27 @@ class WhisperASR:
         return self.transcribe(io.BytesIO(audio))
 
 
+def zu_wav(audio: bytes, rate: int = 16_000) -> bytes:
+    """Browser-Aufnahme (z.B. WebM/Opus) lokal in 16-kHz-Mono-WAV umwandeln, für core.hoeren.verstehen.
+    Nutzt den Decoder von faster-whisper (PyAV), alles im Speicher."""
+    import wave
+
+    import numpy as np
+    from faster_whisper.audio import decode_audio
+
+    if audio.startswith(b"RIFF"):
+        return audio
+    samples = decode_audio(io.BytesIO(audio), sampling_rate=rate)
+    pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2").tobytes()
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm)
+    return out.getvalue()
+
+
 _default: WhisperASR | None = None
 _default_lock = threading.Lock()
 
