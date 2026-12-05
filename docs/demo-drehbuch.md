@@ -1,6 +1,6 @@
 # Demo-Drehbuch: Video, aufgenommen von Claude auf dem Windows-Laptop
 
-Das Drehbuch ergibt ein Demo-Video von etwa 3½ Minuten mit Ton.
+Das Drehbuch ergibt ein Demo-Video von geschätzt etwa 3½ Minuten mit Ton.
 - **Teil A (Claude):** Portal und getippte Fragen. Claude in Chrome bedient die Seite.
 - **Teil B (Mensch und Claude):** «One more thing». Eine Person spricht die Frage ins Mikrofon, der Bot antwortet mit Basler Stimme.
 - **Computer Use** startet und stoppt die Aufnahme. Computer Use darf Chrome nur ansehen, nicht bedienen; deshalb laufen alle Klicks und Eingaben im Browser über Claude in Chrome.
@@ -12,7 +12,7 @@ Teil A hat sieben Fragen (Szenen 2–8). Ein Lauf dieses Drehbuchs mit Ergebniss
 ## Voraussetzungen
 
 - **Stand:** `main` ab dem Merge von #110 (Badge und Panel «Apertus-Auslastung»). Weitere PRs sind für das Drehbuch nicht nötig.
-- **`.env` auf dem Mac:** im Repo-Ordner `.env` aus `.env.example` anlegen und den Gateway-Zugang eintragen (die drei `LLM_`-Variablen, Schlüssel vom Team, nie ins Repo und nie in den Chat). Ohne `.env` beantwortet der Server nur, was ohne Modell geht (siehe «Plan B»).
+- **`.env` auf dem Mac:** im Repo-Ordner `.env` aus `.env.example` anlegen und den Gateway-Zugang eintragen (die drei `LLM_`-Variablen, Schlüssel vom Team, nie ins Repo und nie in den Chat). Ohne `.env` (keine `LLM_`-Variablen) beantwortet der Server nur, was ohne Modell geht, und das sofort. Ist `.env` da, aber das Gateway nicht erreichbar, wartet jede Antwort zuerst auf das Gateway (siehe «Plan B»).
 - **Start** wie im README: `python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme`. Der erste Start lädt Whisper und die Stimmen (einige Minuten).
 - **Ohne `--apertus-v2`:** Apertus CSS V2 (Clariden, #120) ist ein Opt-in und nicht Teil dieser Aufnahme. Dialektantworten kommen hier aus festen, geprüften Sätzen oder als Umschrift durch Apertus über das Gateway.
 
@@ -92,7 +92,7 @@ Sprechtext zu Teil B (passt zu beiden Varianten von Szene 12): «One more thing.
 ## Aufnahme stoppen (Computer Use)
 
 1. **`Win+Alt+R`** drücken.
-2. Die Datei liegt unter **Videos\Aufnahmen** (englisch: Videos\Captures) als `CSS Voice … .mp4`. Länge prüfen: 3 bis 4 Minuten mit Teil B, etwa 2½ Minuten ohne.
+2. Die Datei liegt unter **Videos\Aufnahmen** (englisch: Videos\Captures) als `CSS Voice … .mp4`. Länge prüfen (geschätzt): 3 bis 4 Minuten mit Teil B, etwa 2½ Minuten ohne.
 3. In `demo-video-<Uhrzeit>.mp4` umbenennen und **nicht** ins Repo legen (zu gross). Das Team lädt das Video bei Sprintd hoch.
 4. Den Tunnel (PowerShell-Fenster) erst nach der Abgabe schliessen.
 
@@ -110,14 +110,22 @@ Sprechtext zu Teil B (passt zu beiden Varianten von Szene 12): «One more thing.
 
 ## Plan B: Gateway fällt aus
 
-Was die App dann tut, steht im Code (`src/core/antwort.py`, `src/core/router.py`, `src/core/llm.py`); als Aufnahme ist es nicht erprobt:
-- **Rechnungen** rechnet der Code ohne Modell; die Zahlen erkennt dann ein Stichwort-Router statt Apertus. Ergebnis und Karte «Rechenweg» kommen aus demselben Code wie sonst.
-- **Notfall** (Szene 8) ist eine feste Regel vor jedem Modell: 144 kommt immer.
-- **Franchise-Empfehlung** (Szene 4): fester Text «Eine persönliche Empfehlung darf ich nicht geben» plus Quellentext.
-- **Andere Fragen** (z. B. Szenen 5 und 6) bekommen den festen Text «Entschuldigung, ich bin gerade nicht erreichbar. Bitte versuchen Sie es in einem Moment nochmals oder wenden Sie sich direkt an:» mit Kontaktweg (auf Französisch die französische Fassung).
-- **Dialekt:** Fehlt ein fester Satz, bleibt die Antwort Hochdeutsch.
+Was die App ohne Modell antwortet, steht im Code (`src/core/antwort.py`: `answer`, `_mit_quellen`, `_ohne_modell`; `src/core/router.py`: `route` → `stichwort_route`). Geprüft am 5.12.2026 mit `core.answer` und den Fragen aus Teil A, einmal ohne `LLM_`-Variablen, einmal mit nicht erreichbarem Gateway; im Browser nicht aufgenommen.
 
-Vorgehen: Dauert der Ausfall bis kurz vor der Abgabe, in der Generalprobe prüfen, welche Szenen wie erwartet laufen, und nur diese aufnehmen (voraussichtlich 0, 2, 3, 8). Teil B weglassen. Im Sprechtext nichts behaupten, was in der Aufnahme nicht zu sehen ist.
+| Szene | Ohne Modell |
+|---|---|
+| 1, 1b | Badge zeigt die Auslastung, bei Ausfall also kein «normal»: nicht aufnehmen |
+| 2 | läuft: 1'200 und Karte «Rechenweg» (alle Zahlen stehen in der Frage, der Code rechnet) |
+| 3 | **läuft nicht:** Der Stichwort-Router liest den Verlauf nicht. Bei Gateway-Ausfall kommt «Entschuldigung, ich bin gerade nicht erreichbar …», ohne `.env` eine allgemeine Franchise-Erklärung. Nicht aufnehmen |
+| 4 | läuft: fester Text «Eine persönliche Empfehlung darf ich nicht geben» plus Quellentext |
+| 5 | läuft: feste Antwort «Das kann ich mit meinen Quellen nicht verlässlich beantworten …» mit Kontakt |
+| 6 | läuft: fester Text auf Französisch «Les textes contraignants …» mit Quellen |
+| 7 | läuft: 370, feste Basler Sätze |
+| 8 | läuft: 144, feste Regel vor jedem Modell |
+
+**Wartezeit:** Bei nicht erreichbarem Gateway versucht der Server es zuerst; jede Antwort kommt erst nach mehreren Sekunden, höchstens nach etwa 20 s (Gesamtfrist `ANTWORT_FRIST`). Im Test waren es 5 bis 15 s. Ohne `LLM_`-Variablen kommen die festen Antworten sofort.
+
+Vorgehen: Dauert der Ausfall bis kurz vor der Abgabe, nur die Szenen 0, 2 und 4 bis 8 aufnehmen, vorher einmal durchspielen. Szenen 1, 1b und 3 sowie Teil B weglassen. Im Sprechtext nichts zu Apertus oder zum Gedächtnis des Gesprächs sagen, was in der Aufnahme nicht zu sehen ist.
 
 ## Alternative: Aufnahme auf dem Mac
 
