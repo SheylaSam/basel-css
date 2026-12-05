@@ -21,6 +21,7 @@ import logging
 
 from .apertus_v2 import V2_DIALEKTE, ApertusV2, V2Fehler, label_zu_code, lies_token
 from .asr import WhisperASR, zu_wav
+from .run import ist_port_belegt, port_meldung
 from .tts import PiperTTS
 from .zahlwoerter import TABELLEN as ZAHLWOERTER
 
@@ -93,6 +94,22 @@ def netz_warnung(host):
             "Nur für lokale Tests im eigenen WLAN, nicht für die Demo.")
 
 
+# Wie bei gesprochenem Englisch (asr.py): der Bot kann nur Deutsch, Französisch und Italienisch.
+ENGLISCH_GETIPPT = "Diese Sprache wird nicht unterstützt. Bitte auf Deutsch, Französisch oder Italienisch schreiben."
+
+
+def englisch_erkennung():
+    """Englisch-Erkennung des Core für getippte Fragen, oder None, wenn der Core sie nicht anbietet.
+
+    Fehlt sie, läuft alles wie bisher (der Core antwortet auf Deutsch), statt jede Frage abzubrechen.
+    """
+    try:
+        from core.router import _englisch
+    except ImportError:
+        return None
+    return _englisch if callable(_englisch) else None
+
+
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
                understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None, language_tts=None,
                v2=None, lexicon=None, hear_with_v2=False, allowed_hosts=None):
@@ -110,6 +127,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
     # language_tts: {Sprache: Stimme}, z.B. OmniVoice für de/fr/it; hat Vorrang vor tts.
     # Eine Stimme mit saetze() wird Satz für Satz gesprochen.
     language_tts = language_tts or {}
+    # Getipptes Englisch wird wie gesprochenes abgelehnt (nur mit Core; die Demo antwortet ohnehin fest).
+    is_english = englisch_erkennung() if answer else None
     # Eng begrenzte Entwicklungsoption: zusätzlich erlaubte Hostnamen (ohne Port),
     # z. B. 10.0.2.2 (Android-Emulator) oder die LAN-IP für ein physisches Gerät.
     # Standard bleibt Loopback-only; die Browser-Origin-Prüfung bleibt unverändert.
@@ -340,6 +359,9 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             try:
                 await emit({"type": "assistant.status", "status": "thinking"}, current_turn)
                 if typed is not None:
+                    if is_english and is_english(typed):
+                        # Gleich wie gesprochenes Englisch: freundlich ablehnen statt auf Deutsch antworten.
+                        raise ValueError(ENGLISCH_GETIPPT)
                     # Typed input uses the same core and sources path without ASR.
                     # Bei «auto» erkennt der Core die Sprache selbst («Où trouver …?» → fr); sonst kam Französisch auf Deutsch zurück.
                     language = None if preferred_language == "auto" else "de" if preferred_language == "de-CH" else preferred_language
@@ -820,7 +842,13 @@ def main():
     warnung = netz_warnung(args.host)
     if warnung:
         log.warning(warnung)
-    web.run_app(app, host=args.host, port=args.port, access_log=None)
+    try:
+        web.run_app(app, host=args.host, port=args.port, access_log=None)
+    except OSError as error:
+        # run.py prüft den Port schon vor der Installation; das hier fängt direkte Starts und Wettläufe ab.
+        if ist_port_belegt(error):
+            raise SystemExit(port_meldung(args.port)) from None
+        raise
 
 
 if __name__ == "__main__":
