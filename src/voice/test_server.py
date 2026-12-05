@@ -402,3 +402,69 @@ class ApertusAuslastungTest(unittest.IsolatedAsyncioTestCase):
 
         async with TestClient(TestServer(create_app())) as client:
             self.assertEqual(await (await client.get("/voice/apertus")).json(), {"available": False})
+
+
+class SprachStimmeTest(unittest.IsolatedAsyncioTestCase):
+    """OmniVoice: Stimme pro Sprache, Satz für Satz; fällt sie aus, bleibt der Text."""
+
+    class Satzstimme:
+        def __init__(self, name, kaputt=False):
+            self.name, self.kaputt, self.texte = name, kaputt, []
+
+        def saetze(self, text):
+            return text.split(" | ")
+
+        def synthesize(self, text):
+            if self.kaputt:
+                raise RuntimeError("Worker beendet")
+            self.texte.append(text)
+            return b"RIFF" + self.name.encode()
+
+    async def start(self, sprache, language_tts, antwort="Erster Satz. | Zweiter Satz."):
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            return {"typ": "antwort", "text": antwort, "quellen": [], "sprache": sprache}
+
+        asr = FakeASR()
+        asr.sprache = sprache
+        self.hd = DialektStimmeTest.Stimme("hd")
+        app = create_app(asr=asr, tts=self.hd, answer=fake_answer, source_loader=lambda s: [],
+                         language_tts=language_tts)
+        self.client = TestClient(TestServer(app))
+        await self.client.start_server()
+        self.ws = await self.client.ws_connect("/voice/ws")
+        await self.ws.send_json({"type": "audio.start", "turn": 1, "mimeType": "audio/webm", "speak": True})
+        await self.ws.send_bytes(b"\x00")
+        await self.ws.send_json({"type": "audio.end", "turn": 1})
+        events = []
+        while True:
+            event = (await self.ws.receive_json(timeout=5))["event"]
+            events.append(event)
+            if event["type"] in {"turn.complete", "conversation.error"}:
+                return events
+
+    async def asyncTearDown(self):
+        await self.ws.close()
+        await self.client.close()
+
+    async def test_satz_fuer_satz(self):
+        de = self.Satzstimme("de")
+        events = await self.start("de", {"de": de})
+        audio = [e for e in events if e["type"] == "assistant.audio"]
+        self.assertEqual((de.texte, len(audio), self.hd.texte), (["Erster Satz.", "Zweiter Satz."], 2, []))
+        self.assertEqual(events[-1]["type"], "turn.complete")
+
+    async def test_franzoesisch_wird_vorgelesen(self):
+        fr = self.Satzstimme("fr")
+        await self.start("fr", {"fr": fr}, antwort="Première phrase.")
+        self.assertEqual((fr.texte, self.hd.texte), (["Première phrase."], []))
+
+    async def test_ohne_sprachstimme_bleibt_thorsten(self):
+        await self.start("de", {"fr": self.Satzstimme("fr")}, antwort="Hochdeutsch")
+        self.assertEqual(self.hd.texte, ["Hochdeutsch"])
+
+    async def test_ausfall_ohne_fehler_fuer_die_person(self):
+        events = await self.start("de", {"de": self.Satzstimme("de", kaputt=True)})
+        typen = [e["type"] for e in events]
+        self.assertIn("assistant.text", typen)
+        self.assertNotIn("conversation.error", typen)
+        self.assertEqual(typen[-1], "turn.complete")
