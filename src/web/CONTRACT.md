@@ -80,8 +80,9 @@ das Ereignis nicht.
 Kleinbuchstaben: `bs`, `zh`, `ag`, `be`, `lu`, `sg`, `gr`, `vs`). Fehlt das
 Feld oder ist es `null`, kommt nur Hochdeutsch. Mit Dialekt trägt
 `assistant.text` zusätzlich `"dialectText":"…","dialect":"vs"`, sofern eine
-Dialektfassung entstanden ist; `text` bleibt Hochdeutsch, ebenso die
-Sprachausgabe. Der Dialekt ist gewählt, nie erkannt.
+Dialektfassung entstanden ist, dazu `"dialectSource":"reviewed"` (feste, von
+Muttersprachlern geprüfte Sätze) oder `"apertus"` (von Apertus umgeschrieben);
+`text` bleibt Hochdeutsch, die Sprachausgabe auch, ausser mit `dialectVoice`. Der Dialekt ist gewählt, nie erkannt.
 
 Server → Client (`event.type`):
 

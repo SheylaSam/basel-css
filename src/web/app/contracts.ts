@@ -31,6 +31,8 @@ export type VoiceEvent =
       /** Dialektfassung von Core, nur wenn ein Dialekt gewählt war. */
       dialectText?: string;
       dialect?: string;
+      /** reviewed: feste, von Muttersprachlern geprüfte Sätze; apertus: von Apertus umgeschrieben. */
+      dialectSource?: "reviewed" | "apertus";
     }
   | { type: "assistant.audio"; audio: ArrayBuffer | Blob; format: string }
   | { type: "assistant.interrupted" }
