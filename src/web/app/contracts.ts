@@ -18,6 +18,30 @@ export type Calculation = {
   capReached: boolean;
 };
 export type Contact = { label: string; url?: string; detail?: string };
+/** Modellstatus von Apertus CSS V2 (Clariden), nur wenn der Server mit --apertus-v2 läuft. */
+export type ApertusV2Status = {
+  configured: boolean;
+  /** null: noch nicht geprüft. */
+  reachable: boolean | null;
+  model: string | null;
+  error: string | null;
+};
+/** V2-Schritte eines Zugs: Status, Grund (z.B. warum Whisper gilt) und Latenzen in Sekunden. */
+export type V2TurnInfo = {
+  status: "ok" | "skipped" | "unavailable" | "timeout" | "error";
+  reason?: string | null;
+  latency: Record<string, number>;
+};
+/** Historischer, ungeprüfter Lexikonbeleg; nur Technikansicht, nie Teil der Antwort. */
+export type LexiconHint = {
+  lemma: string;
+  variant: string;
+  region: string;
+  place?: string | null;
+  source?: string | null;
+  status: string;
+  license: string;
+};
 export type Capabilities = {
   mock: boolean;
   asr: boolean;
@@ -27,6 +51,10 @@ export type Capabilities = {
   text?: boolean;
   /** Dialekte mit lokaler Dialektstimme («Im Dialekt sprechen»). Fehlt bei älteren Servern. */
   dialectVoices?: string[];
+  /** Nur mit Apertus CSS V2. */
+  apertusV2?: ApertusV2Status;
+  /** Von V2 trainierte Dialekte (Codes wie dialects). */
+  v2Dialects?: string[];
 };
 export type VoiceEvent =
   | { type: "conversation.ready"; capabilities: Capabilities }
@@ -34,6 +62,12 @@ export type VoiceEvent =
       type: "transcript.partial" | "transcript.final";
       text: string;
       language?: string;
+      /** Nur mit V2: Rohtranskript von Whisper, Hörfassung von V2 und welche als Frage gilt. */
+      whisperText?: string;
+      normalizedText?: string | null;
+      questionSource?: "v2" | "whisper";
+      /** Von V2 erkannter Dialektcode, "de" für Hochdeutsch, null wenn nicht erkannt. */
+      detectedDialect?: string | null;
     }
   | { type: "assistant.status"; status: "thinking" | "speaking" }
   | {
@@ -45,9 +79,16 @@ export type VoiceEvent =
       /** Dialektfassung von Core, nur wenn ein Dialekt gewählt war. */
       dialectText?: string;
       dialect?: string;
-      /** reviewed: feste, von Muttersprachlern geprüfte Sätze; apertus: von Apertus umgeschrieben. */
-      dialectSource?: "reviewed" | "apertus";
+      /** reviewed: feste, geprüfte Sätze; apertus: von Apertus (70B) umgeschrieben; v2: Apertus CSS V2, Zahlen geprüft. */
+      dialectSource?: "reviewed" | "apertus" | "v2";
+      /** Warum keine Dialektfassung kam (z.B. Zahlen geändert); Hochdeutsch bleibt. */
+      dialectFallback?: string;
+      dialectRequested?: string;
       calculation?: Calculation;
+      v2?: V2TurnInfo;
+      /** Gesamtzeit des Zugs im Sprachserver, in Sekunden. */
+      latencySeconds?: number;
+      lexicon?: LexiconHint[];
     }
   | { type: "assistant.audio"; audio: ArrayBuffer | Blob; format: string }
   | { type: "assistant.interrupted" }
@@ -119,6 +160,14 @@ export const dialects: { value: string; label: string }[] = [
   { value: "sg", label: "St. Gallerdeutsch" },
   { value: "gr", label: "Bündnerdeutsch" },
 ];
+
+/** Dialektwahl «automatisch»: der von V2 erkannte Dialekt, falls trainiert; sonst Hochdeutsch. */
+export const AUTO_DIALECT = "auto";
+
+export function dialectLabel(code?: string | null): string | undefined {
+  if (code === "de") return "Hochdeutsch";
+  return dialects.find((dialect) => dialect.value === code)?.label ?? code ?? undefined;
+}
 
 /** Allow only useful, non-executable links supplied by the backend. */
 export function safeLink(value?: string): string | undefined {

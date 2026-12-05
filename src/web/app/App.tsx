@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { AudioLab } from "./AudioLab";
 import { APP_CONFIG } from "./config";
-import { dialects, safeLink } from "./contracts";
-import type { Language } from "./contracts";
+import { AUTO_DIALECT, dialects, safeLink } from "./contracts";
+import type { ApertusV2Status, Language } from "./contracts";
+import { DetectedDialect, V2Details, V2StatusBadge } from "./V2Details";
 import { DialectAnswer } from "./DialectAnswer";
 import { CalculationCard } from "./CalculationCard";
 import { useConversation } from "./useConversation";
@@ -110,6 +111,8 @@ export default function App() {
   // «Im Dialekt sprechen» vor der ersten Frage erscheint (und nach einem Fehler
   // nicht verschwindet). Sobald ein Gespräch läuft, gilt die Angabe des Servers.
   const [healthVoices, setHealthVoices] = useState<string[]>([]);
+  // Apertus CSS V2: Status und trainierte Dialekte aus /voice/health, solange kein Gespräch läuft.
+  const [healthV2, setHealthV2] = useState<{ status?: ApertusV2Status; dialects: string[] }>({ dialects: [] });
   useEffect(() => {
     // Läuft ein Gespräch, gilt die Angabe des Servers (capabilities). Nach jedem Gesprächsende
     // wird neu gelesen, damit ein neu gestarteter Server ohne Stimme keine alte Liste hinterlässt.
@@ -119,14 +122,23 @@ export default function App() {
     const timer = setTimeout(() => controller.abort(), 4000);
     fetch("/voice/health", { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : undefined))
-      .then((health: { dialectVoices?: unknown } | undefined) => {
+      .then((health: { dialectVoices?: unknown; apertusV2?: unknown; v2Dialects?: unknown } | undefined) => {
         if (cancelled) return;
-        const voices = health?.dialectVoices;
-        setHealthVoices(Array.isArray(voices) ? voices.filter((voice): voice is string => typeof voice === "string") : []);
+        const strings = (value: unknown) =>
+          Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+        setHealthVoices(strings(health?.dialectVoices));
+        const status = health?.apertusV2;
+        setHealthV2({
+          status: status && typeof status === "object" ? (status as ApertusV2Status) : undefined,
+          dialects: strings(health?.v2Dialects),
+        });
       })
       .catch(() => {
         // Server nicht erreichbar: keine Stimme anbieten.
-        if (!cancelled) setHealthVoices([]);
+        if (!cancelled) {
+          setHealthVoices([]);
+          setHealthV2({ dialects: [] });
+        }
       })
       .finally(() => clearTimeout(timer));
     return () => {
@@ -136,6 +148,16 @@ export default function App() {
     };
   }, [mode, capabilities]);
   const dialectVoices = capabilities?.dialectVoices ?? healthVoices;
+  const v2Status = capabilities ? capabilities.apertusV2 : healthV2.status;
+  const v2Dialects = capabilities ? (capabilities.v2Dialects ?? []) : healthV2.dialects;
+  const v2Active = Boolean(v2Status?.configured) && v2Dialects.length > 0;
+  // Auswahl mit V2: automatisch, Hochdeutsch, die vier trainierten Dialekte; die übrigen
+  // ausdrücklich als nicht trainiert gekennzeichnet (Wallis, Innerschweiz u.a.).
+  const trainedDialects = dialects.filter((option) => v2Dialects.includes(option.value));
+  const untrainedDialects = dialects.filter((option) => option.value && !v2Dialects.includes(option.value));
+  useEffect(() => {
+    if (!v2Active && dialect === AUTO_DIALECT) setDialect("");
+  }, [v2Active, dialect]);
   // Gibt es die Stimme nicht mehr (Dialekt gewechselt, Server ohne Stimme), den Schalter zurücksetzen.
   const voiceAvailable = Boolean(dialect) && dialectVoices.includes(dialect);
   useEffect(() => {
@@ -328,13 +350,35 @@ export default function App() {
                 onChange={(event) => setDialect(event.target.value)}
                 disabled={phase === "listening"}
               >
-                {dialects.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
+                {v2Active ? (
+                  <>
+                    <option value={AUTO_DIALECT}>Automatisch erkennen</option>
+                    <option value="">Hochdeutsch</option>
+                    <optgroup label="Von Apertus CSS V2 trainiert">
+                      {trainedDialects.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Nicht trainiert · experimentell, ungeprüft">
+                      {untrainedDialects.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label} (nicht trainiert)
+                        </option>
+                      ))}
+                    </optgroup>
+                  </>
+                ) : (
+                  dialects.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))
+                )}
               </select>
             </label>
+            <V2StatusBadge status={v2Status} />
             <label className="setting setting-check">
               <input
                 type="checkbox"
@@ -358,7 +402,11 @@ export default function App() {
           </div>
           {dialect && (
             <p className="language-note">
-              Rechenantworten auf Basel- und Zürichdeutsch: feste, geprüfte Sätze · sonst von Apertus umgeschrieben
+              {v2Active && dialect === AUTO_DIALECT
+                ? "Der Dialekt wird aus Ihrer Aufnahme erkannt (Basel, Bern, Aargau, Zürich). Die Erkennung kann sich irren – wählen Sie ihn sonst von Hand. Getippte Fragen: Hochdeutsch."
+                : v2Active && v2Dialects.includes(dialect)
+                  ? "Feste, geprüfte Sätze, sonst von Apertus CSS V2 umgeschrieben. Beträge werden automatisch geprüft; bei Abweichung bleibt Hochdeutsch."
+                  : "Rechenantworten auf Basel- und Zürichdeutsch: feste, geprüfte Sätze · sonst von Apertus umgeschrieben"}
             </p>
           )}
 
@@ -419,6 +467,7 @@ export default function App() {
                         ? "Aufnahme läuft … Das Transkript folgt nach dem Senden."
                         : "Transkript wird verarbeitet …")}
                   </p>
+                  <DetectedDialect turn={turn} />
                   {turn.answer && (
                     <div className="assistant-answer">
                       <div className="speaker-label">
@@ -480,6 +529,7 @@ export default function App() {
                           })}
                         </div>
                       )}
+                      <V2Details turn={turn} />
                     </div>
                   )}
                 </article>
