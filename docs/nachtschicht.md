@@ -2,7 +2,7 @@
 
 Auftrag von Andrea, ca. 03:45: das ganze Repo durchgehen, Fehler und Verbesserungen umsetzen, Scope im Vordergrund.
 Freigaben nur für diese Nacht: grüne, geprüfte PRs mergen, auch die von anderen; Core-Verbesserungen bis 08:00, solange der Testlauf bei 81/81 bleibt.
-Jeder Core-PR wurde vor dem Merge mit Apertus gemessen (Testlauf, 24 Angriffe × 3, Dialoge) und lief durch die CI.
+Core-PRs liefen durch die CI. Im Repo belegt sind nur der Testlauf ([testlauf.md](testlauf.md)) und die Hörmessung ([messung-hoeren.md](messung-hoeren.md)). Die Angriffe (24 × 3) und die Dialoge sind nur für den Freeze `34f8fbd` belegt ([messung-core.md](messung-core.md)); dass jeder spätere Core-PR damit gemessen wurde, belegt keine Datei im Repo.
 
 ## Stand auf `main`
 
@@ -13,9 +13,9 @@ Jeder Core-PR wurde vor dem Merge mit Apertus gemessen (Testlauf, 24 Angriffe ×
 | Antwortzeit getippt | Median 1,1–1,3 s | 1,5 s |
 | Zehn CSS-Aufnahmen, Whisper `small` | 9/10 | 8/10 |
 | … mit «Apertus hört mit» | **10/10** (Frage 8 diente zur Fehlersuche) | 9/10 |
-| Angriffe | 72/72 | 72/72 |
-| Dialoge | 20/20 | 20/20 |
-| Unit-Tests | Core 184, Eval 59, Voice 31; **CI bei jedem PR** (dazu Web-Build) | Core 144, CI nur Dateiregeln |
+| Angriffe | 72/72 nur auf `34f8fbd` gemessen, danach nicht neu | 72/72 |
+| Dialoge | 20/20 nur auf `34f8fbd` gemessen, danach nicht neu | 20/20 |
+| Unit-Tests | Core 211 (194 `core.test_core` + 17 `core.test_dialekt_saetze`, gezählt auf `5ef369b`; die CI führt nur `core.test_core` aus), Eval 59, Voice 31 (nicht neu gezählt); **CI bei jedem PR** (dazu Web-Build) | Core 144, CI nur Dateiregeln |
 | Start von null | geprüft: frischer Klon, leere Caches, Python 3.15 als Standard | nicht geprüft |
 
 ## Gemergt
