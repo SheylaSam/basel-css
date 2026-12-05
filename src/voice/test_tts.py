@@ -131,3 +131,34 @@ class DialektstimmeBekommtZahlwoerterTest(unittest.TestCase):
             server.dialect_voices(["bs=basel.onnx", "zh=zuerich.onnx"])
         self.assertEqual(stimme.call_args_list,
                          [mock.call("basel.onnx", zahlwoerter=TABELLEN["bs"]), mock.call("zuerich.onnx", zahlwoerter=None)])
+
+
+class ZahlwoerterLadenTest(unittest.TestCase):
+    """Fehlt zahlwoerter.json oder ist sie kaputt, startet der Voice-Server trotzdem; Ziffern bleiben."""
+
+    def _laden(self, inhalt: str | None) -> dict:
+        import tempfile
+        from pathlib import Path
+
+        from voice.zahlwoerter import lade_tabellen
+
+        with tempfile.TemporaryDirectory() as ordner:
+            pfad = Path(ordner) / "zahlwoerter.json"
+            if inhalt is not None:
+                pfad.write_text(inhalt, encoding="utf-8")
+            with self.assertLogs("voice.zahlwoerter", level="WARNING"):
+                return lade_tabellen(pfad)
+
+    def test_fehlende_datei_gibt_leere_tabelle(self):
+        self.assertEqual(self._laden(None), {})
+
+    def test_kaputte_datei_gibt_leere_tabelle(self):
+        self.assertEqual(self._laden('{"bs": {'), {})
+
+    def test_kein_objekt_gibt_leere_tabelle(self):
+        self.assertEqual(self._laden("[1, 2]"), {})
+
+    def test_ohne_tabelle_bleiben_ziffern(self):
+        from voice.tts import sprechtext
+
+        self.assertEqual(sprechtext("vo 300 Frangge", {}.get("bs")), "vo 300 Frangge")
