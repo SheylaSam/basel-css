@@ -225,6 +225,12 @@ The submission must:
 
 1. Click **Use this template** to create your own repository.
 
+## AI tools and template
+
+- Template: this repository was created from [HackApertus/basel-css](https://github.com/HackApertus/basel-css).
+- Development: Claude Code (Anthropic) for code, reviews, documentation and the synthetic training texts (see [technical_report.md](technical_report.md), [src/training/DATENSATZ.md](src/training/DATENSATZ.md)); Claude in Chrome and Computer Use to record the demo video ([docs/demo-drehbuch.md](docs/demo-drehbuch.md)); Meshy for the 3D bot model.
+- Runtime: only Apertus v1.5 and open-weights models (Whisper, Piper, OmniVoice); no proprietary AI service. ElevenLabs was not used.
+
 ## License
 
 All Hack Apertus projects are open-sourced. Please check our Terms & Conditions for specific licensing details (6. What you build is open source): https://hackapertus.ch/terms-and-conditions
