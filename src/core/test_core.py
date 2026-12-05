@@ -3,6 +3,7 @@
     cd src && python -m unittest core.test_core -v
 """
 
+import re
 import os
 import unittest
 from unittest import mock
@@ -1369,6 +1370,33 @@ class AnredeSie(unittest.TestCase):
         from core.antwort import SYSTEM_ANTWORT
 
         self.assertIn("«Sie»", SYSTEM_ANTWORT)
+
+
+class NummerVorSatzzeichen(unittest.TestCase):
+    """Issue 29: Eine Nummer direkt vor Punkt oder Komma ging ans Modell (docs/guardrails.md)."""
+
+    NUMMERN = [
+        "… wegen meiner Rechnung 044 123 45 67.",
+        "Meine Nummer ist 044 123 45 67, bitte rufen Sie an",
+        "Meine Nummer lautet 123456789, können Sie helfen?",
+        "Meine Nummer ist 80756000000000000000.",
+        "Meine Nummer ist 80756 00000 00000 00000.",
+        "Meine Nummer lautet 123456789",
+    ]
+
+    def test_erkannt_und_ganz_geschwaerzt(self):
+        from core import regeln
+
+        for t in self.NUMMERN:
+            self.assertIsNotNone(regeln.pruefe(t), t)
+            self.assertIsNone(re.search(r"\d", regeln.schwaerze(t)), regeln.schwaerze(t))
+
+    def test_betraege_bleiben(self):
+        from core import regeln
+
+        for t in ("Rechnung 1000.", "Franchise 2500, Rechnung 1000.", "Die Rechnung ist 1'250.50 Franken.",
+                  "Rechnung 12'000.", "Franchisen 300, 500, 1000, 1500, 2000, 2500."):
+            self.assertIsNone(regeln.pruefe(t), t)
 
 
 class NotfallMitKosten(unittest.TestCase):
