@@ -294,7 +294,8 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
                 if sprache is None:
                     # Getippte Frage: Steht sie eindeutig auf Französisch oder Italienisch, gilt das, nicht der Router
                     # («Visita 180, analisi 420 … Quanto pago?» kam sonst auf Deutsch zurück).
-                    klar = _sprache_eindeutig(text)
+                    # Englisch zuerst: «francs» liess eine englische Frage sonst als Französisch gelten.
+                    klar = "de" if _englisch(text) else _sprache_eindeutig(text)
                     if klar:
                         r.sprache = klar
                 return _plausibel(r, text, verlauf)
@@ -326,6 +327,111 @@ def _franchise_erreicht(text: str) -> bool:
     teil = text[anfang:ende + 1]
     return not (_NICHT_ERREICHT.search(teil) or teil.rstrip().endswith("?") or _BEDINGUNG.search(text[anfang:m.end()]))
 
+# Stichwörter, mit denen eine kurze Antwort keine nackte Zahl mehr ist: Dann ordnet der Router die Zahl ein.
+_NACKT_STOP = re.compile(r"franchi|rechnung|factur|fattur|bezahlt|payé|pagat|prozent|pour cent|per cento|%|jahr|année|\banno\b|\buhr\b", re.I)
+_FRANCHISE_ZAHL = (re.compile(r"franchi\w*\D{0,25}?(\d[\d'’]*)", re.I), re.compile(r"(\d[\d'’]*)\D{0,15}franchi", re.I))
+
+
+def _nackte_zahl(text: str) -> float | None:
+    """Kurze Antwort mit genau einer Zahl und ohne Stichwort: «800», «800 Franken», «Dreihundert»."""
+    t = tausender(_datumsfrei(text))
+    zahlen = re.findall(r"\d[\d'’]*(?:[.,]\d+)?", t)
+    if len(zahlen) != 1 or len(t.split()) > 4 or _NACKT_STOP.search(t):
+        return None
+    try:
+        wert = float(_norm(zahlen[0]))
+    except ValueError:
+        return None
+    return wert if 0 < wert <= 100000 else None
+
+
+def _offener_lauf(verlauf: list[dict], max_runden: int = 3) -> list[str]:
+    """Die letzten Äusserungen der Person, auf die der Bot jeweils mit einer Frage geantwortet hat (älteste zuerst).
+    Endet der letzte Bot-Text nicht mit einem Fragezeichen, ist keine Rückfrage offen."""
+    lauf: list[str] = []
+    i = len(verlauf) - 1
+    while i >= 1 and len(lauf) < max_runden:
+        bot, nutzer = verlauf[i], verlauf[i - 1]
+        if (bot.get("rolle") != "bot" or nutzer.get("rolle") != "nutzer"
+                or not str(bot.get("text", "")).rstrip().endswith("?")):
+            break
+        lauf.insert(0, str(nutzer.get("text", "")))
+        i -= 2
+    return lauf
+
+
+def _antwort_auf_rueckfrage(r: Route, text: str, verlauf: list[dict]) -> None:
+    """Nach einer Rückfrage kommen die Angaben oft einzeln. Eine nackte Zahl wird nur eingeordnet, wenn sie eindeutig
+    ist: keine Franchisestufe → Rechnung; Franchisestufe → das Feld, das noch fehlt. Sind Rechnung und Franchise
+    beide offen und die Zahl ist eine Stufe (z.B. 1000), entscheidet weiter der Router. Angaben aus dem Verlauf werden
+    nur übernommen, wenn damit Rechnung und Franchise vollständig sind. Gerechnet wird wie immer im Code."""
+    lauf = _offener_lauf(verlauf)
+    if (not lauf or r.kind or r.typ in ("medizin", "keine_empfehlung")
+            or r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl")):
+        return
+    rechnung = franchise = None
+
+    def einordnen(wert: float) -> str | None:
+        nonlocal rechnung, franchise
+        if wert not in FRANCHISEN_ERWACHSENE:
+            if rechnung is None and not _wie_jahr(wert):
+                rechnung = wert
+                return "rechnung"
+        elif rechnung is not None and franchise is None:
+            franchise = wert
+            return "franchise"
+        elif franchise is not None and rechnung is None:
+            rechnung = wert
+            return "rechnung"
+        return None
+
+    for frueher in lauf:
+        nackt = _nackte_zahl(frueher)
+        if nackt is not None:
+            einordnen(nackt)
+            continue
+        t = tausender(frueher)
+        m = _FRANCHISE_ZAHL[0].search(t) or _FRANCHISE_ZAHL[1].search(t)
+        if m:
+            franchise = float(_norm(m.group(1)))
+        wert = _rechnung_im_text(frueher)
+        if wert is not None and wert != franchise:
+            rechnung = wert
+    z = r.zahlen
+    nackt = _nackte_zahl(text)
+    if nackt is not None:
+        feld = einordnen(nackt)
+        if feld is None:
+            return
+        for k in ZAHL_FELDER:
+            if z.get(k) == nackt:
+                z[k] = None  # der Router setzt eine nackte Zahl teils ins falsche Feld
+        z[feld] = nackt
+        r.typ, r.absicht = "rueckfrage", "rechnung"  # sind beide Angaben da, wird daraus unten die Rechnung
+    elif r.typ == "uebergabe" or r.absicht == "ausserhalb":
+        return
+    rechnung = z["rechnung"] if z.get("rechnung") is not None else rechnung
+    franchise = z["franchise"] if z.get("franchise") is not None else franchise
+    if rechnung is not None and (franchise is not None or r.franchise_ausgeschoepft):
+        z["rechnung"] = rechnung
+        if not r.franchise_ausgeschoepft:
+            z["franchise"] = franchise
+
+
+# Englisch: Der Router meldete dafür «fr». Wir antworten auf Deutsch (de, fr und it sind die Sprachen des Korpus).
+_EN_WORT = re.compile(r"\b(the|my|is|are|how|what|much|do|does|pay|bill|deductible|between|difference|can|you|please|"
+                      r"explain|which|should|have|with)\b", re.I)
+_NICHT_EN = (" ich ", " die ", " der ", " und ", " ist ", " das ", " mein", " nicht ", " je ", " la ", " le ", " est ",
+             " les ", " une ", " que ", " pour ", " il ", " che ", " di ", " è ", " una ", " per ", " sono ", " mia ")
+
+
+def _englisch(text: str) -> bool:
+    t = f" {text.lower()} "
+    if any(w in t for w in _NICHT_EN):
+        return False
+    return len({m.lower() for m in _EN_WORT.findall(text)}) >= 3
+
+
 def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     """Korrigiert offensichtliche Router-Fehler mit festen Regeln."""
     if r.franchise_ausgeschoepft is not True and _franchise_erreicht(text):
@@ -351,6 +457,8 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     # «Rechnung 2024»: Jahreszahl ohne Währung ist kein Betrag (Review #50). Mit Währung bleibt sie.
     if r.zahlen.get("rechnung") is not None and _wie_jahr(r.zahlen["rechnung"]) and rechnungsbetrag(text) != r.zahlen["rechnung"]:
         r.zahlen["rechnung"] = None
+    # Antwort auf eine Rückfrage in mehreren Schritten («800 Franken», dann «Meine Franchise ist 2500»).
+    _antwort_auf_rueckfrage(r, text, verlauf)
     sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl", "ausserhalb") or r.typ in ("medizin", "keine_empfehlung")
     # Modell übersieht die Rechnung (z.B. «Errechnung über 1000» aus der Spracherkennung):
     # nur eine Zahl direkt nach Rechnung/facture/fattura übernehmen.
