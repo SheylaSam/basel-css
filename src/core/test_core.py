@@ -178,6 +178,34 @@ class RueckfrageOhneZahlen(unittest.TestCase):
         self.assertEqual((r.typ, r.absicht), ("antwort", "rechnung"))
 
 
+class Leistungsfragen(unittest.TestCase):
+    """Portal-Knöpfe: Leistungskatalog und Versicherungsmodelle stehen nicht im Korpus → Übergabe statt unbelegter Antwort."""
+
+    def _route(self, typ="antwort"):
+        from core import router
+
+        return router.Route(typ=typ, absicht="erklaerung", sprache="de",
+                            zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+
+    def test_ausserhalb_des_korpus(self):
+        from core import router
+
+        for frage in ("Was zahlt die Grundversicherung an einen Check-up?", "Zahlt die Grundversicherung etwas an Physiotherapie?",
+                      "Welche Leistungen zahlt die Grundversicherung?", "Wie funktioniert das Hausarztmodell?",
+                      "Quelles prestations sont remboursées par l'assurance de base ?",
+                      "Zahlt die Krankenkasse den Zahnarzt?", "Muss ich eine Brille selbst bezahlen?",
+                      "Warum sind die Prämien in Genf höher als in Zug?"):
+            self.assertEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    def test_korpusthemen_und_rechnungen_bleiben(self):
+        from core import router
+
+        for frage in ("Übernimmt die Krankenkasse die Kosten für die Geburt?",
+                      "Was ist der Unterschied zwischen Franchise und Selbstbehalt?",
+                      "Zahlt die Krankenkasse etwas an die Rechnung über 500 Franken?"):
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
