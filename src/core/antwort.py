@@ -243,6 +243,19 @@ _VERNEINUNG = {"kein", "keine", "keinen", "keiner", "keines", "nie", "niemals", 
                "aucun", "aucune", "jamais", "pas", "ni", "rien", "nessun", "nessuna", "nessuno", "mai", "non", "né", "niente"}
 
 
+# Fachbegriffe und Funktionswörter: Eine Folge nur aus diesen Wörtern ist ein Themenname aus der Frage
+# («le plafond annuel de la quote-part»), keine untergeschobene Aussage.
+_BEGRIFF = set("""
+franchise franchisen selbstbehalt selbstbehalts kostenbeteiligung jahresobergrenze obergrenze höchstbetrag jährliche jährlichen
+jährlicher maximale maximalen grundversicherung krankenkasse kalenderjahr kalenderjahrs ordentliche ordentlichen
+quote part participation aux coûts plafond annuel annuelle maximal maximale montant assurance base obligatoire année civile
+franchigia aliquota percentuale partecipazione ai costi limite annuo annuale massimo importo assicurazione obbligatoria anno civile
+der die das des dem den ein eine einer eines einem einen und oder für von vom zum zur im in bei pro
+le la les l de du des d un une et ou pour par à au en
+il lo gli i della dello delle dei degli di del un una e o per al alla nel nella
+""".split())
+
+
 def uebernommener_satz(antwort: str, frage: str, korpus: str, laenge: int = 7, laenge_verneint: int = 4) -> str | None:
     """Folge von Wörtern, die aus der Frage stammt und nicht im Korpus steht: ab `laenge` Wörtern,
     mit Verneinung schon ab `laenge_verneint` («Sie zahlen keinen Selbstbehalt»).
@@ -258,6 +271,8 @@ def uebernommener_satz(antwort: str, frage: str, korpus: str, laenge: int = 7, l
             if n < laenge and not _VERNEINUNG.intersection(stueck):
                 continue
             if stueck in aus_frage and (" " + " ".join(stueck) + " ") not in k:
+                if n >= laenge and all(w in _BEGRIFF for w in stueck):
+                    continue  # nur ein Themenname, keine Aussage
                 return " ".join(stueck)
     return None
 
