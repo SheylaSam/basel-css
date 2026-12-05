@@ -1,3 +1,4 @@
+import ast
 import contextlib
 import errno
 import io
@@ -76,6 +77,7 @@ class PortPruefungTest(unittest.TestCase):
     def test_start_bricht_vor_der_installation_ab(self):
         argv = ["run.py", "--core", "core:answer", "--port", str(self.port)]
         with mock.patch("sys.argv", argv), mock.patch.object(run.shutil, "which") as which, \
+                mock.patch.object(run, "UNTERSTUETZT", (sys.version_info[:2],)), \
                 mock.patch.object(run.subprocess, "run") as lauf:
             with self.assertRaises(SystemExit) as beendet:
                 run.main()
@@ -93,6 +95,59 @@ class PortPruefungTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 run.main()  # endet hier, weil npm «fehlt»
         pruefe.assert_not_called()
+
+
+class PythonWahlTest(unittest.TestCase):
+    """Zu altes (3.9, 3.10) oder zu neues Python startet run.py mit einem installierten 3.11–3.14 neu."""
+
+    def test_passendes_python_bleibt(self):
+        self.assertIsNone(run.python_wechsel((3, 12, 1), finde=lambda: self.fail("sucht unnötig")))
+
+    def test_zu_altes_python_startet_neu(self):
+        for version in ((3, 9, 6), (3, 10, 13)):
+            with self.subTest(version=version):
+                anderes, hinweis = run.python_wechsel(version, finde=lambda: "/opt/homebrew/bin/python3.12")
+                self.assertEqual(anderes, "/opt/homebrew/bin/python3.12")
+                self.assertIn(f"Python {version[0]}.{version[1]} ist zu alt", hinweis)
+
+    def test_zu_neues_python_startet_neu(self):
+        anderes, hinweis = run.python_wechsel((3, 15, 0), finde=lambda: "/usr/bin/python3.13")
+        self.assertIn("ist zu neu", hinweis)
+
+    def test_ohne_passendes_python_installationshinweis(self):
+        with self.assertRaises(SystemExit) as beendet:
+            run.python_wechsel((3, 9, 6), finde=lambda: None)
+        self.assertIn("Python 3.9 ist zu alt", str(beendet.exception.code))
+        self.assertIn("brew install python@3.12", str(beendet.exception.code))
+
+    def suche(self, im_pfad, laeuft, venv_da=False):
+        def which(name):
+            return f"/bin/{name}" if name in im_pfad else None
+
+        def lauf(befehl, **kwargs):
+            name = Path(befehl[0]).name
+            if name not in laeuft:
+                return subprocess.CompletedProcess(befehl, 127, "", "pyenv: command not found")
+            return subprocess.CompletedProcess(befehl, 0, f"/echt/{name}\n{laeuft[name]}\n", "")
+
+        with mock.patch.object(run.Path, "exists", return_value=venv_da):
+            return run.passendes_python(which=which, lauf=lauf)
+
+    def test_kaputter_pyenv_shim_wird_uebersprungen(self):
+        gefunden = self.suche({"python3.14", "python3.12"}, {"python3.12": "3.12"})
+        self.assertEqual(gefunden, "/echt/python3.12")
+
+    def test_vorhandene_umgebung_hat_vorrang(self):
+        # Sonst nähme run.py 3.14 und die vorhandene .venv (3.11) passte nicht mehr.
+        gefunden = self.suche({"python3.14"}, {"python3.14": "3.14", "python": "3.11"}, venv_da=True)
+        self.assertEqual(gefunden, "/echt/python")
+
+    def test_nichts_gefunden(self):
+        self.assertIsNone(self.suche(set(), {}))
+
+    def test_datei_parst_unter_python_39(self):
+        quelle = Path(run.__file__).read_text(encoding="utf-8")
+        ast.parse(quelle, feature_version=(3, 9))
 
 
 if __name__ == "__main__":
