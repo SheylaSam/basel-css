@@ -34,6 +34,14 @@ class Sprachwahl(unittest.TestCase):
     def test_franzoesisch_bleibt_franzoesisch(self):
         self.assertEqual(erkenne(Modell([("fr", 0.9), ("de", 0.05), ("it", 0.01)]))["sprache"], "fr")
 
+    def test_eindeutiges_englisch_wird_abgelehnt(self):
+        with self.assertRaises(ValueError):
+            erkenne(Modell([("en", 0.97), ("de", 0.01), ("fr", 0.01), ("it", 0.01)]))
+
+    def test_unsicheres_englisch_bleibt_deutsch(self):
+        modell = Modell([("en", 0.5), ("de", 0.4), ("fr", 0.05), ("it", 0.05)])
+        self.assertEqual(erkenne(modell)["sprache"], "de")
+
     def test_stille_bleibt_ein_fehler(self):
         with self.assertRaises(ValueError):
             erkenne(Modell([("de", 0.5), ("fr", 0.1), ("it", 0.1)], text=""))
