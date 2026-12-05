@@ -41,6 +41,9 @@ def main():
                         help="Lädt die lokale Basler Stimme (SwissDial, CC BY-NC 4.0) für «Im Dialekt sprechen»")
     parser.add_argument("--port", default="8765")
     args = parser.parse_args()
+    if args.basel_stimme and not args.core:
+        print("Hinweis: --basel-stimme braucht --core und wird ohne --core ignoriert (kein Download).", flush=True)
+        args.basel_stimme = False
     if sys.version_info < (3, 11):
         parser.error("Python 3.11 oder neuer wird benötigt. Starten Sie mit python3.11 oder python3.12.")
     if sys.version_info[:2] not in UNTERSTUETZT:

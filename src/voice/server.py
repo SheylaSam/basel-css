@@ -64,13 +64,20 @@ def read_dialect(data):
     return dialect
 
 
+# Nur diese Dialekte wurden von Muttersprachlern geprüft und dürfen mit Dialektstimme gesprochen werden.
+SPOKEN_DIALECTS = frozenset({"bs", "zh"})
+DIALECT_MIN_REMAINING = 6.0  # Restzeit (s), unter der die Dialektstimme gar nicht erst startet
+DIALECT_MAX_SYNTH = 10.0  # Höchstdauer (s) für eine Dialektsynthese
+FALLBACK_RESERVE = 3.0  # Zeit (s), die für den Rückfall auf die Standardstimme bleibt
+
 log = logging.getLogger("voice.server")
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
                understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None):
     # dialect_tts: {Dialektcode: PiperTTS}; spricht die Dialektfassung, wenn der Client «dialectVoice» wünscht.
-    dialect_tts = dialect_tts or {}
+    # Ohne Core (Demo) wird nie im Dialekt gesprochen: dann auch keine Stimme melden.
+    dialect_tts = (dialect_tts or {}) if answer else {}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
@@ -187,6 +194,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
         async def process(audio, current_turn, speak=False, dialect=None, typed=None, dialect_voice=False):
             deadline = time.monotonic() + TURN_WAIT_BUDGET
+            dialect_text = dialect_source = None
 
             def remaining():
                 return deadline - time.monotonic()
@@ -241,6 +249,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     if calculation:
                         event["calculation"] = calculation
                     dialect_text = result.get("text_dialekt")
+                    dialect_source = result.get("dialekt_quelle")
                     if dialect and isinstance(dialect_text, str) and dialect_text:
                         event.update({"dialectText": dialect_text, "dialect": dialect})
                         if result.get("dialekt_quelle") in {"geprueft", "apertus"}:
@@ -254,14 +263,31 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     response_language = "de"
                     text = DEMO_TEXT if typed is None else DEMO_TEXT_TYPED
                     await emit({"type": "assistant.text", "text": text, "sources": []}, current_turn)
-                spoken = None
-                if speak and dialect_voice and answer and dialect in dialect_tts and dialect_text:
-                    # «One more thing»: die Dialektfassung mit lokaler Dialektstimme (SwissDial, CC BY-NC 4.0).
-                    spoken = (dialect_tts[dialect], dialect_text)
-                elif speak and tts and response_language in {"de", "de-CH"}:
-                    spoken = (tts, text)
-                if spoken:
-                    wav = await offload(spoken[0].synthesize, spoken[1], _wait=remaining())
+                wav = None
+                if speak and dialect_voice and answer and dialect in SPOKEN_DIALECTS and dialect in dialect_tts \
+                        and dialect_source == "geprueft" and dialect_text:
+                    # «One more thing»: nur die geprüfte Dialektfassung (dialekt_saetze) mit lokaler Dialektstimme
+                    # (SwissDial, CC BY-NC 4.0). Frei umgeschriebener Text (Apertus) wird nie gesprochen.
+                    # Fällt die Dialektstimme aus oder wird die Zeit knapp, spricht die Standardstimme.
+                    if remaining() >= DIALECT_MIN_REMAINING:
+                        budget = min(remaining() - FALLBACK_RESERVE, DIALECT_MAX_SYNTH)
+                        try:
+                            # Das Zeitlimit gilt auch für die Synthese; ein hängender Thread behält seinen Slot (gewollt).
+                            async with asyncio.timeout(budget):
+                                wav = await offload(dialect_tts[dialect].synthesize, dialect_text, _wait=budget)
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception as error:  # auch TimeoutError
+                            log.warning("dialektstimme: Rueckfall auf Standardstimme (%s)", type(error).__name__)
+                            if isinstance(error, TimeoutError):
+                                # Der hängende Thread hält seinen Slot (MAX_WORK ist klein): Stimme bis zum Neustart sperren.
+                                dialect_tts.pop(dialect, None)
+                                log.warning("dialektstimme %s: bis zum Neustart gesperrt", dialect)
+                    else:
+                        log.info("dialektstimme: Rueckfall auf Standardstimme (Zeit)")
+                if wav is None and speak and tts and response_language in {"de", "de-CH"}:
+                    wav = await offload(tts.synthesize, text, _wait=remaining())
+                if wav is not None:
                     if current_turn != turn:
                         return
                     await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
@@ -434,7 +460,11 @@ def dialect_voices(angaben):
         code, _, pfad = angabe.partition("=")
         if code not in DIALECT_CODES or not pfad:
             raise SystemExit(f"--dialekt-stimme erwartet CODE=PFAD mit CODE aus {sorted(DIALECT_CODES)}")
-        stimmen[code] = PiperTTS(pfad)
+        try:
+            stimmen[code] = PiperTTS(pfad)
+        except Exception as error:
+            raise SystemExit(f"--dialekt-stimme {code}: Modelldatei {pfad} nicht ladbar ({type(error).__name__}). "
+                             "Datei vorhanden und vollständig? Mit --basel-stimme erneut herunterladen.") from None
     return stimmen
 
 
