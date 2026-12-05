@@ -4,6 +4,7 @@ import { APP_CONFIG } from "./config";
 import { dialects, safeLink } from "./contracts";
 import type { Language } from "./contracts";
 import { DialectAnswer } from "./DialectAnswer";
+import { CalculationCard } from "./CalculationCard";
 import { useConversation } from "./useConversation";
 import type { Phase } from "./useConversation";
 import { DevErrorBoundary, DevPanel, DevToggleButton } from "./DevPanel";
@@ -393,6 +394,7 @@ export default function App() {
                         {turn.behavior && <small>{behaviorLabels[turn.behavior]}</small>}
                       </div>
                       <DialectAnswer turn={turn} />
+                      {turn.calculation && <CalculationCard calc={turn.calculation} />}
                       {turn.sources.length > 0 ? (
                         <div className="sources">
                           <h4>Quellen zur Antwort</h4>

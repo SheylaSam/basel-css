@@ -7,6 +7,7 @@ import type {
   VoiceAdapter,
   VoiceEvent,
   Behavior,
+  Calculation,
 } from "./contracts";
 import { MockAdapter, WebSocketAdapter } from "./adapters";
 import { Microphone, microphoneError, Speaker } from "./audio";
@@ -33,6 +34,7 @@ export type Turn = {
   answerDialect?: string;
   dialect?: string;
   dialectSource?: "reviewed" | "apertus";
+  calculation?: Calculation;
   /** Beim Start der Frage gewählter Dialektcode ("" oder fehlend = Hochdeutsch). */
   dialectRequested?: string;
   /** Turn ended without a transcript (error or interruption). */
@@ -157,6 +159,7 @@ export function useConversation(
             answerDialect: event.dialectText,
             dialect: event.dialect,
             dialectSource: event.dialectSource,
+            calculation: event.calculation,
           });
           break;
         case "assistant.audio":
