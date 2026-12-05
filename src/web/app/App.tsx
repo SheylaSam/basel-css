@@ -98,7 +98,10 @@ export default function App() {
   // MockAdapter wird nicht mehr verwendet; Verbindung läuft über /voice/ws
   // (Vite-Proxy auf 127.0.0.1:8765, siehe vite.config.ts / src/voice/run.py).
   const [mode] = useState<"mock" | "server">("server");
-  const [language] = useState<Language>("de");
+  // Sprache der Frage. Standard Deutsch (Schweizerdeutsch wird als Deutsch erkannt);
+  // Französisch und Italienisch antworten und sprechen in ihrer Sprache.
+  // Ein Wechsel beendet das laufende Gespräch (useConversation).
+  const [language, setLanguage] = useState<Language>("de");
   // Vorlesen ist ein optionales Zusatzziel; die Textantwort zählt.
   const [speak, setSpeak] = useState(false);
   // «One more thing»: die Dialektfassung mit lokaler Dialektstimme vorlesen.
@@ -323,6 +326,19 @@ export default function App() {
           </button>
 
           <div className="settings-bar">
+            <label className="setting">
+              <span>Sprache</span>
+              <select
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as Language)}
+                disabled={phase === "listening"}
+              >
+                <option value="de">Deutsch</option>
+                <option value="fr">Français</option>
+                <option value="it">Italiano</option>
+                <option value="auto">Automatisch erkennen</option>
+              </select>
+            </label>
             <label className="setting">
               <span>Dialekt der Antwort</span>
               <select
