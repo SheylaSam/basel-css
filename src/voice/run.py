@@ -2,6 +2,7 @@
 """One-command local demo, Mac/Linux. Run from any working directory."""
 
 import argparse
+import hashlib
 import os
 import shutil
 import subprocess
@@ -25,6 +26,27 @@ def passendes_python():
         if kandidat:
             return kandidat
     return None
+
+
+def richte_omnivoice_ein(omni_python, anforderungen, lauf=subprocess.run, erzeuge_venv=None):
+    """Legt die OmniVoice-Umgebung an; pip läuft nur bei neuer Umgebung oder geänderten Anforderungen.
+
+    Gibt False zurück, wenn es scheitert: der Sprachserver startet dann ohne OmniVoice.
+    """
+    marker = omni_python.parent.parent / ".installiert"
+    stand = hashlib.sha256(Path(anforderungen).read_bytes()).hexdigest()
+    try:
+        if not omni_python.exists():
+            print("Richte OmniVoice ein (einmalig, PyTorch und Modell, mehrere GB, CC-BY-NC) …", flush=True)
+            (erzeuge_venv or (lambda ziel: venv.create(ziel, with_pip=True, symlinks=True)))(omni_python.parent.parent)
+            marker.unlink(missing_ok=True)
+        if not marker.exists() or marker.read_text(encoding="utf-8").strip() != stand:
+            lauf([str(omni_python), "-m", "pip", "install", "-q", "-r", str(anforderungen)], check=True)
+            marker.write_text(stand, encoding="utf-8")
+    except (subprocess.CalledProcessError, OSError) as fehler:
+        print(f"OmniVoice lässt sich nicht einrichten ({type(fehler).__name__}); starte ohne OmniVoice.", flush=True)
+        return False
+    return True
 
 
 def main():
@@ -91,11 +113,8 @@ def main():
         for name in ("de_CH-swissdial_bs-medium.onnx", "de_CH-swissdial_bs-medium.onnx.json", "MODEL_CARD"):
             subprocess.run(["curl", "-fsSL", "-o", str(basel.parent / f"bs_{name}"), quelle + name], check=True)
     omni_python = ROOT / "build" / "omnivoice" / ".venv" / "bin" / "python"
-    if args.omnivoice:
-        if not omni_python.exists():
-            print("Richte OmniVoice ein (einmalig, PyTorch und Modell, mehrere GB, CC-BY-NC) …", flush=True)
-            venv.create(omni_python.parent.parent, with_pip=True, symlinks=True)
-        subprocess.run([str(omni_python), "-m", "pip", "install", "-q", "-r", str(VOICE / "omnivoice-requirements.txt")], check=True)
+    if args.omnivoice and not richte_omnivoice_ein(omni_python, VOICE / "omnivoice-requirements.txt"):
+        args.omnivoice = False
     if args.setup_only:
         return
     subprocess.run([npm, "run", "build"], cwd=WEB, check=True)

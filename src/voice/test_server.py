@@ -468,3 +468,52 @@ class SprachStimmeTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("assistant.text", typen)
         self.assertNotIn("conversation.error", typen)
         self.assertEqual(typen[-1], "turn.complete")
+
+    async def test_ausfall_im_ersten_satz_faellt_auf_piper_zurueck(self):
+        events = await self.start("de", {"de": self.Satzstimme("de", kaputt=True)})
+        audio = [e for e in events if e["type"] == "assistant.audio"]
+        self.assertEqual((self.hd.texte, len(audio)), (["Erster Satz.", "Zweiter Satz."], 2))
+        self.assertEqual(events[-1]["type"], "turn.complete")
+
+    async def test_ausfall_mitten_in_der_antwort_restliche_saetze_mit_piper(self):
+        class Bricht(self.Satzstimme):
+            def synthesize(self, text):
+                if self.texte:
+                    raise RuntimeError("Worker beendet")
+                return super().synthesize(text)
+
+        de = Bricht("de")
+        await self.start("de", {"de": de}, antwort="Eins. | Zwei. | Drei.")
+        self.assertEqual((de.texte, self.hd.texte), (["Eins."], ["Zwei.", "Drei."]))
+
+    async def test_beliebiger_fehler_der_stimme_wird_abgefangen(self):
+        import json
+
+        class Wirft(self.Satzstimme):
+            def synthesize(self, text):
+                raise json.JSONDecodeError("kaputt", "", 0)
+
+        events = await self.start("de", {"de": Wirft("de")})
+        self.assertNotIn("conversation.error", [e["type"] for e in events])
+        self.assertEqual(len(self.hd.texte), 2)
+
+    async def test_franzoesisch_ausfall_bleibt_text(self):
+        events = await self.start("fr", {"fr": self.Satzstimme("fr", kaputt=True)}, antwort="Une phrase.")
+        typen = [e["type"] for e in events]
+        self.assertEqual((self.hd.texte, "assistant.audio" in typen, typen[-1]), ([], False, "turn.complete"))
+
+    async def test_ausgefallene_stimme_wird_uebersprungen(self):
+        de = self.Satzstimme("de")
+        de.ausgefallen = True
+        await self.start("de", {"de": de})
+        self.assertEqual((de.texte, self.hd.texte), ([], ["Erster Satz. | Zweiter Satz."]))
+
+
+class OmniStartTest(unittest.TestCase):
+    def test_ohne_omnivoice_keine_stimmen(self):
+        self.assertEqual(server_module.language_voices(None, 8), {})
+
+    def test_startfehler_fuehrt_zu_start_ohne_omnivoice(self):
+        for fehler in (RuntimeError("x"), OSError("x"), KeyError("sprachen")):
+            with self.subTest(fehler=type(fehler).__name__), mock.patch("voice.omni_tts.omnivoice_stimmen", side_effect=fehler):
+                self.assertEqual(server_module.language_voices("python", 8), {})
