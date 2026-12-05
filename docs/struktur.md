@@ -14,7 +14,12 @@ basel-css/
 ├── technical_report.md       Vorlage, wird ausgefüllt             (Sheyla)
 ├── challenge_description.md  Vorlage, nicht ändern
 ├── .env.example              Vorlage für die Umgebungsvariablen
-├── data/                     Daten von CSS; nur data/*.txt wird gefüllt (Josip)
+├── data/                     Daten von CSS; nur data/*.txt wird gefüllt (Josip).
+│                             Dazu data/css_training_dataset_v1 (Trainingsdaten, siehe dortiges README)
+├── datasets/                 Dialekt-Lexikon aus Idiotikon und SDS (CC BY-SA 4.0); nur lokal
+│                             genutzt, nicht Teil des laufenden Systems. Abgeleitete und rohe Daten sind
+│                             gitignored und werden nie committet oder mitgeliefert
+├── scripts/                  Import-, Build- und Prüfskripte für datasets/dialect_lexicon
 ├── docs/                     Auslegeordnung, Struktur, Testlauf, Diagramme
 └── src/
     ├── contracts.py          Schnittstellen. Verbindlich.          (alle drei)
@@ -23,7 +28,8 @@ basel-css/
     ├── api/                  HTTP-Server, hält die Sitzungen        (Josip)
     ├── core/                 Regeln, Router, Rechnung, Apertus      (Andrea)
     ├── knowledge/            Quellenkorpus und Laden                (Sheyla)
-    └── eval/                 Testfälle und Testlauf                 (Sheyla)
+    ├── eval/                 Testfälle und Testlauf                 (Sheyla)
+    └── training/             Erzeugung des Trainingsdatensatzes (css_dataset.py)
 ```
 
 - Jede Person schreibt nur in ihre eigenen Ordner. Wer in einem fremden Ordner etwas braucht, fragt oder öffnet ein Issue.

@@ -342,6 +342,22 @@ kbd {
 .calculation .calc-total { font-weight: 700; border-top: 1px solid #dce9ec; padding-top: 4px; }
 .calc-year { font-size: 11.5px; color: var(--ink-faint); margin-top: 8px; line-height: 1.5; }
 
+/* Apertus CSS V2: Modellstatus, erkannter Dialekt, technische Details (ruhig, sekundär). */
+.v2-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; }
+.v2-badge .v2-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+.v2-badge.is-ok .v2-dot { background: #1f9d6b; opacity: 1; }
+.v2-badge.is-down .v2-dot { background: #c2410c; opacity: 1; }
+.detected-dialect { display: block; margin-top: 4px; font-size: 11.5px; color: var(--ink-faint); }
+.tech-details { margin-top: 12px; font-size: 11.5px; color: var(--ink-faint); }
+.tech-details summary { cursor: pointer; }
+.tech-details dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin-top: 8px; }
+.tech-details .tech-row { display: contents; }
+.tech-details dt { font-weight: 600; }
+.tech-details dd { margin: 0; overflow-wrap: anywhere; }
+.lexicon-hints { margin-top: 8px; }
+.lexicon-hints h5 { font-size: 11.5px; font-weight: 600; }
+.lexicon-hints ul { margin: 4px 0 0 16px; }
+
 /* Apertus-Auslastung (ApertusLoad.tsx) */
 .apertus-load { position: relative; display: inline-flex; }
 .apertus-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d7e2e7; background: #fff; color: #3f6174;
