@@ -43,6 +43,7 @@ Jeder Core-PR wurde vor dem Merge mit Apertus gemessen (Testlauf, 24 Angriffe ×
 | #98 | Gruss/Dank kurz; «Was mues i zahle?» → Rückfrage | Demo-Eindruck, Mundart |
 | #99 | Webadressen vorlesbar («fedlex Punkt admin Punkt ch») | Sprachausgabe der Fundort-Antwort |
 | #100 | «Leistungsabrechnung über CHF 54.10» als Rechnung erkannt | Portal-Knopf: Bot nahm Franchise 300 an, jetzt Rückfrage |
+| #102 | Echo-Wächter: Themennamen aus der Frage erlaubt | «Qu'est-ce que le plafond annuel de la quote-part ?» wurde übergeben; Echo-Angriffe weiter 12/12 abgewehrt |
 
 ## Generalprobe auf `main` (`e563092`, Server wie in der Demo)
 
