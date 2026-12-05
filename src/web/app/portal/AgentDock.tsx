@@ -154,7 +154,7 @@ export function AgentDock({ open, onOpenChange, firstName, request, launcherHidd
           aria-label={`${APP_CONFIG.productName} öffnen${active ? ` · ${phaseLabels[phase]}` : ""}`}
         >
           <span className="p-agent-bubble" aria-hidden="true">
-            {active ? phaseLabels[phase] : "Frag mich etwas"}
+            {active ? phaseLabels[phase] : "Fragen Sie mich etwas"}
           </span>
           <span className="p-agent-face">
             <img src="/images/css-bot-head.webp" alt="" width={84} height={84} decoding="async" />
@@ -226,8 +226,8 @@ export function AgentDock({ open, onOpenChange, firstName, request, launcherHidd
             <div className="p-agent-empty">
               <p className="p-msg p-msg-bot">
                 Grüezi {firstName}! Ich beantworte Fragen zu Franchise,
-                Selbstbehalt, Rechnungen und deiner Grundversicherung. Sprich
-                über das Mikrofon oder tipp deine Frage unten ein.
+                Selbstbehalt, Rechnungen und Ihrer Grundversicherung. Sprechen Sie
+                über das Mikrofon oder tippen Sie Ihre Frage unten ein.
               </p>
               <span className="p-agent-hint">Zum Beispiel:</span>
               <div className="p-agent-chips">

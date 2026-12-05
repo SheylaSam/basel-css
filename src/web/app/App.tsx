@@ -359,10 +359,10 @@ export default function App() {
           >
             {turns.length === 0 ? (
               <div className="empty-transcript">
-                <h3>Raum für deine Fragen.</h3>
+                <h3>Raum für Ihre Fragen.</h3>
                 <p>
-                  Deine Worte und die Antwort erscheinen hier, Quellen direkt bei der
-                  Antwort. Stell zum Beispiel eine dieser Fragen:
+                  Ihre Worte und die Antwort erscheinen hier, Quellen direkt bei der
+                  Antwort. Stellen Sie zum Beispiel eine dieser Fragen:
                 </p>
                 <ul className="example-list">
                   {EXAMPLES.map((example) => (
@@ -374,8 +374,8 @@ export default function App() {
               turns.map((turn) => (
                 <article className="turn" key={turn.id}>
                   <div className="speaker-label">
-                    <span className="user-avatar">Du</span>
-                    <span>Deine Frage {turn.partial ? "· wird erkannt" : ""}</span>
+                    <span className="user-avatar">Sie</span>
+                    <span>Ihre Frage {turn.partial ? "· wird erkannt" : ""}</span>
                     {turn.language && <small>{turn.language}</small>}
                   </div>
                   <p className="user-text">

@@ -193,11 +193,11 @@ export function PaymentMethodPage() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: "by", label: "Von dir" },
-          { value: "to", label: "An dich" },
+          { value: "by", label: "Von Ihnen" },
+          { value: "to", label: "An Sie" },
         ]}
       />
-      <p className="m-lead">{tab === "by" ? "So bezahlst du deine Rechnungen." : "So erhältst du Rückzahlungen."}</p>
+      <p className="m-lead">{tab === "by" ? "So bezahlen Sie Ihre Rechnungen." : "So erhalten Sie Rückzahlungen."}</p>
       <Card className="m-field-card">
         <small>Zahlungsart</small>
         <b>{tab === "by" ? "eBill" : "Bankkonto (Platzhalter)"}</b>
@@ -206,7 +206,7 @@ export function PaymentMethodPage() {
       <Section title="Beliebte Optionen">
         <div className="m-list is-compact">
           <ListRow icon="card" title="Lastschriftverfahren (LSV) / Debit Direct (DD)" tone="grey" onClick={() => setHint("Demo: Nicht umgesetzt.")} />
-          <ListRow icon="info" title="Antworten auf deine Fragen" tone="grey" onClick={() => setHint("Demo: Nicht umgesetzt.")} />
+          <ListRow icon="info" title="Antworten auf Ihre Fragen" tone="grey" onClick={() => setHint("Demo: Nicht umgesetzt.")} />
         </div>
       </Section>
     </div>

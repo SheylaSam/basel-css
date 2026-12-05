@@ -23,7 +23,7 @@ export function HealthPage() {
           Zur Übersicht <PIcon name="chevron-right" size={16} />
         </span>
       </button>
-      <Section title="Gesundheitstipps für dich">
+      <Section title="Gesundheitstipps für Sie">
         <div className="m-list">
           <ListRow
             icon="child"
@@ -34,7 +34,7 @@ export function HealthPage() {
           />
           <ListRow icon="heart" iconTone="pink" title="Gesundheitsangebote" subtitle="Unterstützt in jeder Lebenslage" to="/health/health-offers" />
           <ListRow icon="activity" iconTone="pink" title="active365 & enjoy365" subtitle="Gesunder Lebensstil wird belohnt" to="/health/365" />
-          <ListRow icon="coins" iconTone="pink" title="Gesundheitskonto" subtitle="Beiträge an deine Gesundheit" to="/health/health-account" />
+          <ListRow icon="coins" iconTone="pink" title="Gesundheitskonto" subtitle="Beiträge an Ihre Gesundheit" to="/health/health-account" />
         </div>
         {hint && <DemoHint>{hint}</DemoHint>}
       </Section>
@@ -51,15 +51,15 @@ export function MedicalHelpPage() {
     <div className="m-page">
       <PageHead title="Medizinische Hilfe" back="/health" />
       <Card className="m-model">
-        <small className="m-eyebrow">Dein Versicherungsmodell</small>
+        <small className="m-eyebrow">Ihr Versicherungsmodell</small>
         <b className="m-model-title">{POLICY.modelLong}</b>
-        <p>Deine Praxis ist immer deine erste Anlaufstelle.</p>
+        <p>Ihre Praxis ist immer Ihre erste Anlaufstelle.</p>
         <button className="m-btn is-secondary" onClick={() => ask("Wie funktioniert das Hausarztmodell?")}>
           So funktioniert's
         </button>
       </Card>
       <div className="m-list">
-        <ListRow icon="medkit" title="Deine Hausarztpraxis" subtitle={`${DOCTOR.name}, ${DOCTOR.street}, ${DOCTOR.city}`} />
+        <ListRow icon="medkit" title="Ihre Hausarztpraxis" subtitle={`${DOCTOR.name}, ${DOCTOR.street}, ${DOCTOR.city}`} />
         <ListRow icon="child" title="Kids Line anrufen" subtitle="Bei Notfällen mit Kindern, 24/7" onClick={demo("Anruf bei der Kids Line ist im Prototyp deaktiviert.")} />
         <ListRow icon="phone" title="Medizinische Beratung 24/7" subtitle="Fachperson anrufen" onClick={demo("Telefonberatung ist im Prototyp deaktiviert.")} />
       </div>
@@ -106,7 +106,7 @@ export function HealthOffersPage() {
         </span>
         <div>
           <b>Gesundheitscoach</b>
-          <p>Lass dich persönlich zu Gesundheitsthemen beraten.</p>
+          <p>Lassen Sie sich persönlich zu Gesundheitsthemen beraten.</p>
           <button className="m-link" onClick={demo("Gesundheitscoach")}>
             So geht's <PIcon name="chevron-right" size={14} />
           </button>
@@ -144,9 +144,9 @@ export function HealthAccountPage() {
       <PageHead title="Gesundheitskonto" back="/health" />
       <Card className="m-intro">
         <div>
-          <p className="m-lead">Mit dem Gesundheitskonto unterstützen wir deine Aktivitäten für die Gesundheit.</p>
+          <p className="m-lead">Mit dem Gesundheitskonto unterstützen wir Ihre Aktivitäten für die Gesundheit.</p>
           <ul className="m-bullets">
-            <li>Bis zu CHF 800 pro Jahr an deine Kosten.</li>
+            <li>Bis zu CHF 800 pro Jahr an Ihre Kosten.</li>
             <li>Zusätzlich bis zu CHF 1'000 für einen Check-up alle zwei Jahre.</li>
             <li>Voraussetzung: eine passende Zusatzversicherung (z.B. myFlex, Classic).</li>
           </ul>
@@ -155,7 +155,7 @@ export function HealthAccountPage() {
       </Card>
       <Section title="Was zahlt die CSS?">
         <Card>
-          <p>Prüfe in wenigen Schritten, ob und wie viel die CSS an eine Leistung bezahlt.</p>
+          <p>Prüfen Sie in wenigen Schritten, ob und wie viel die CSS an eine Leistung bezahlt.</p>
           <div className="m-actions">
             <button className="m-btn is-primary" onClick={() => navigate("/insurance/benefit-check")}>
               Jetzt prüfen
