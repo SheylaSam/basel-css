@@ -397,7 +397,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
         this.emit({ type: "conversation.error", message: error.message }),
       );
   }
-  sendText(text: string, dialect?: string) {
+  sendText(text: string, dialect?: string, speak?: boolean, dialectVoice?: boolean) {
     clearTimeout(this.turnTimer);
     this.turn++;
     this.pending = Promise.resolve();
@@ -406,6 +406,9 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       turn: this.turn,
       text,
       ...(dialect ? { dialect } : {}),
+      // Gleiche Felder wie audio.start; nur gesetzt, wenn gewünscht.
+      ...(speak ? { speak: true } : {}),
+      ...(speak && dialect && dialectVoice ? { dialectVoice: true } : {}),
     });
     this.turnTimer = setTimeout(
       () =>
