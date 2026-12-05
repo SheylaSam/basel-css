@@ -20,7 +20,7 @@ Vertrag: `src/web/CONTRACT.md`, `src/voice/INTEGRATION.md`. Die App bildet
 | Aufnahme | `services/audio_recorder_service.dart` | Mikrofon (AAC im MP4-Container, .m4a, vom Server-PyAV-Decoder lesbar), Pegel, 60-s-Limit, Temp-Datei wird nach dem Senden gelöscht |
 | Wiedergabe | `services/audio_player_service.dart` | Base64-WAV des Servers abspielen; Pegel aus den echten PCM-Samples (RMS-Hüllkurve); Temp-Datei wird nach Wiedergabe/Unterbrechung gelöscht |
 | Gesprächszustand | `state/conversation_controller.dart` | Phasen idle/connecting/permission/listening/thinking/speaking/interrupted/error; «speaking» erst bei tatsächlicher Wiedergabe; Unterbrechung stoppt sofort und invalidiert den Turn |
-| Ansichten/Widgets | `screens/home_screen.dart`, `widgets/voice_cloud.dart`, `widgets/turn_card.dart` | Bühne mit pegelgekoppelter Sprachwolke (Display-Mund, reduzierte Bewegung respektiert), Gesprächsverlauf mit Quellen/Kontakten/Rechenweg, Einstellungen, Texteingabe als Rückfall |
+| Ansichten/Widgets | `screens/home_screen.dart`, `widgets/cloud_assistant_avatar.dart`, `widgets/voice_cloud.dart`, `widgets/turn_card.dart` | Bühne wie die Webapp (Kopfzeile, weisse Bühnen-Karte mit Serif-Titel, Mikrofonbutton und Einstellungen in der Karte, darunter Verlaufskarte; Seite scrollt mobil wie im Web). Avatar: dasselbe GLB wie die Webapp (`assets/models/CloudAssistant_talking.web.glb`, byte-identische Kopie von `src/web/public/models/`) per `model_viewer_plus` im WKWebView, feste Front-Kamera (fov 34°), Schwebe-/Atembewegung und Display-Mund-Overlay (Cyan, Öffnung = Wiedergabepegel × 1.9); Meshopt-Decoder reist lokal als `assets/js/meshopt_decoder.js` mit (ohne ihn bleibt model-viewer leer). Bei Ladefehler/Test ohne WebView: prozedurale Sprachwolke (`voice_cloud.dart`) als Rückfall. Gesprächsverlauf mit Quellen/Kontakten/Rechenweg, Texteingabe in der Verlaufskarte |
 
 Aufnahme läuft im Sprechknopf-Modus: Der Server puffert die Frames und
 transkribiert erst nach `audio.end`. Vorlesen ist wie in der Webapp
@@ -35,6 +35,7 @@ standardmässig **aus** («Antwort vorlesen»-Schalter).
 | `just_audio` | Audiowiedergabe | MIT |
 | `path_provider` | Temporäres Verzeichnis | BSD-3-Clause |
 | `url_launcher` | Quellen-/Kontaktlinks (https/tel) | BSD-3-Clause |
+| `model_viewer_plus` 1.9.3 | 3D-Avatar (GLB per model-viewer im WebView); 1.9.3 = letzte Version für Dart 3.9/Flutter 3.35 | MIT |
 
 ## Start
 
