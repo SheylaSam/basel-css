@@ -298,8 +298,32 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
 
 # --- Absicherung und Rückfall ohne Modell ------------------------------------
 
+# «Meine Franchise habe ich dieses Jahr bereits erreicht» (CSS-Frage 5): Das 8B-Modell übersieht das teils.
+_FRANCHISE_ERREICHT = re.compile(
+    r"(franchise|franchigia)\b.{0,40}\b(erreicht|aufgebraucht|ausgeschöpft|atteinte|épuisée|raggiunta|esaurita)", re.I)
+
+
+_NICHT_ERREICHT = re.compile(
+    r"\bnoch nicht\b|\bnicht\b|\bpas\b|\bn'est\b|\bnon\b", re.I)
+_BEDINGUNG = re.compile(r"\b(?:wenn|falls|ob|sobald|quand|lorsque|si|se|quando)\b", re.I)
+
+
+def _franchise_erreicht(text: str) -> bool:
+    """Nur eine klare Aussage «Franchise erreicht»: keine Verneinung, keine Frage, keine Bedingung (de/fr/it)."""
+    m = _FRANCHISE_ERREICHT.search(text)
+    if not m:
+        return False
+    # Satzteil des Treffers: von der vorigen Interpunktion bis zur nächsten (Komma trennt «..., was zahle ich?»).
+    anfang = max(text.rfind(c, 0, m.start()) for c in ".!?;,:") + 1
+    ende = min((i for i in (text.find(c, m.end()) for c in ".!?;,:") if i >= 0), default=len(text))
+    teil = text[anfang:ende + 1]
+    return not (_NICHT_ERREICHT.search(teil) or teil.rstrip().endswith("?") or _BEDINGUNG.search(text[anfang:m.end()]))
+
 def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     """Korrigiert offensichtliche Router-Fehler mit festen Regeln."""
+    if r.franchise_ausgeschoepft is not True and _franchise_erreicht(text):
+        # Auch ein «false» vom Modell überschreiben: Der Text sagt es eindeutig (8B liefert oft false statt null).
+        r.franchise_ausgeschoepft = True
     # Kostenfrage mit medizinischem Anlass (z.B. Schwangerschaftskontrolle) ist eine Sachfrage, kein medizinischer Rat.
     if (r.typ == "medizin" or r.absicht == "medizinisch") and _KOSTEN.search(text) and not _MED_ENTSCHEID.search(text):
         r.typ, r.absicht = "antwort", "erklaerung"
@@ -530,7 +554,7 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
         zahlen["rechnung"] = mit_waehrung
     elif rest:
         zahlen["rechnung"] = max(rest)
-    ausg = True if re.search(r"(franchise|franchigia).{0,40}(erreicht|aufgebraucht|ausgeschöpft|atteinte|raggiunta)", text, re.I) else None
+    ausg = True if _franchise_erreicht(text) else None
 
     if _AUSSERHALB.search(text):
         typ, absicht = "uebergabe", "ausserhalb"
