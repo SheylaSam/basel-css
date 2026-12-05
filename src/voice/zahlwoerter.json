@@ -1,0 +1,11 @@
+{
+  "bs": {
+    "einer": ["null", "ai", "zwai", "drey", "vier", "fimf", "säggs", "sibe", "acht", "nien"],
+    "zehn_bis_neunzehn": ["zäh", "elf", "zwelf", "drizäh", "vierzäh", "fufzäh", "sächzäh", "sibzäh", "achzäh", "nienzäh"],
+    "zehner": [null, null, "zwanzig", "drissig", "vierzig", "fufzig", "sächzig", "sibzig", "achzig", "nienzig"],
+    "einer_vor_zehner": [null, "aine", "zwaie", "dreye", "viere", "fimfe", "säggse", "sibene", "achte", "niene"],
+    "hundert": "hundert",
+    "tausend": "dausig",
+    "geprueft": ["drey", "säggs", "sibe", "zäh", "drissig", "sibzig", "hundert", "dausig"]
+  }
+}
