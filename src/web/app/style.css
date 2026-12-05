@@ -357,3 +357,31 @@ kbd {
 .lexicon-hints { margin-top: 8px; }
 .lexicon-hints h5 { font-size: 11.5px; font-weight: 600; }
 .lexicon-hints ul { margin: 4px 0 0 16px; }
+
+/* Apertus-Auslastung (ApertusLoad.tsx) */
+.apertus-load { position: relative; display: inline-flex; }
+.apertus-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d7e2e7; background: #fff; color: #3f6174;
+  border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.apertus-load.is-compact .apertus-badge { padding: 1px 8px; font-size: 11px; }
+.apertus-badge i, .apertus-dot { width: 8px; height: 8px; border-radius: 50%; background: #9aaab3; flex-shrink: 0; display: inline-block; }
+.apertus-load .level-normal i, .apertus-dot.level-normal { background: #2e9e6a; }
+.apertus-load .level-langsam i, .apertus-dot.level-langsam { background: #d98c2b; }
+.apertus-load .level-überlastet i, .apertus-dot.level-überlastet { background: #c4553d; }
+.apertus-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; width: 290px; background: #fff; color: #1f3a48;
+  border: 1px solid #d7e2e7; border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 50, 70, 0.16); padding: 12px 14px;
+  display: grid; gap: 8px; text-align: left; }
+.topbar-meta .apertus-panel { left: auto; right: 0; }
+.apertus-panel > small, .apertus-empty { color: #6a8290; font-size: 11px; line-height: 1.45; margin: 0; }
+.apertus-row { border-top: 1px solid #edf2f4; padding-top: 8px; display: grid; gap: 4px; }
+.apertus-row-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.apertus-row-head small { color: #6a8290; font-size: 11px; }
+.apertus-level { margin-left: auto; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+.apertus-stats { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: #3f6174; }
+.apertus-bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+.apertus-bars i { flex: 1; max-width: 8px; background: #8fb3c4; border-radius: 2px 2px 0 0; }
+.apertus-bars i.is-error { background: #c4553d; }
+.apertus-load .apertus-panel small { display: inline; color: #6a8290; font-size: 11px; }
+.apertus-load .apertus-panel > small { display: block; line-height: 1.45; }
+.apertus-load .apertus-panel b { font-size: 13px; color: #1f3a48; }
+.p-agent-meta .apertus-load { margin-top: 4px; }
+.apertus-load .apertus-panel .apertus-axis { font-size: 10px; color: #8aa0ab; }

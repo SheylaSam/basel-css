@@ -7,9 +7,11 @@ Inhalte von Gesprächen werden nicht geloggt.
 
 from __future__ import annotations
 
+import collections
 import contextlib
 import contextvars
 import http.client
+import statistics
 import json
 import os
 import time
@@ -90,6 +92,7 @@ def chat(
     timeout: float = 60.0,
     versuche: int = 3,
     modell: str | None = None,
+    art: str = "anfrage",
 ) -> str:
     """Ein Chat-Completions-Aufruf. Gibt den Text der ersten Antwort zurück."""
     global _json_modus_abgelehnt
@@ -121,19 +124,24 @@ def chat(
             },
             method="POST",
         )
+        start = time.monotonic()
+        name = "hört mit" if art == "hoeren" else _kurzname(body["model"])
         try:
             with urllib.request.urlopen(anfrage, timeout=rest) as antwort:
                 daten = json.loads(antwort.read().decode("utf-8"))
             inhalt = daten["choices"][0]["message"].get("content") or ""
+            tokens = (daten.get("usage") or {}).get("completion_tokens")
+            _messen(name, time.monotonic() - start, tokens if isinstance(tokens, int) else None, True, art)
             return _ohne_denken(inhalt)
         except urllib.error.HTTPError as e:
             letzter_fehler = e
             detail = e.read().decode("utf-8", "replace")[:300]
-            # Gateway kennt response_format nicht: einmal ohne versuchen.
+            # Gateway kennt response_format nicht: einmal ohne versuchen (kein Ausfall, nicht mitzählen).
             if e.code == 400 and "response_format" in body and ("response_format" in detail or "json" in detail.lower()):
                 _json_modus_abgelehnt = True
                 body.pop("response_format")
                 continue
+            _messen(name, time.monotonic() - start, None, False, art)
             if e.code in (429, 500, 502, 503, 504) and versuch < versuche - 1:
                 warte = float(e.headers.get("Retry-After") or 1.5 * (versuch + 1))
                 time.sleep(max(0.0, min(warte, 10, _restzeit(timeout) - 1.0)))
@@ -141,11 +149,79 @@ def chat(
             raise LLMFehler(f"HTTP {e.code}: {detail}") from e
         except (urllib.error.URLError, http.client.HTTPException, OSError, KeyError, IndexError,
                 TypeError, UnicodeDecodeError, json.JSONDecodeError) as e:
+            # Zeitüberschreitung, weil frist() nur wenig Restbudget liess: Fehler des Aufrufers, nicht von Apertus.
+            if not (rest < timeout and _ist_timeout(e)):
+                _messen(name, time.monotonic() - start, None, False, art)
             letzter_fehler = e
             if versuch < versuche - 1:
                 time.sleep(max(0.0, min(1.0 * (versuch + 1), _restzeit(timeout) - 1.0)))
                 continue
     raise LLMFehler(f"Gateway nicht erreichbar: {letzter_fehler!r}")
+
+
+# Auslastung: jede Anfrage an Apertus mit Modell, Dauer, Tokens und Ergebnis, ohne Inhalte.
+# deque.append ist threadsicher; die Oberfläche zeigt daraus «Apertus-Auslastung» (GET /voice/apertus).
+_MESSUNGEN: collections.deque = collections.deque(maxlen=300)
+
+
+def _messen(modell: str, sekunden: float, tokens: int | None, ok: bool, art: str = "anfrage") -> None:
+    _MESSUNGEN.append({"t": time.time(), "modell": modell, "s": round(sekunden, 2), "tokens": tokens, "ok": ok, "art": art})
+
+
+def _ist_timeout(e: BaseException) -> bool:
+    return isinstance(e, TimeoutError) or (isinstance(e, urllib.error.URLError) and isinstance(e.reason, TimeoutError))
+
+
+def _kurzname(modell: str) -> str:
+    return "8B" if "8B" in modell else "70B" if "70B" in modell else modell.rsplit("/", 1)[-1]
+
+
+def auslastung(fenster: float = 300.0) -> dict:
+    """Zusammenfassung der Anfragen der letzten `fenster` Sekunden, pro Modell."""
+    jetzt = time.time()
+    werte = [m for m in list(_MESSUNGEN) if jetzt - m["t"] <= fenster]
+    modelle = {}
+    for name in sorted({m["modell"] for m in werte}):
+        eigene = [m for m in werte if m["modell"] == name]
+        gut = [m for m in eigene if m["ok"]]
+        raten = [m["tokens"] / m["s"] for m in gut if m["tokens"] and m["s"] > 0]
+        modelle[name] = {
+            "anfragen": len(eigene),
+            "fehler": len(eigene) - len(gut),
+            "median_s": round(statistics.median([m["s"] for m in gut]), 2) if gut else None,
+            "tokens_pro_s": round(statistics.median(raten), 1) if raten else None,
+            "stufe": None,
+            "letzte": [{"alter_s": round(jetzt - m["t"]), "s": m["s"], "ok": m["ok"]} for m in eigene[-30:]],
+        }
+    rang = ["unbekannt", "normal", "langsam", "überlastet"]
+    for name, m in modelle.items():
+        m["stufe"] = stufe(name, m["median_s"], m["anfragen"], m["fehler"])
+    gesamt = max((m["stufe"] for n, m in modelle.items() if n != "hört mit"), key=rang.index, default="unbekannt")
+    return {"fenster_s": int(fenster), "stufe": gesamt, "modelle": modelle}
+
+
+# Ab welcher Median-Dauer (Sekunden) ein Modell als langsam bzw. überlastet gilt.
+# Nachts gemessen: 8B ~0,5 s, 70B ~1 s, Mithören ~3 s (Budget im Sprachserver 5 s).
+_SCHWELLEN = {"8B": (2.0, 5.0), "70B": (4.0, 10.0), "hört mit": (5.0, 10.0)}
+
+
+_MIN_ANFRAGEN = 3
+
+
+def stufe(modell: str, median_s: float | None, anfragen: int, fehler: int) -> str:
+    if anfragen >= _MIN_ANFRAGEN and fehler / anfragen >= 0.5:  # ein einzelner Fehler macht nicht rot
+        return "überlastet"
+    if median_s is None:
+        return "unbekannt"
+    langsam, ueberlastet = _SCHWELLEN.get(modell, (4.0, 10.0))
+    return "normal" if median_s < langsam else "langsam" if median_s < ueberlastet else "überlastet"
+
+
+def messprobe(modell: str) -> None:
+    """Kleine Anfrage nur zum Messen (Dauer, Tokens/s), wenn keine echten Gespräche laufen."""
+    with contextlib.suppress(LLMFehler):
+        chat([{"role": "user", "content": "Zähle von 1 bis 30, nur Zahlen mit Komma."}],
+             max_tokens=60, timeout=20.0, versuche=1, modell=modell, art="probe")
 
 
 def _ohne_denken(text: str) -> str:
