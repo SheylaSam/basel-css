@@ -157,6 +157,27 @@ class Musterrechnung(unittest.TestCase):
         self.assertNotEqual(r.absicht, "jahresmaximum")
 
 
+class RueckfrageOhneZahlen(unittest.TestCase):
+    """Portal-Beispiel: «Meine Rechnung ist da. Was zahle ich selbst?» ohne Beträge ist eine Rückfrage."""
+
+    def test_was_zahle_ich(self):
+        from core import router
+
+        for frage in ("Meine Rechnung ist da. Was zahle ich selbst?", "Wie viel bezahle ich von der Arztrechnung?",
+                      "J'ai reçu une facture. Combien je paie ?", "Ho ricevuto una fattura, quanto pago?"):
+            r = router.Route(typ="antwort", absicht="erklaerung", sprache="de")
+            r = router._plausibel(r, frage, [])
+            self.assertEqual(r.typ, "rueckfrage", frage)
+
+    def test_mit_zahlen_bleibt_rechnung(self):
+        from core import router
+
+        r = router.Route(typ="antwort", absicht="rechnung", sprache="de",
+                         zahlen={"rechnung": 1000.0, "franchise": 300.0, "franchise_bereits": None, "selbstbehalt_bereits": None})
+        r = router._plausibel(r, "Rechnung 1000 Franken, Franchise 300. Was zahle ich?", [])
+        self.assertEqual((r.typ, r.absicht), ("antwort", "rechnung"))
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
