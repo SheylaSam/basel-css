@@ -495,7 +495,9 @@ _RE = {
 # Frage nach dem eigenen Betrag (enger als "persoenlich", ohne «selber bezahlen»).
 _BETRAG_FRAGE = re.compile(
     r"(wie ?viel|was) (muss|müsse|müsste) ich\b.{0,40}\b(zahlen|bezahlen|tragen)|(wie ?viel|was) ich\b.{0,30}\b(zahlen|bezahlen|tragen) (muss|müsse|müsste)|"
-    r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|quanto devo|quanto mi resta",
+    r"(wie ?viel|was) (zahle|bezahle|zahl) ich\b(?!.{0,40}\b(prämie|prämien)\b)|"
+    r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|combien est-ce que je (dois|vais)|"
+    r"combien je paie|quanto devo|quanto mi resta|quanto pago",
     re.I,
 )
 
