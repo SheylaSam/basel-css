@@ -42,6 +42,8 @@ Ziel: Wir heben uns mit eigenem Feintuning ab, haben aber einen fertigen Weg, fa
 
 Sonst gilt Weg B. Im Pitch dann ehrlich: Feintuning-Pipeline und eigener Datensatz gebaut, mit dem gemessenen Stand.
 
+**Stand Sa 5.12. (belegt):** Ein Go/No-go-Entscheid ist nicht dokumentiert. Das feingetunte Modell `JJukic22/Apertus-CSS-8B-V2` ist als optionaler Baustein gemergt (PR #120, [FINAL_IMPLEMENTATION_REPORT.md](FINAL_IMPLEMENTATION_REPORT.md)): nur mit `--apertus-v2`, standardmässig nur für die Dialektfassung. Gemessen im Live-Lauf: 17–67 s pro Frage mit Dialektfassung (Go-Kriterium 4 verlangt höchstens 10 s). Ob V2 in die Demo kommt, ist offen.
+
 ### Weg B: bestehender Weg (Sheyla, Andrea)
 
 | Wer | Bis | Was |
@@ -142,7 +144,7 @@ Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste
 | Standardmodell der Spracherkennung und Gerät (Zahlen in [e2e-lauf.md](e2e-lauf.md) und `v1-messung.md`) | Josip |
 | GPL-Teile (`piper-tts`, FFmpeg in PyAV) in einem Repo unter Apache-2.0 | alle drei |
 | HTTP-Server liegt in `src/voice`, laut struktur.md gehört er nach `src/api` | alle drei |
-| Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | entschieden (Andrea, Sa 5.12., für alle drei) |
+| Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | Vorschlag Andrea (Sa 5.12.), vom Team noch zu bestätigen |
 | Projektname für den Titel des Reports | alle drei |
 | Zeitpunkt, an dem das Repo öffentlich wird | Sheyla |
 | **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Apertus erkennt den Dialekt in 0 von 8 Läufen, [apertus-audio.md](apertus-audio.md)) | entschieden (Andrea, 4.12.): ja |
