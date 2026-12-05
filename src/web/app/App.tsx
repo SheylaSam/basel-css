@@ -9,6 +9,7 @@ import { CalculationCard } from "./CalculationCard";
 import { useConversation } from "./useConversation";
 import type { Phase } from "./useConversation";
 import { DevErrorBoundary, DevPanel, DevToggleButton } from "./DevPanel";
+import { ApertusLoad } from "./ApertusLoad";
 import { createLogger, devModeRequested, persistDevMode } from "./devLog";
 
 const log = createLogger("app");
@@ -289,6 +290,7 @@ export default function App() {
         </a>
         <div className="topbar-meta">
           <span className="ai-chip">{APP_CONFIG.aiDisclosure}</span>
+          <ApertusLoad />
           <span
             className={`connection-badge ${conversation.connected ? "is-connected" : ""}`}
             role="status"
