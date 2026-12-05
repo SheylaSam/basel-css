@@ -5,6 +5,8 @@ import re
 import threading
 import wave
 
+from .zahlwoerter import ausschreiben
+
 ZIFFERN = "null eins zwei drei vier fünf sechs sieben acht neun".split()
 
 
@@ -32,14 +34,21 @@ def fuers_sprechen(text: str) -> str:
     return text
 
 
+def sprechtext(text: str, zahlwoerter: dict | None = None) -> str:
+    """Was die Stimme bekommt. Mit Zahlwörtern eines Dialekts werden freigegebene Zahlen ausgeschrieben."""
+    text = fuers_sprechen(text)
+    return ausschreiben(text, zahlwoerter) if zahlwoerter else text
+
+
 class PiperTTS:
-    def __init__(self, model: str):
+    def __init__(self, model: str, zahlwoerter: dict | None = None):
         from piper import PiperVoice, SynthesisConfig
 
         self.voice = PiperVoice.load(model)
         # Calmer, steadier delivery than the defaults (tested by Andrea, #32).
         self.config = SynthesisConfig(length_scale=1.08, noise_w_scale=0.1, noise_scale=0.5, sentence_silence=0.25)
         self.lock = threading.Lock()
+        self.zahlwoerter = zahlwoerter  # nur Dialektstimmen, siehe zahlwoerter.py
 
     def synthesize(self, text: str) -> bytes:
         output = io.BytesIO()
@@ -47,5 +56,5 @@ class PiperTTS:
             wav.setnchannels(1)
             wav.setsampwidth(2)
             wav.setframerate(self.voice.config.sample_rate)
-            self.voice.synthesize_wav(fuers_sprechen(text), wav, syn_config=self.config, set_wav_format=False)
+            self.voice.synthesize_wav(sprechtext(text, self.zahlwoerter), wav, syn_config=self.config, set_wav_format=False)
         return output.getvalue()

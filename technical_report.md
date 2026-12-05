@@ -189,6 +189,11 @@ Runtime libraries: aiohttp 3.14.5 (Apache-2.0 AND MIT), faster-whisper 1.2.1 (MI
 (BSD-3-Clause; wheels bundle FFmpeg with GPL parts), piper-tts 1.9.0 (GPL-3.0-or-later), with `--omnivoice` in its own environment: torch and torchaudio 2.8.0 (BSD-3-Clause), omnivoice 0.2.1 (Apache-2.0), soundfile 0.14.0 (BSD-3-Clause), num2words 0.5.14 (LGPL-2.1), pulled in by omnivoice: transformers, huggingface_hub, accelerate, safetensors, tokenizers and gradio (Apache-2.0), webdataset (BSD-3-Clause), numpy (BSD-3-Clause with bundled MIT, 0BSD and Zlib parts), librosa (ISC), pydub and tensorboardX (MIT); react and
 react-dom 19.3.1, three 0.187.0, `@react-three/fiber` 9.8.2, `@react-three/drei` 10.7.9 and meshoptimizer
 1.3.0 (all MIT). Build time: vite, typescript, `@gltf-transform/cli` and type packages (MIT, Apache-2.0).
+Mobile app `src/mobile` (optional Flutter client, not part of the demo; versions from `pubspec.lock`): Flutter SDK
+(≥ 3.35.6, BSD-3-Clause), web_socket_channel 3.0.3, path_provider 2.1.5 and url_launcher 6.3.2 (BSD-3-Clause),
+record 6.2.1 (BSD-3-Clause per pub.dev for the current 7.x; to be checked for 6.2.1), just_audio 0.10.6
+(Apache-2.0 or MIT), cupertino_icons 1.0.9 (MIT); dev only: flutter_lints (BSD-3-Clause, to be checked). Transitive
+packages in `pubspec.lock` are not listed here and still have to be checked.
 The 3D bot was made with Meshy and Blender; its licence is open (see table).
 
 **Rule 6 (no database) and the lexicon.** Rule 6 forbids storing conversations. The SQLite/FTS5 index in `datasets/dialect_lexicon/` is an exception we state openly: it is a static, local search index over public dialect data, only read when searching, never filled with conversations or customer data, and the database file is gitignored. The running system does not use it.
