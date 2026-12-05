@@ -43,19 +43,62 @@ def uebergib(command):
     os.execv(command[0], command)
 
 
-def passendes_python():
-    """Bei zu neuem Python: eine unterstützte Version suchen (neueste zuerst), auf Windows auch über «py»."""
-    launcher = shutil.which("py") if WINDOWS else None
+_PROBE = "import sys; print(sys.executable); print('%d.%d' % sys.version_info[:2])"
+INSTALLIEREN = ("Bitte Python 3.12 installieren (Mac: brew install python@3.12, Windows: winget install Python.Python.3.12 "
+                "oder python.org, Linux: Paket python3.12) und den Befehl erneut starten.")
+
+
+def _probiere(befehl, lauf=subprocess.run):
+    """Startet den Kandidaten kurz: gibt seinen echten Pfad zurück, wenn er läuft und unterstützt ist.
+
+    Ein pyenv-Shim (python3.12 im PATH, aber nicht aktiviert) endet mit Fehler und fällt hier heraus.
+    """
+    try:
+        probe = lauf([*befehl, "-c", _PROBE], capture_output=True, text=True, timeout=30)
+        pfad, version = probe.stdout.strip().splitlines()
+        passt = tuple(int(teil) for teil in version.split(".")) in UNTERSTUETZT
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return pfad if probe.returncode == 0 and passt else None
+
+
+def passendes_python(which=shutil.which, lauf=subprocess.run):
+    """Sucht ein unterstütztes Python, auf Windows auch über «py».
+
+    Zuerst das der vorhandenen Sprach-Umgebung (sonst passt sie nicht mehr), dann die neueste Version.
+    """
+    vorhanden = venv_python(VOICE / ".venv")
+    if vorhanden.exists():
+        gefunden = _probiere([str(vorhanden)], lauf)
+        if gefunden:
+            return gefunden
+    launcher = which("py") if WINDOWS else None
     for major, minor in reversed(UNTERSTUETZT):
-        kandidat = shutil.which(f"python{major}.{minor}")
-        if kandidat:
-            return kandidat
-        if launcher:
-            probe = subprocess.run([launcher, f"-{major}.{minor}", "-c", "import sys; print(sys.executable)"],
-                                   capture_output=True, text=True)
-            if probe.returncode == 0 and probe.stdout.strip():
-                return probe.stdout.strip()
+        kandidat = which(f"python{major}.{minor}")
+        gefunden = _probiere([kandidat], lauf) if kandidat else None
+        if not gefunden and launcher:
+            gefunden = _probiere([launcher, f"-{major}.{minor}"], lauf)
+        if gefunden:
+            return gefunden
     return None
+
+
+def python_wechsel(version, finde=None):
+    """Passt dieses Python nicht, gibt es (anderes Python, Hinweis) zurück; passt es, None.
+
+    Gibt es kein passendes, endet der Start mit Installationshinweis. run.py muss darum bis zu diesem
+    Wechsel auch unter Python 3.9 laufen: keine neuere Syntax (kein match, keine X | Y zur Laufzeit).
+    """
+    version = tuple(version[:2])
+    if version in UNTERSTUETZT:
+        return None
+    zu = "alt" if version < UNTERSTUETZT[0] else "neu"
+    jetzt = f"Python {version[0]}.{version[1]}"
+    anderes = (finde or passendes_python)()
+    if not anderes:
+        raise SystemExit(f"{jetzt} ist zu {zu}: Für die Sprachpakete (PyAV, onnxruntime) braucht es Python 3.11 bis 3.14, "
+                         f"und keins davon wurde gefunden. {INSTALLIEREN}")
+    return anderes, f"{jetzt} ist zu {zu} für die Sprachpakete, starte mit {anderes} …"
 
 
 # Port belegt: errno 48 (macOS), 98 (Linux), 10048 (Windows, WSAEADDRINUSE).
@@ -146,20 +189,15 @@ def main():
     if args.basel_stimme and not args.core:
         print("Hinweis: --basel-stimme braucht --core und wird ohne --core ignoriert (kein Download).", flush=True)
         args.basel_stimme = False
+    wechsel = python_wechsel(sys.version_info)
+    if wechsel:
+        anderes, hinweis = wechsel
+        print(hinweis, flush=True)
+        uebergib([anderes, str(Path(__file__).resolve()), *sys.argv[1:]])
     if not (args.ui_only or args.setup_only):
         belegt = pruefe_port(args.host, args.port)
         if belegt:
             raise SystemExit(belegt)
-    if sys.version_info < (3, 11):
-        parser.error("Python 3.11 oder neuer wird benötigt. Starten Sie mit python3.11 oder python3.12.")
-    if sys.version_info[:2] not in UNTERSTUETZT:
-        anderes = passendes_python()
-        if not anderes:
-            parser.error(f"Python {sys.version_info.major}.{sys.version_info.minor} ist zu neu: Für PyAV und onnxruntime "
-                         "gibt es fertige Pakete nur für Python 3.11 bis 3.14. Bitte z.B. python3.13 installieren.")
-        print(f"Python {sys.version_info.major}.{sys.version_info.minor} ist zu neu für die Sprachpakete, "
-              f"starte mit {anderes} …", flush=True)
-        uebergib([anderes, str(Path(__file__).resolve()), *sys.argv[1:]])
     npm = shutil.which("npm")
     if not npm:
         parser.error("Node.js >= 22.12 mit npm wird benötigt.")
