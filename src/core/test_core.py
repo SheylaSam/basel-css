@@ -1060,10 +1060,20 @@ class Dialekt(unittest.TestCase):
         a = antwort.answer(frage, [], "de", "vs")
         self.assertEqual(a["typ"], "uebergabe")
         self.assertEqual(a.get("dialekt"), "vs")
+        self.assertEqual(a.get("dialekt_quelle"), "apertus")
         self.chat.assert_called()
         gesendet = json.dumps([c.args[0] for c in self.chat.call_args_list], ensure_ascii=False)
         self.assertNotIn("756", gesendet)
         self.assertNotIn("was zahle ich", gesendet)
+
+    def test_feste_saetze_gelten_als_geprueft(self):
+        from core import antwort
+
+        satz = "Dabei gehe ich vom vereinfachten Grundmodell aus: Die Rechnung ist anerkannt, ohne Spitalbeitrag und ohne Sonderfälle."
+        a = antwort._mit_dialekt({"typ": "antwort", "text": satz}, "bs", "de")
+        self.assertEqual(a["dialekt_quelle"], "geprueft")
+        self.assertTrue(a["text_dialekt"].startswith("Drby"))
+        self.chat.assert_not_called()
 
     def test_notfall_ohne_dialektaufruf(self):
         from core import antwort

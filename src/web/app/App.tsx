@@ -322,7 +322,7 @@ export default function App() {
           </div>
           {dialect && (
             <p className="language-note">
-              Von Apertus umgeschrieben · nicht von Muttersprachlern geprüft
+              Rechenantworten auf Basel- und Zürichdeutsch: feste, geprüfte Sätze · sonst von Apertus umgeschrieben
             </p>
           )}
 

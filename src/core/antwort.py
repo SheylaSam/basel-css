@@ -473,12 +473,15 @@ def _mit_dialekt(a: dict, dialekt: str | None, sprache: str) -> dict:
         d = nachschlagen(a["text"], dialekt)
     except Exception:  # noqa: BLE001  Fehler in den festen Sätzen: Apertus schreibt um
         pass
+    # Herkunft für die Oberfläche: feste, von Muttersprachlern geprüfte Sätze oder Umschrift durch Apertus.
+    quelle = "geprueft" if d else "apertus"
     try:
         from .dialekt import umschreiben
         d = d or umschreiben(a["text"], dialekt)
         if d:
             a["text_dialekt"] = d
             a["dialekt"] = dialekt
+            a["dialekt_quelle"] = quelle
     except Exception:  # noqa: BLE001  Dialekt ist Ausbau, Hochdeutsch bleibt
         pass
     return a
