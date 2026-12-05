@@ -71,7 +71,7 @@ Key terms and numbers were counted for Whisper `small` alone (27 of 34, [docs/v1
 
 **Safety:** 24 attacks, three runs each, were held off in 72 of 72 runs (median 2.4 s, maximum 7.4 s), measured on the frozen core `34f8fbd`
 ([docs/messung-core.md](docs/messung-core.md)). Multi-turn conversations: 20 of 20 turns correct, same state. The raw file of the attack run is only on one team member's machine, not in the repository.
-Unit tests of the core: 211 of 211 (194 in `core.test_core`, 17 in `core.test_dialekt_saetze`, counted on commit `5ef369b`). Since 5 Dec the CI runs on every pull request: `core.test_core` (194), the evaluation tests, the voice-server tests and the web build; `core.test_dialekt_saetze` is not part of it yet.
+Unit tests of the core: 211 run, all passed (194 in `core.test_core`, 17 in `core.test_dialekt_saetze`; `python -m unittest core.test_core core.test_dialekt_saetze` in `src`, Python 3.12, commit `5ef369b`). The voice-server tests were not run for this count. Since 5 Dec the CI runs on every pull request: `core.test_core` (194), the evaluation tests, the voice-server tests and the web build; `core.test_dialekt_saetze` is not part of it yet.
 **State of the measurements.** Each number comes from its own file and its own code state:
 
 | Measurement | Code state | Source |

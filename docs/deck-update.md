@@ -58,9 +58,9 @@ Belege: Regeln in `src/core/hoeren.py` (Docstring), Einbau in PR #75, Messung al
 - Antwortzeit getippt: Median 1,5 s, Maximum 8,4 s
 - 24 Angriffe × 3 mit 20-s-Budget: **72 von 72** ohne Mangel, Median 2,4 s, Maximum 7,4 s
 - Gespräche über mehrere Runden: 20 von 20
-- Unit-Tests: 144 grün
+- Unit-Tests: 144 grün (Stand des Freeze; auf `5ef369b` laufen 211 grün, siehe Nachtrag oben)
 
-Folie 4 Titel: "On our frozen code, every test case passes all automatic checks" (nicht «gets the right kind of response»: «Verhalten 81 von 81» heisst nicht, dass bei jedem Fall erwartet = erhalten ist. F31, F49 und F70 weichen ab, in `docs/testlauf.md` auch F34 (F39 und F59 weichen dort nicht ab); Einordnung in `docs/messung-core.md`, «Geändertes Verhalten». Hinweis als Kleingedrucktes oder im Report). V2 (inhaltliche Bewertung) ist weiterhin vom 4.12., das TODO bleibt.
+Folie 4 Titel: "Every test case passes all automatic checks" (die 72 Angriffsläufe gelten nur für den Freeze `34f8fbd`, nicht für den Endstand) (nicht «gets the right kind of response»: «Verhalten 81 von 81» heisst nicht, dass bei jedem Fall erwartet = erhalten ist. F31, F49 und F70 weichen ab, in `docs/testlauf.md` auch F34 (F39 und F59 weichen dort nicht ab); Einordnung in `docs/messung-core.md`, «Geändertes Verhalten». Hinweis als Kleingedrucktes oder im Report). V2 (inhaltliche Bewertung) ist weiterhin vom 4.12., das TODO bleibt.
 
 Folie 6, neuer erster Kasten: **Apertus listens along** and fixes misheard words (code checks numbers and safety intents).
 
