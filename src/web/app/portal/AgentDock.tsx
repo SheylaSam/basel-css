@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { APP_CONFIG } from "../config";
 import { dialects, safeLink } from "../contracts";
 import { DialectAnswer } from "../DialectAnswer";
+import { CalculationCard } from "../CalculationCard";
 import { useConversation } from "../useConversation";
 import type { Phase } from "../useConversation";
 import { PIcon } from "./icons";
@@ -33,6 +34,7 @@ const behaviorLabels = {
 const EXAMPLES = [
   "Was ist der Unterschied zwischen Franchise und Selbstbehalt?",
   "Meine Rechnung ist da. Was zahle ich selbst?",
+  "Konsultation 180, Labor 420, Röntgen 600 Franken. Franchise 2500. Was zahle ich?",
   "Welche Franchise passt zu mir?",
 ];
 
@@ -255,6 +257,7 @@ export function AgentDock({ open, onOpenChange, firstName, request, launcherHidd
                       <span className="p-msg-tag">{behaviorLabels[turn.behavior]}</span>
                     )}
                     <DialectAnswer turn={turn} />
+                    {turn.calculation && <CalculationCard calc={turn.calculation} />}
                     {turn.sources.length > 0 && (
                       <div className="p-msg-sources">
                         {turn.sources.map((source, index) => {
