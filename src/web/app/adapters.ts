@@ -103,7 +103,7 @@ export class MockAdapter extends Events implements VoiceAdapter {
       capabilities: { mock: true, asr: false, tts: true, streaming: false },
     });
   }
-  startListening(_mimeType: string, speak: boolean, _dialect?: string) {
+  startListening(_mimeType: string, speak: boolean, _dialect?: string, _dialectVoice?: boolean) {
     this.bytes = 0;
     this.speak = speak;
   }
@@ -292,7 +292,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       throw new Error("Die Verbindung zum Sprachserver ist nicht bereit.");
     this.socket.send(JSON.stringify(value));
   }
-  startListening(mimeType: string, speak: boolean, dialect?: string) {
+  startListening(mimeType: string, speak: boolean, dialect?: string, dialectVoice?: boolean) {
     this.turn++;
     this.pending = Promise.resolve();
     this.send({
@@ -301,6 +301,7 @@ export class WebSocketAdapter extends Events implements VoiceAdapter {
       mimeType,
       speak,
       ...(dialect ? { dialect } : {}),
+      ...(dialect && dialectVoice ? { dialectVoice: true } : {}),
     });
   }
   async sendAudioChunk(chunk: Blob) {

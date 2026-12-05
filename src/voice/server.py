@@ -68,7 +68,9 @@ log = logging.getLogger("voice.server")
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
-               understand=None, to_wav=zu_wav):
+               understand=None, to_wav=zu_wav, dialect_tts=None):
+    # dialect_tts: {Dialektcode: PiperTTS}; spricht die Dialektfassung, wenn der Client «dialectVoice» wünscht.
+    dialect_tts = dialect_tts or {}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
@@ -146,6 +148,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         task = None
         speak = False
         dialect = None
+        dialect_voice = False
         watcher = None
         last_activity = time.monotonic()
 
@@ -182,7 +185,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             log.info("verstehen: %s", heard.get("quelle"))  # keine Inhalte loggen (grund enthält Zahlen)
             return {**transcript, "text": heard["text"]}
 
-        async def process(audio, current_turn, speak=False, dialect=None, typed=None):
+        async def process(audio, current_turn, speak=False, dialect=None, typed=None, dialect_voice=False):
             deadline = time.monotonic() + TURN_WAIT_BUDGET
 
             def remaining():
@@ -245,8 +248,14 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     response_language = "de"
                     text = DEMO_TEXT if typed is None else DEMO_TEXT_TYPED
                     await emit({"type": "assistant.text", "text": text, "sources": []}, current_turn)
-                if speak and tts and response_language in {"de", "de-CH"}:
-                    wav = await offload(tts.synthesize, text, _wait=remaining())
+                spoken = None
+                if speak and dialect_voice and answer and dialect in dialect_tts and dialect_text:
+                    # «One more thing»: die Dialektfassung mit lokaler Dialektstimme (SwissDial, CC BY-NC 4.0).
+                    spoken = (dialect_tts[dialect], dialect_text)
+                elif speak and tts and response_language in {"de", "de-CH"}:
+                    spoken = (tts, text)
+                if spoken:
+                    wav = await offload(spoken[0].synthesize, spoken[1], _wait=remaining())
                     if current_turn != turn:
                         return
                     await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
@@ -282,7 +291,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             if language not in {"de", "de-CH", "fr", "it", "auto"}:
                                 raise ValueError()
                             preferred_language = language
-                            await emit({"type": "conversation.ready", "capabilities": {"mock": answer is None, "asr": asr is not None, "tts": tts is not None, "streaming": False, "text": True}})
+                            await emit({"type": "conversation.ready", "capabilities": {"mock": answer is None, "asr": asr is not None, "tts": tts is not None, "streaming": False, "text": True, "dialectVoices": sorted(dialect_tts)}})
                         elif kind in {"audio.start", "assistant.interrupt"}:
                             next_turn = data.get("turn")
                             if type(next_turn) is not int or next_turn <= turn:
@@ -296,6 +305,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             recording = kind == "audio.start"
                             # Read aloud only on request (stretch goal, off by default).
                             speak = recording and data.get("speak") is True
+                            dialect_voice = recording and data.get("dialectVoice") is True
                             started_at = time.monotonic()
                             if not recording:
                                 await emit({"type": "assistant.interrupted"})
@@ -323,7 +333,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                             if not audio:
                                 await emit({"type": "conversation.error", "recoverable": True, "message": "Die Aufnahme ist leer. Bitte erneut sprechen."})
                             else:
-                                task = asyncio.create_task(process(audio, turn, speak, dialect))
+                                task = asyncio.create_task(process(audio, turn, speak, dialect, dialect_voice=dialect_voice))
                     except (ValueError, TypeError):
                         await emit({"type": "conversation.error", "recoverable": True, "message": "Ungültiges Sprachereignis."})
                 elif message.type == WSMsgType.ERROR:
@@ -351,7 +361,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
     async def health(_request):
         # Lets the UI start in server mode when the real core is connected.
-        return web.json_response({"mock": answer is None, "asr": asr is not None, "tts": tts is not None})
+        return web.json_response({"mock": answer is None, "asr": asr is not None, "tts": tts is not None, "dialectVoices": sorted(dialect_tts)})
 
     app.router.add_get("/voice/health", health)
     app.router.add_get("/voice/ws", websocket)
@@ -366,6 +376,16 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
     return app
 
 
+def dialect_voices(angaben):
+    stimmen = {}
+    for angabe in angaben:
+        code, _, pfad = angabe.partition("=")
+        if code not in DIALECT_CODES or not pfad:
+            raise SystemExit(f"--dialekt-stimme erwartet CODE=PFAD mit CODE aus {sorted(DIALECT_CODES)}")
+        stimmen[code] = PiperTTS(pfad)
+    return stimmen
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -377,6 +397,8 @@ def main():
     parser.add_argument("--tts-model", help="Pfad zur lokalen Piper-ONNX-Datei")
     parser.add_argument("--web-dist", type=Path)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--dialekt-stimme", action="append", default=[], metavar="CODE=PFAD",
+                        help="Lokale Piper-Stimme für eine Dialektfassung, z.B. bs=build/piper-swissdial/bs_de_CH-swissdial_bs-medium.onnx")
     parser.add_argument("--verstehen", help="Apertus hört mit, z.B. core.hoeren:verstehen (Whisper bleibt Sicherheitsnetz)")
     args = parser.parse_args()
     if args.core and not args.asr_model:
@@ -386,7 +408,8 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
-                     understand=load_callable(args.verstehen) if args.verstehen else None)
+                     understand=load_callable(args.verstehen) if args.verstehen else None,
+                     dialect_tts=dialect_voices(args.dialekt_stimme))
     web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
 
 
