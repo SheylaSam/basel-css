@@ -2,7 +2,7 @@
 
 Variante 3 (Entscheid Andrea, Sa 5.12.2026): Hochdeutsch (de), Baseldeutsch (basel), Aargauerdeutsch (aargau),
 ergänzt um Berndeutsch (bern) und Zürichdeutsch (zuerich), die Josip und Sheyla prüfen können.
-Inhalt: src/training/familien_pilot.py (20 Fragenfamilien). Wissensbasis: src/knowledge/quellen.de.json.
+Inhalt: src/training/familien_*.py (100 Fragenfamilien, 5 Varianten). Wissensbasis: src/knowledge/quellen.de.json.
 
     python3 src/training/css_dataset.py          # schreibt data/css_training_dataset_v1/
 
@@ -42,7 +42,7 @@ def _alle_familien() -> list[dict]:
 FAMILIEN = _alle_familien()
 
 AUS = ROOT / "data" / "css_training_dataset_v1"
-VERSION = "1.0-pilot"
+VERSION = "1.0"
 SEED = 42
 VARIANTEN = {
     "de": {"language": "de", "name": "Schweizer Hochdeutsch", "anrede": "Sie"},
@@ -318,7 +318,14 @@ def main() -> None:
         _jsonl(AUS / f"dialogues/{v}.jsonl", [d for d in dlg if d["dialect"] == v])
     for s, _ in SPLIT_ANTEILE:
         _jsonl(AUS / f"sft/text/{s}.jsonl", [z for z in sft if z["split"] == s])
-        _jsonl(AUS / f"sft/audio_pending/{s}.jsonl", [z for z in audio if z["split"] == s])
+        _jsonl(AUS / f"sft/audio_pending/{s}.jsonl",
+               [z for z in audio if z["split"] == s and z["task"] != "audio_dialect_classification"])
+    # Nur geprüfte Dialekte (und Hochdeutsch) zum Trainieren; train.jsonl enthält auch ungeprüfte Mundart.
+    _jsonl(AUS / "sft/text/train_verified.jsonl",
+           [z for z in sft if z["split"] == "train" and (z["dialect"] == "de" or z["dialect_verified"])])
+    # Task F: eine Stimme pro Dialekt, das Modell würde die Stimme statt den Dialekt lernen (siehe README).
+    _jsonl(AUS / "sft/audio_pending/task_f_nicht_trainieren.jsonl",
+           [z for z in audio if z["task"] == "audio_dialect_classification"])
 
     for d in dlg:
         d["audio_path_question"] = f"datasets/audio/synthetic/{d['dialect']}/{d['id']}_v01.wav"
@@ -372,8 +379,8 @@ def main() -> None:
         "offene_fragen": [
             "Aargauerdeutsch: niemand im Team spricht es; die Texte sind nicht muttersprachlich geprüft.",
             "Lizenzen: CSS- und Bundes-Webinhalte sind im Korpus nur zusammengefasst; Antworten geben diese Zusammenfassungen sinngemäss wieder.",
-            "ElevenLabs: Nutzungsrechte für Training und Vereinbarkeit mit den Hackathon-Regeln ungeklärt, keine Audiodateien erzeugt.",
-            "Umfang: Pilot mit 20 Familien; Ausbau auf 100 erst nach Freigabe.",
+            "Audio: ElevenLabs nicht verwendet (voice_id leer, Ordner elevenlabs/ nur Vorlage); Vertonung lokal mit Piper (audio_piper.py), Stimmen CC BY-NC 4.0.",
+            "Umfang: 100 Familien in 5 Varianten; sprachlich geprüft nur Basel css_0001–0020.",
         ],
     }, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -386,10 +393,14 @@ def main() -> None:
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     (AUS / "dataset_manifest.json").write_text(json.dumps({
         "name": "css_training_dataset_v1", "version": VERSION, "generator": "src/training/css_dataset.py",
-        "inhalt": "src/training/familien_pilot.py (von Claude geschrieben, 5.12.2026)", "seed": SEED,
+        "inhalt": "src/training/familien_*.py (100 Fragenfamilien, von Claude geschrieben, 5.12.2026)", "seed": SEED,
         "herkunft": "synthetisch, quellengebunden an src/knowledge/quellen.de.json; keine echten Kundendaten; "
                     "Evaluationsfragen nur zur Überschneidungsprüfung",
-        "lizenzstatus": "eigene Texte; Quellen siehe source_manifest.json; Audio nicht erzeugt",
+        "lizenzstatus": "eigene Formulierungen, aber jede SFT-Zeile enthält den Quelltext (source_context) aus dem Korpus: "
+                        "Datensatz nicht weitergeben. Quellen siehe source_manifest.json. Audio lokal mit Piper erzeugbar "
+                        "(SwissDial-Stimmen CC BY-NC 4.0, nur Hackathon-Training); WAV-Dateien nicht im Repo.",
+        "training": "Nur sft/text/train_verified.jsonl verwenden (dialect_verified true oder de). train.jsonl enthält ungeprüfte "
+                    "Dialekte. Audio Task F (audio_dialect_classification) nicht trainieren: sft/audio_pending/task_f_nicht_trainieren.jsonl.",
         "qualitaetsstatus": "automatisch geprüft, menschliche Prüfung ausstehend (quality_verified false)",
         "familien": len(familien), "familien_aufgenommen": len(ok), "familien_abgelehnt": len(abgelehnt),
         "dialoge": len(dlg),
