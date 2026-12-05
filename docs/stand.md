@@ -12,19 +12,19 @@ Wir mergen nicht selbst.
 
 Ziel: Wir heben uns mit eigenem Feintuning ab, haben aber einen fertigen Weg, falls es nicht rechtzeitig steht. Ausgabe-Dialekte: Hochdeutsch (Referenz), Baseldeutsch, Aargauerdeutsch.
 
-| | WG A: Feintuning | WG B: bestehender Weg |
+| | Weg A: Feintuning | Weg B: bestehender Weg |
 | --- | --- | --- |
 | Wer | Josip | Sheyla, Andrea |
 | Was | Apertus mit LoRA auf eigenen Trainingsdaten, spricht hd, bs, ag | Core wie gemergt: geprüfte hochdeutsche Antwort, Mundart aus `dialekt_saetze.json` (Rechnungen) und `dialekt.umschreiben` (Rest) |
 | Läuft in der Demo | nur bei «Go» um 08:00 | sonst immer |
 
-### WG A: Feintuning (Josip)
+### Weg A: Feintuning (Josip)
 
 **Daten:** `data/training/`, erzeugt mit `python3 src/training/trainingsdaten.py`. Felder `dialekt`, `frage`, `antwort`, `quelle`, `geprueft`; `chat.jsonl` im Chat-Format für den Trainer, `umschreiben.jsonl` für die Aufgabe «hochdeutsche Antwort → Dialekt». Die richtigen Antworten kommen nur aus geprüften Quellen: Rechenfälle aus dem Code (exakte Beträge), Testlauf-Antworten des Core. Basler Antworten der Rechenfälle hat Andrea geprüft. Alles mit `geprueft: false` (Aargau, umgeschriebene Testlauf-Fragen) ist von Apertus umgeschrieben und von niemandem gelesen.
 
 **Empfohlener Einbau:** Das feingetunte Modell ersetzt nur das Umschreiben in den Dialekt (`dialekt.umschreiben`). Der Core liefert weiter die geprüfte hochdeutsche Antwort, Schutzregeln und Rechnung bleiben vor dem Modell. So kann das Feintuning keine falsche Auskunft erzeugen, die heute verhindert wird, und der Einbau ist eine Zeile (Modellname bzw. Endpunkt).
 
-**Zuerst klären (bis 03:00), sonst ist WG A nicht machbar:**
+**Zuerst klären (bis 03:00), sonst ist Weg A nicht machbar:**
 1. GPU für Training **und** für die Demo. Das CSCS-Gateway bedient nur die Basismodelle, keinen eigenen Adapter.
 2. Welches Apertus (8B ist in der Zeit realistisch, 70B kaum).
 3. Regel: Feingetuntes Apertus ist weiter Apertus. Bei Lisa schriftlich bestätigen lassen.
@@ -37,14 +37,14 @@ Ziel: Wir heben uns mit eigenem Feintuning ab, haben aber einen fertigen Weg, fa
 3. Andrea liest 10 Basler Antworten: mindestens 8 «klingt echt».
 4. Antwort inklusive Dialekt in höchstens 10 s.
 
-Sonst gilt WG B. Im Pitch dann ehrlich: Feintuning-Pipeline und eigener Datensatz gebaut, mit dem gemessenen Stand.
+Sonst gilt Weg B. Im Pitch dann ehrlich: Feintuning-Pipeline und eigener Datensatz gebaut, mit dem gemessenen Stand.
 
-### WG B: bestehender Weg (Sheyla, Andrea)
+### Weg B: bestehender Weg (Sheyla, Andrea)
 
 | Wer | Bis | Was |
 | --- | --- | --- |
 | Andrea | 03:00 | #72 nach Merge: Testlauf und Angriffe auf `main`, Zahlen in `messung-core.md`, Core einfrieren. |
-| Andrea | 06:00 | `core.verstehen` (Variante 1, #63) in den Sprachserver einbauen. Bereich von Josip, er ist in WG A: Andrea baut, Josip liest den PR. |
+| Andrea | 06:00 | `core.verstehen` (Variante 1, #63) in den Sprachserver einbauen. Bereich von Josip, er ist in Weg A: Andrea baut, Josip liest den PR. |
 | Andrea | 08:00 | Ende-zu-Ende-Probe auf `main`: 4 Demo-Fragen (Rechnung, Erklärung, Empfehlung abgelehnt, Notfall), davon eine auf Baseldeutsch. |
 | Sheyla | 11:00 | Report, Deck, Video-Skript. Aargauer Fassungen: niemand im Team spricht Aargauerdeutsch, darum im Pitch «eingebaut, nicht von Muttersprachlern geprüft». |
 | alle | 08:00–11:00 | nur Fehlerbehebung und Generalprobe auf `main` |
