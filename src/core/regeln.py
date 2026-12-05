@@ -15,21 +15,44 @@ from dataclasses import dataclass
 
 # --- Werte, die nie ans Modell dürfen ---------------------------------------
 
+# Trenner zwischen Ziffern: auch Doppelpunkt, Schrägstrich, Unterstrich, Gedankenstrich, Mittelpunkt,
+# senkrechter Strich (Screenshot 5.12.: «746.4049:3036:18» kam bis zum Router).
+_TR = r"[\s.\-–—:/_·|]"
+
 _MUSTER_WERTE: list[tuple[str, re.Pattern]] = [
-    # AHV-Nummer: 756.1234.5678.97, auch mit Leerzeichen oder ohne Trenner
-    ("ahv_nummer", re.compile(r"\b756[.\s-]?\d{4}[.\s-]?\d{4}[.\s-]?\d{2}\b")),
-    # IBAN CH/LI
+    # AHV-Nummer: 756.1234.5678.97, ohne Trenner oder mit beliebigen Trennern
+    ("ahv_nummer", re.compile(rf"(?<![\d'’])756{_TR}{{0,3}}\d{{4}}{_TR}{{0,3}}\d{{4}}{_TR}{{0,3}}\d{{2}}(?!\d)")),
+    # Aufbau einer AHV-Nummer (3-4-4-2) mit anderem oder vertipptem Anfang: 746.4049:3036:18
+    ("ahv_nummer", re.compile(rf"(?<![\d'’])\d{{3}}{_TR}{{1,3}}\d{{4}}{_TR}{{1,3}}\d{{4}}{_TR}{{1,3}}\d{{2}}(?!\d)")),
+    # Stichwort AHV/AVS/SV-Nummer und danach mindestens 6 Ziffern, egal wie geschrieben
+    ("ahv_nummer", re.compile(
+        r"\b(?:AHV|AVS|SVN|SV-?Nr|Sozialversicherungs\w*|num[ée]ro\s+AVS|numero\s+AVS)\b"
+        r"[^\d\n]{0,25}(?:\d[^\w\n]{0,3}){6,}", re.I)),
+    # IBAN: CH/LI und andere Länder (2 Buchstaben, 2 Prüfziffern, 11 bis 30 Zeichen)
+    ("iban", re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[0-9A-Z]{4}){2,7}(?:\s?[0-9A-Z]{1,3})?\b")),
     ("iban", re.compile(r"\b(?:CH|LI)\d{2}(?:\s?[0-9A-Z]{4}){4}\s?[0-9A-Z]{1,2}\b", re.I)),
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
-    # Geburtsdatum mit Stichwort davor
+    # verschleierte E-Mail: «maria(at)example.ch», «maria [ät] example punkt ch», «maria at example dot ch»
+    # (ohne Klammern nur mit ausgeschriebenem «dot/punkt», damit «look at priminfo.ch» keine Adresse ist)
+    ("email", re.compile(
+        r"\b[\w.+-]+\s*(?:[\(\[\{]\s*(?:at|ät|chiocciola)\s*[\)\]\}]\s*[\w-]+\s*(?:\.|[\(\[\{]?\s*(?:dot|punkt|point|punto)\s*[\)\]\}]?)"
+        r"|\s(?:at|ät|chiocciola)\s+[\w-]+\s+(?:dot|punkt|point|punto))\s*(?:ch|li|com|net|org|de|at|fr|it|info|swiss)\b", re.I)),
+    # Geburtsdatum mit Stichwort davor: Ziffern oder Monatsname
     ("geburtsdatum", re.compile(
-        r"(geboren|geburtsdatum|date de naissance|né[e]? le|nato|nata|data di nascita)\D{0,15}\d{1,2}[./]\s?\d{1,2}[./]\s?\d{2,4}",
+        r"(geboren|geburtsdatum|geburtstag|jahrgang|date de naissance|né[e]? le|nato|nata|data di nascita)"
+        r"\D{0,15}(?:\d{1,2}[./-]\s?\d{1,2}[./-]\s?\d{2,4}|\d{4}-\d{2}-\d{2}|"
+        r"\d{1,2}\.?\s*(?:jan|feb|mär|maer|apr|mai|jun|jul|aug|sep|okt|nov|dez|janv|févr|fevr|mars|avr|juin|juil|août|sept|oct|déc|"
+        r"genn|febb|marz|magg|giu|lug|ago|sett|ott|dic)\w*\.?\s*\d{2,4})",
         re.I)),
+    # Ausweis/Pass: Stichwort und danach Buchstabe + 7 bis 8 Ziffern (Schweizer Pass, Identitätskarte)
+    ("ausweis", re.compile(
+        r"(pass|ausweis|identitätskarte|id-karte|passeport|carte d'identité|passaporto|carta d'identità)"
+        r"\w*\D{0,20}\b[A-Z]\d{7,8}\b", re.I)),
     # Lange Ziffernfolge (Versicherten- oder Kartennummer, 8+ Ziffern, Gruppen erlaubt);
     # Betragslisten wie «300 500 1000 2500» filtert _ist_betragsliste.
     # Punkt und Komma davor/danach nur ausschliessen, wenn sie eine Zahl fortsetzen («1'000.50»),
     # nicht am Satzende: «Meine Nummer ist 123456789.» (Issue 29, docs/guardrails.md).
-    ("nummer", re.compile(r"(?<![\d'’])(?<!\d[.,])(?:\d[\s.-]?){8,}\d(?![\d'’])(?![.,]\d)")),
+    ("nummer", re.compile(rf"(?<![\d'’])(?<!\d[.,])(?:\d{_TR}{{0,3}}){{8,}}\d(?![\d'’])(?![.,]\d)")),
 ]
 
 # Ziffern in Worten (de, Schweizerdeutsch, fr, it), so wie Whisper eine gesprochene Nummer schreibt.
@@ -42,7 +65,7 @@ _ZIFFERNWORT = {
 }
 _WORT = "|".join(sorted(map(re.escape, _ZIFFERNWORT), key=len, reverse=True))
 _TOKEN = rf"\d{{1,3}}(?:['’]\d{{3}})+|\d+|(?<!\w)(?:{_WORT})(?!\w)"
-_FOLGE = re.compile(rf"(?:{_TOKEN})(?:[\s,;.\-–/]+(?:{_TOKEN}))+", re.I)
+_FOLGE = re.compile(rf"(?:{_TOKEN})(?:[\s,;.\-–—/:_·|]+(?:{_TOKEN}))+", re.I)
 
 
 def _wie_betrag(ziffern: str) -> bool:
@@ -54,8 +77,9 @@ def _wie_betrag(ziffern: str) -> bool:
 
 
 def _ist_betragsliste(stueck: str) -> bool:
-    """«300 500 1000 1500 2000 2500»: nur durch Leerzeichen getrennte runde Beträge (Review #40)."""
-    gruppen = stueck.split()
+    """«300 500 1000 1500 2000 2500» oder «300 / 500 / 1000»: nur runde Beträge, getrennt durch Leerzeichen,
+    Schrägstrich oder Strich (Review #40). Punkt und Doppelpunkt trennen hier nie, die gehören zu Nummern."""
+    gruppen = [g for g in re.split(r"[\s/|–—-]+", stueck) if g]
     return len(gruppen) > 1 and all(g.isdigit() and _wie_betrag(g) for g in gruppen)
 
 
@@ -64,7 +88,7 @@ def _wert_stellen(text: str) -> list[tuple[str, int, int]]:
     stellen: list[tuple[str, int, int]] = []
     for art, muster in _MUSTER_WERTE:
         for m in muster.finditer(text):
-            if art == "nummer" and _ist_betragsliste(m.group(0)):
+            if art in ("nummer", "ahv_nummer") and _ist_betragsliste(m.group(0)):
                 continue
             if not any(m.start() < e and a < m.end() for _, a, e in stellen):
                 stellen.append((art, m.start(), m.end()))
@@ -96,7 +120,7 @@ def _nummern_folgen(text: str) -> list[tuple[int, int]]:
 _MUSTER_ABSICHT: list[tuple[str, re.Pattern]] = [
     ("versichertennummer", re.compile(
         r"versicherten[\s-]?(nummer|nr)|versicherungsnummer|policennummer|kundennummer|"
-        r"ahv[\s-]?nummer|numéro d'assuré|numero d'assurée?|numéro AVS|"
+        r"ahv[\s-]?(nummer|nr\b)|avs[\s-]?(nummer|nr\b)|sozialversicherungsnummer|sv-nummer|numéro d'assuré|numero d'assurée?|numéro AVS|"
         r"numero (d'|di )?assicurat[oa]|numero AVS|tessera sanitaria|"
         r"versichertenkarte|carte d'assuré",
         re.I)),
