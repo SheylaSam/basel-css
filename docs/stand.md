@@ -139,7 +139,7 @@ Kleinkram und Textsachen aus den Reviews stehen gesammelt in `review-sammelliste
 | Standardmodell der Spracherkennung und Gerät (Zahlen in [e2e-lauf.md](e2e-lauf.md) und `v1-messung.md`) | Josip |
 | GPL-Teile (`piper-tts`, FFmpeg in PyAV) in einem Repo unter Apache-2.0 | alle drei |
 | HTTP-Server liegt in `src/voice`, laut struktur.md gehört er nach `src/api` | alle drei |
-| Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | alle drei |
+| Zielarchitektur «Sovereign Swiss cloud» mit Weg zu On-Premise bestätigen | entschieden (Andrea, Sa 5.12., für alle drei) |
 | Projektname für den Titel des Reports | alle drei |
 | Zeitpunkt, an dem das Repo öffentlich wird | Sheyla |
 | **1.** Mundart nach Wahl statt automatischer Dialekterkennung (Apertus erkennt den Dialekt in 0 von 8 Läufen, [apertus-audio.md](apertus-audio.md)) | entschieden (Andrea, 4.12.): ja |
