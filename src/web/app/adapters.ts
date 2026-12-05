@@ -20,6 +20,15 @@ function sanitizeV2(event: Record<string, unknown>) {
       Object.values(latency).every((value) => Number.isFinite(value));
     if (!valid) delete event.v2;
   }
+  if (event.apertusV2 !== undefined) {
+    const status = event.apertusV2 as Record<string, unknown> | null;
+    const valid =
+      status !== null &&
+      typeof status === "object" &&
+      typeof status.configured === "boolean" &&
+      (status.reachable === null || typeof status.reachable === "boolean");
+    if (!valid) delete event.apertusV2;
+  }
   if (event.lexicon !== undefined) {
     const valid =
       Array.isArray(event.lexicon) &&

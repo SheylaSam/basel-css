@@ -30,6 +30,10 @@ import aiohttp
 
 MODEL_ID = "JJukic22/Apertus-CSS-8B-V2"
 MAX_AUDIO_BYTES = 15_000_000
+# Schutzschalter: Nach einem Timeout pausiert V2 so lange (die GPU rechnet den abgebrochenen
+# Aufruf womöglich weiter, der nächste stünde dahinter). Ohne Verbindung (Tunnel zu) kürzer.
+PAUSE_NACH_TIMEOUT = 45.0
+PAUSE_OHNE_VERBINDUNG = 15.0
 # Trainierte Labels des Modells -> Dialektcodes des Core (src/core/dialekt.py). "de" = Hochdeutsch.
 LABEL_ZU_CODE = {"de": None, "basel": "bs", "aargau": "ag", "bern": "be", "zuerich": "zh"}
 CODE_ZU_LABEL = {code: label for label, code in LABEL_ZU_CODE.items() if code}
@@ -63,6 +67,12 @@ class Status:
     fehler: str | None = None
     geprueft_um: float | None = None
     letzte_latenz: dict = field(default_factory=dict)
+    # Schutzschalter: bis dahin keine Aufrufe; danach erst wieder nach erfolgreichem /health.
+    pause_bis: float = 0.0
+    braucht_pruefung: bool = False
+
+    def pausiert(self) -> bool:
+        return self.braucht_pruefung or time.monotonic() < self.pause_bis
 
     def als_dict(self) -> dict:
         return {
@@ -70,6 +80,7 @@ class Status:
             "reachable": self.erreichbar,
             "model": self.modell,
             "error": self.fehler,
+            "paused": self.pausiert(),
         }
 
 
@@ -131,6 +142,22 @@ class ApertusV2:
     def __repr__(self) -> str:  # Token nie zeigen
         return f"ApertusV2({self.base_url!r}, token={'gesetzt' if self._token else 'keiner'})"
 
+    def ausfall(self, timeout: bool, meldung: str) -> None:
+        """Schutzschalter auslösen: V2 eine Weile überspringen, dann erst nach /health wieder nutzen."""
+        self.status.erreichbar = False
+        self.status.fehler = meldung
+        self.status.pause_bis = time.monotonic() + (PAUSE_NACH_TIMEOUT if timeout else PAUSE_OHNE_VERBINDUNG)
+        self.status.braucht_pruefung = True
+
+    @property
+    def pausiert(self) -> bool:
+        return self.status.pausiert()
+
+    @property
+    def pause_vorbei(self) -> bool:
+        """Pause abgelaufen, aber noch ohne erfolgreichen Health-Check."""
+        return self.status.braucht_pruefung and time.monotonic() >= self.status.pause_bis
+
     @property
     def beschaeftigt(self) -> bool:
         """Eine Generierung läuft; ein Health-Check könnte dann nur falsch «nicht erreichbar» melden."""
@@ -191,8 +218,7 @@ class ApertusV2:
                 inhalt = await self._request("POST", pfad, **kwargs)
             except V2Fehler as fehler:
                 if fehler.art in {"nicht_erreichbar", "timeout"}:
-                    self.status.erreichbar = False
-                    self.status.fehler = str(fehler)
+                    self.ausfall(fehler.art == "timeout", str(fehler))
                 raise
             dauer = time.monotonic() - start
         text = inhalt.get("text")
@@ -225,6 +251,8 @@ class ApertusV2:
         self.status.erreichbar = True
         self.status.fehler = None
         self.status.geprueft_um = time.time()
+        if time.monotonic() >= self.status.pause_bis:
+            self.status.braucht_pruefung = False  # Schutzschalter zurück, V2 wieder benutzen
         return inhalt
 
     async def model(self) -> dict:

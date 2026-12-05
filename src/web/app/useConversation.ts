@@ -166,6 +166,11 @@ export function useConversation(
           if (!playbackActive.current) setPhase("thinking");
           break;
         case "assistant.text":
+          if (event.apertusV2) {
+            const status = event.apertusV2;
+            setCapabilities((previous) => (previous ? { ...previous, apertusV2: status } : previous));
+            if (capabilitiesRef.current) capabilitiesRef.current = { ...capabilitiesRef.current, apertusV2: status };
+          }
           updateTurn({
             answer: event.text,
             sources: event.sources ?? [],

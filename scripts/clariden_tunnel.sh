@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SSH-Tunnel vom Mac zum Inferenzserver von Apertus CSS V2 auf CSCS Clariden.
 #
-#   scripts/clariden_tunnel.sh                 # Job 4112762, lokal 127.0.0.1:18800 -> Node:8000
-#   scripts/clariden_tunnel.sh --check         # nur prüfen, keinen Tunnel öffnen
-#   scripts/clariden_tunnel.sh --local-port 18801 --remote-port 8000 --job 4112762 --host clariden
+#   scripts/clariden_tunnel.sh --job <ID>      # lokal 127.0.0.1:18800 -> Node:8000
+#   scripts/clariden_tunnel.sh --job <ID> --check   # nur prüfen, keinen Tunnel öffnen
+#   scripts/clariden_tunnel.sh --job <ID> --local-port 18801 --remote-port 8000 --host clariden
 #
 # Was das Skript tut:
 #   1. fragt den bestehenden Slurm-Job ab (squeue, nur lesen) und ermittelt den Compute-Node,
@@ -16,7 +16,7 @@
 # Es nutzt die vorhandene SSH-Konfiguration (Alias «clariden», Zertifikat aus deiner Sitzung).
 set -euo pipefail
 
-JOB=4112762
+JOB=""
 HOST=clariden
 LOCAL_PORT=18800
 REMOTE_PORT=8000
@@ -34,9 +34,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+[ -n "$JOB" ] || { echo "Bitte die Job-Nummer angeben: --job <ID> (squeue --me auf Clariden)." >&2; exit 64; }
 for value in "$JOB" "$LOCAL_PORT" "$REMOTE_PORT"; do
   case "$value" in ''|*[!0-9]*) echo "Job und Ports müssen Zahlen sein." >&2; exit 64 ;; esac
 done
+# Host nur als SSH-Alias oder Name, nie als Option («-oProxyCommand=…»).
+case "$HOST" in ''|-*|*[!A-Za-z0-9._-]*) echo "Ungültiger --host: nur Buchstaben, Ziffern, . _ - und kein führendes -." >&2; exit 64 ;; esac
 
 say() { printf '[tunnel] %s\n' "$*"; }
 fail() { printf '[tunnel] FEHLER: %s\n' "$*" >&2; exit "${2:-1}"; }
@@ -44,6 +47,10 @@ health() { curl -sf --max-time 5 "http://127.0.0.1:${LOCAL_PORT}/health" >/dev/n
 
 command -v ssh >/dev/null || fail "ssh fehlt."
 command -v curl >/dev/null || fail "curl fehlt."
+command -v lsof >/dev/null || fail "lsof fehlt (braucht es für die Prüfung des lokalen Ports)."
+# Prüfaufrufe nie interaktiv: Fragt SSH nach Passwort oder unbekanntem Host-Key, schlägt die Prüfung
+# sichtbar fehl, statt unsichtbar zu warten. Host-Keys einmal von Hand bestätigen: ssh <host>.
+probe() { ssh -o BatchMode=yes -o ConnectTimeout=15 "$@"; }
 
 # Läuft schon ein Tunnel auf dem Port und antwortet der Server, ist nichts zu tun.
 if lsof -nP -iTCP:"$LOCAL_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
@@ -55,8 +62,8 @@ if lsof -nP -iTCP:"$LOCAL_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 
 say "Frage Job ${JOB} auf ${HOST} ab …"
-if ! info=$(ssh -o ConnectTimeout=15 "$HOST" "squeue -j ${JOB} -h -o '%T %N'" 2>/dev/null); then
-  fail "SSH zu ${HOST} fehlgeschlagen. Zertifikat abgelaufen oder nicht geladen? Zuerst «ssh ${HOST}» von Hand testen." 2
+if ! info=$(probe "$HOST" "squeue -j ${JOB} -h -o '%T %N'" 2>/dev/null); then
+  fail "SSH zu ${HOST} fehlgeschlagen (ohne Rückfrage). Zertifikat abgelaufen, nicht geladen oder Host-Key unbekannt? Zuerst «ssh ${HOST}» von Hand testen." 2
 fi
 state=$(printf '%s' "$info" | awk 'NR==1{print $1}')
 nodes=$(printf '%s' "$info" | awk 'NR==1{print $2}')
@@ -64,20 +71,22 @@ nodes=$(printf '%s' "$info" | awk 'NR==1{print $2}')
 if [ "$state" != "RUNNING" ]; then
   fail "Job ${JOB} ist ${state}, noch kein Compute-Node zugeteilt. Später erneut versuchen." 4
 fi
-node=$(ssh -o ConnectTimeout=15 "$HOST" "scontrol show hostnames '${nodes}' | head -n 1" 2>/dev/null || true)
+# Ausgabe von squeue prüfen, bevor sie in einen Fernbefehl kommt (z.B. nid[001-002],nid005).
+case "$nodes" in ''|*[!A-Za-z0-9,\[\]-]*) fail "Unerwartete Node-Liste: ${nodes}" 4 ;; esac
+node=$(probe "$HOST" "scontrol show hostnames '${nodes}' | head -n 1" 2>/dev/null || true)
 [ -n "$node" ] || fail "Compute-Node aus «${nodes}» nicht ermittelbar." 4
 case "$node" in *[!A-Za-z0-9.-]*) fail "Unerwarteter Node-Name: ${node}" 4 ;; esac
 say "Job läuft auf ${node}."
 
 # Variante A (bevorzugt): SSH über den Login-Node auf den Node; der Dienst darf auf 127.0.0.1 des Nodes lauschen.
 mode=""
-if ssh -o ConnectTimeout=15 -J "$HOST" "$node" true 2>/dev/null; then
+if probe -J "$HOST" "$node" true 2>/dev/null; then
   mode=jump
   say "SSH zum Compute-Node über ${HOST} ist erlaubt."
 else
   say "SSH zum Compute-Node ist nicht möglich. Prüfe, ob der Dienst vom Login-Node aus erreichbar ist …"
   # Variante B: nur wenn der Dienst auf der Node-Adresse lauscht (nicht nur auf 127.0.0.1 des Nodes).
-  if ssh -o ConnectTimeout=15 "$HOST" "curl -sf --max-time 5 http://${node}:${REMOTE_PORT}/health >/dev/null" 2>/dev/null; then
+  if probe "$HOST" "curl -sf --max-time 5 http://${node}:${REMOTE_PORT}/health >/dev/null" 2>/dev/null; then
     mode=login
     say "Der Dienst ist vom Login-Node aus erreichbar."
   else
