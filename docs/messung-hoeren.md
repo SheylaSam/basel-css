@@ -14,6 +14,17 @@ Die zehn CSS-Aufnahmen, Whisper `small`, gleiche automatische Prüfungen wie in 
 - **Frage 10 bleibt lokal:** Die Person erwähnt ihre Versichertennummer, darum geht die Aufnahme nicht ans Gateway.
 - Ein Lauf kurz davor mit demselben Ablauf ergab ebenfalls 8 und 9 von 10 (Median 6,6 s und 8,9 s). Die Messung in PR 75 entstand vor dem Zeitlimit, mit dem gleichen Ergebnis.
 
+## Nachtrag 5.12.2026, 04:59 (Nachtschicht, Branch `core/indirekte-betragsfrage`)
+
+| | Richtig | Zeit Median | Zeit Maximum |
+| --- | --- | --- | --- |
+| Whisper `small` | 9 von 10 | 6,0 s | 9,4 s |
+| Whisper `small` + Apertus hört mit | **10 von 10** | 8,1 s | 11,5 s |
+
+- **Frage 8 wird richtig:** Der Router erkennt jetzt auch indirekte Fragen nach dem eigenen Betrag («wie viel ich davon selber zahle», «was ich zahle») und fragt nach. Vorher kam eine allgemeine Erklärung.
+- **Nicht mehr blind:** Die Regel entstand aus der Analyse von Frage 8. Für diesen Fall ist die Messung darum nicht unabhängig. Ehrlich berichten: «9 von 10 vor der Anpassung, 10 von 10 danach; Frage 8 diente zur Fehlersuche».
+- Auf `main` vor der Änderung (`639e8d0`, gleiche Nacht): 8 und 9 von 10, wie oben.
+
 Wiederholen: `src/voice/.venv/bin/python src/eval/hoeren_e2e.py`
 
 ## Ausgabe
