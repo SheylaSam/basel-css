@@ -120,6 +120,17 @@ class PersoenlicheAngabenTrenner(unittest.TestCase):
         "Franchise 300 / 500 / 1000 / 2500 – welche ist besser?",
         "Rechnungen 300 / 2500 / 1000 / 50 Franken",
         "Passt die Franchise von 2500 Franken zu mir?",
+        # Review #125 (Sheyla): Posten, Datumsbereiche, Öffnungszeiten, AHV-Rente
+        "Ich habe drei Rechnungen: 180 / 420 / 600 Franken. Was zahle ich?",
+        "Posten 180 – 420 – 600, Franchise 2500",
+        "Rechnung 180.- 420.- 600.- was zahle ich?",
+        "Rechnungen 180/420/600, Franchise 300",
+        "Gilt die Franchise 01.01.2026–31.12.2026?",
+        "Gilt die Franchise vom 01.01.2026 - 31.12.2026?",
+        "Sind Sie von 08:00-12:00, 13:30-17:00 erreichbar?",
+        "Termine um 12:30 13:45 14:00, was kostet das?",
+        "Wie hoch ist die AHV-Rente 2025: 2520 Franken?",
+        "Mein Kompass sagt 360 Grad, passt die Franchise 2500 von 2026?",
     ]
 
     def test_treffer_fuehren_zur_uebergabe(self):

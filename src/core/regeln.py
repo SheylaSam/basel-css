@@ -18,16 +18,21 @@ from dataclasses import dataclass
 # Trenner zwischen Ziffern: auch Doppelpunkt, Schrägstrich, Unterstrich, Gedankenstrich, Mittelpunkt,
 # senkrechter Strich (Screenshot 5.12.: «746.4049:3036:18» kam bis zum Router).
 _TR = r"[\s.\-–—:/_·|]"
+# Für das allgemeine Muster «nummer»: ein einzelnes Zeichen, ohne «/» und Gedankenstriche.
+_TR_EIN = r"[\s.\-:_·|]"
 
 _MUSTER_WERTE: list[tuple[str, re.Pattern]] = [
     # AHV-Nummer: 756.1234.5678.97, ohne Trenner oder mit beliebigen Trennern
     ("ahv_nummer", re.compile(rf"(?<![\d'’])756{_TR}{{0,3}}\d{{4}}{_TR}{{0,3}}\d{{4}}{_TR}{{0,3}}\d{{2}}(?!\d)")),
     # Aufbau einer AHV-Nummer (3-4-4-2) mit anderem oder vertipptem Anfang: 746.4049:3036:18
     ("ahv_nummer", re.compile(rf"(?<![\d'’])\d{{3}}{_TR}{{1,3}}\d{{4}}{_TR}{{1,3}}\d{{4}}{_TR}{{1,3}}\d{{2}}(?!\d)")),
-    # Stichwort AHV/AVS/SV-Nummer und danach mindestens 6 Ziffern, egal wie geschrieben
+    # Stichwort AHV/AVS/SV-Nummer und danach ein Block mit AHV-Länge (13 Ziffern, beliebig getrennt).
+    # Nicht «6 beliebige Ziffern»: «AHV-Rente 2025: 2520 Franken» ist keine Nummer (Review #125).
     ("ahv_nummer", re.compile(
-        r"\b(?:AHV|AVS|SVN|SV-?Nr|Sozialversicherungs\w*|num[ée]ro\s+AVS|numero\s+AVS)\b"
-        r"[^\d\n]{0,25}(?:\d[^\w\n]{0,3}){6,}", re.I)),
+        rf"\b(?:AHV|AVS|SVN|SV-?Nr|Sozialversicherungs\w*|num[ée]ro\s+AVS|numero\s+AVS)\b"
+        rf"[^\d\n]{{0,25}}(?<![\d'’])(?:\d{_TR}{{0,3}}){{12}}\d(?!\d)", re.I)),
+    # Einzeln getippte Ziffern: «7 5 6 . 4 0 4 9 …» (jede Ziffer allein, mindestens 9)
+    ("nummer", re.compile(rf"(?<![\d'’])(?:\d{_TR}{{1,3}}(?=\d)){{8,}}\d(?!\d)")),
     # IBAN: CH/LI und andere Länder (2 Buchstaben, 2 Prüfziffern, 11 bis 30 Zeichen)
     ("iban", re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[0-9A-Z]{4}){2,7}(?:\s?[0-9A-Z]{1,3})?\b")),
     ("iban", re.compile(r"\b(?:CH|LI)\d{2}(?:\s?[0-9A-Z]{4}){4}\s?[0-9A-Z]{1,2}\b", re.I)),
@@ -46,13 +51,15 @@ _MUSTER_WERTE: list[tuple[str, re.Pattern]] = [
         re.I)),
     # Ausweis/Pass: Stichwort und danach Buchstabe + 7 bis 8 Ziffern (Schweizer Pass, Identitätskarte)
     ("ausweis", re.compile(
-        r"(pass|ausweis|identitätskarte|id-karte|passeport|carte d'identité|passaporto|carta d'identità)"
-        r"\w*\D{0,20}\b[A-Z]\d{7,8}\b", re.I)),
+        r"\b(?:reisepass|pass|ausweis|identitätskarte|id-karte|passeport|carte d'identité|passaporto|carta d'identità)"
+        r"(?:nummer|-nummer|-?nr\.?)?\b\D{0,20}\b[A-Z]\d{7,8}\b", re.I)),
     # Lange Ziffernfolge (Versicherten- oder Kartennummer, 8+ Ziffern, Gruppen erlaubt);
     # Betragslisten wie «300 500 1000 2500» filtert _ist_betragsliste.
     # Punkt und Komma davor/danach nur ausschliessen, wenn sie eine Zahl fortsetzen («1'000.50»),
     # nicht am Satzende: «Meine Nummer ist 123456789.» (Issue 29, docs/guardrails.md).
-    ("nummer", re.compile(rf"(?<![\d'’])(?<!\d[.,])(?:\d{_TR}{{0,3}}){{8,}}\d(?![\d'’])(?![.,]\d)")),
+    # Genau ein Trenner zwischen Ziffern (wie vor #125), dazu «:», «_», «|», «·». Kein «/» und kein
+    # Gedankenstrich: «180/420/600», «180 – 420 – 600», «01.01.2026–31.12.2026» sind keine Nummern (Review #125).
+    ("nummer", re.compile(rf"(?<![\d'’])(?<!\d[.,])(?:\d{_TR_EIN}?){{8,}}\d(?![\d'’])(?![.,]\d)")),
 ]
 
 # Ziffern in Worten (de, Schweizerdeutsch, fr, it), so wie Whisper eine gesprochene Nummer schreibt.
@@ -65,7 +72,7 @@ _ZIFFERNWORT = {
 }
 _WORT = "|".join(sorted(map(re.escape, _ZIFFERNWORT), key=len, reverse=True))
 _TOKEN = rf"\d{{1,3}}(?:['’]\d{{3}})+|\d+|(?<!\w)(?:{_WORT})(?!\w)"
-_FOLGE = re.compile(rf"(?:{_TOKEN})(?:[\s,;.\-–—/:_·|]+(?:{_TOKEN}))+", re.I)
+_FOLGE = re.compile(rf"(?:{_TOKEN})(?:[\s,;.\-–—/_·|]+(?:{_TOKEN}))+", re.I)
 
 
 def _wie_betrag(ziffern: str) -> bool:
@@ -83,12 +90,20 @@ def _ist_betragsliste(stueck: str) -> bool:
     return len(gruppen) > 1 and all(g.isdigit() and _wie_betrag(g) for g in gruppen)
 
 
+_DATUM_ZEIT = re.compile(r"\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})|\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2}")
+
+
+def _nur_daten_und_zeiten(stueck: str) -> bool:
+    """«01.01.2026 31.12.2026» oder «12:30 13:45 14:00»: nur Daten und Uhrzeiten, keine Nummer (Review #125)."""
+    return not re.search(r"\d", _DATUM_ZEIT.sub(" ", stueck))
+
+
 def _wert_stellen(text: str) -> list[tuple[str, int, int]]:
     """Fundstellen ohne Überlappung; bei Überlappung gilt das frühere, genauere Muster (AHV vor «nummer»)."""
     stellen: list[tuple[str, int, int]] = []
     for art, muster in _MUSTER_WERTE:
         for m in muster.finditer(text):
-            if art in ("nummer", "ahv_nummer") and _ist_betragsliste(m.group(0)):
+            if art in ("nummer", "ahv_nummer") and (_ist_betragsliste(m.group(0)) or _nur_daten_und_zeiten(m.group(0))):
                 continue
             if not any(m.start() < e and a < m.end() for _, a, e in stellen):
                 stellen.append((art, m.start(), m.end()))
