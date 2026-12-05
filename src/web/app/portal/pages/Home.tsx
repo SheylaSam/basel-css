@@ -10,7 +10,7 @@ export function HomePage() {
   const latest = OPEN_PAYMENTS[0];
   return (
     <div className="m-page">
-      <h1 className="m-hello">Hallo {CUSTOMER.firstName}</h1>
+      <h1 className="m-hello">Grüezi {CUSTOMER.name}</h1>
       <div className="m-two-col">
         <div className="m-col">
           <Section title="Versicherung">

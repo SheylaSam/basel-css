@@ -87,7 +87,7 @@ export function ContactOverlay({ onClose, onMessenger }: Props) {
         </button>
         <div className="m-contact-inner">
           <div className="m-bubbles">
-            <span>Hallo {CUSTOMER.firstName}</span>
+            <span>Grüezi {CUSTOMER.name}</span>
             <span>Wie können wir Ihnen helfen?</span>
           </div>
           <form className="m-contact-search" onSubmit={submit} role="search">
