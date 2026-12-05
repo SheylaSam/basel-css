@@ -88,7 +88,7 @@ Nur aufnehmen, wenn Josips Go/No-go um 08:00 «Go» ist. Sonst ein Satz unter «
 - **Datenhaltung (Folie 8 und Report anpassen):** Mit «Apertus hört mit» geht die Aufnahme ans Gateway in der Schweiz (CSCS), nicht nur der Text (PR #75: 9 von 10 Aufnahmen gingen so raus). Nur Aufnahmen mit Versichertennummer bleiben lokal. Den Satz «processed on our own machine, only the text goes to Apertus» streichen oder auf «Whisper läuft lokal; Apertus hört optional mit» ändern.
 - Dialekt: Piper `d41k4n/piper-swissdial` (SwissDial v1.1, ETH), je eine Stimme für Basel, Bern, Zürich, Aargau und weitere, lokal. Andrea: Basel und Aargau «klingen echt».
 - Lizenz: CC BY-NC 4.0, für den Prototyp in Ordnung, für den Betrieb bei CSS nicht. Das gehört in die drei offenen Lizenzpunkte (statt «the dialect voice (non-commercial)» konkret benennen).
-- Ob die Dialekt-Stimme in der Demo zu hören ist: offen, der Voice-Server spricht heute nur Hochdeutsch und zeigt den Dialekt als Text.
+- Dialekt-Stimme in der Demo: seit #78 möglich, Schalter «Im Dialekt sprechen» (nur Basel). Ablauf in [pitch-one-more-thing.md](pitch-one-more-thing.md).
 
 ## Report (`technical_report.md`)
 
