@@ -102,6 +102,7 @@ export default function App() {
   // Französisch und Italienisch antworten und sprechen in ihrer Sprache.
   // Ein Wechsel beendet das laufende Gespräch (useConversation).
   const [language, setLanguage] = useState<Language>("de");
+  const dialectAllowed = language !== "fr" && language !== "it";
   // Vorlesen ist ein optionales Zusatzziel; die Textantwort zählt.
   const [speak, setSpeak] = useState(false);
   // «One more thing»: die Dialektfassung mit lokaler Dialektstimme vorlesen.
@@ -330,7 +331,15 @@ export default function App() {
               <span>Sprache</span>
               <select
                 value={language}
-                onChange={(event) => setLanguage(event.target.value as Language)}
+                onChange={(event) => {
+                  const next = event.target.value as Language;
+                  setLanguage(next);
+                  // Dialekt gibt es nur für deutsche Antworten.
+                  if (next === "fr" || next === "it") {
+                    setDialect("");
+                    setDialectVoice(false);
+                  }
+                }}
                 disabled={phase === "listening"}
               >
                 <option value="de">Deutsch</option>
@@ -339,6 +348,7 @@ export default function App() {
                 <option value="auto">Automatisch erkennen</option>
               </select>
             </label>
+            {dialectAllowed && (
             <label className="setting">
               <span>Dialekt der Antwort</span>
               <select
@@ -353,6 +363,7 @@ export default function App() {
                 ))}
               </select>
             </label>
+            )}
             <label className="setting setting-check">
               <input
                 type="checkbox"
@@ -362,7 +373,7 @@ export default function App() {
               />
               <span>Antwort vorlesen</span>
             </label>
-            {speak && voiceAvailable && (
+            {dialectAllowed && speak && voiceAvailable && (
               <label className="setting setting-check one-more-thing">
                 <input
                   type="checkbox"
@@ -374,7 +385,7 @@ export default function App() {
               </label>
             )}
           </div>
-          {dialect && (
+          {dialectAllowed && dialect && (
             <p className="language-note">
               Rechenantworten auf Basel- und Zürichdeutsch: feste, geprüfte Sätze · sonst von Apertus umgeschrieben
             </p>
