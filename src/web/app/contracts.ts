@@ -3,6 +3,20 @@ export type Language = "de" | "de-CH" | "it" | "fr" | "auto";
 export type Behavior =
   "antwort" | "rueckfrage" | "keine_empfehlung" | "uebergabe" | "medizin";
 export type Source = { label: string; url?: string };
+/** Rechenweg aus dem Core (CHF), nur bei Rechenantworten. */
+export type Calculation = {
+  bill: number;
+  deductible: number;
+  deductibleBefore: number;
+  fromDeductible: number;
+  coPay: number;
+  youPay: number;
+  insurerPays: number;
+  deductibleLeft: number;
+  coPayLeft: number;
+  coPayCap: number;
+  capReached: boolean;
+};
 export type Contact = { label: string; url?: string; detail?: string };
 export type Capabilities = {
   mock: boolean;
@@ -11,6 +25,8 @@ export type Capabilities = {
   streaming: boolean;
   /** Server nimmt getippte Fragen an (text.query). Fehlt bei älteren Servern. */
   text?: boolean;
+  /** Dialekte mit lokaler Dialektstimme («Im Dialekt sprechen»). Fehlt bei älteren Servern. */
+  dialectVoices?: string[];
 };
 export type VoiceEvent =
   | { type: "conversation.ready"; capabilities: Capabilities }
@@ -29,6 +45,9 @@ export type VoiceEvent =
       /** Dialektfassung von Core, nur wenn ein Dialekt gewählt war. */
       dialectText?: string;
       dialect?: string;
+      /** reviewed: feste, von Muttersprachlern geprüfte Sätze; apertus: von Apertus umgeschrieben. */
+      dialectSource?: "reviewed" | "apertus";
+      calculation?: Calculation;
     }
   | { type: "assistant.audio"; audio: ArrayBuffer | Blob; format: string }
   | { type: "assistant.interrupted" }
@@ -43,7 +62,7 @@ export type VoiceEvent =
 export interface VoiceAdapter {
   startConversation(language: Language): Promise<void>;
   /** speak: ask the backend for an audio answer (stretch goal, off by default). */
-  startListening(mimeType: string, speak: boolean, dialect?: string): void;
+  startListening(mimeType: string, speak: boolean, dialect?: string, dialectVoice?: boolean): void;
   sendAudioChunk(chunk: Blob): Promise<void>;
   stopListening(): void;
   /** Getippte Frage: gleicher Weg wie Sprache, nur ohne Spracherkennung. */

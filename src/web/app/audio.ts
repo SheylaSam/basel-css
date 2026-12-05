@@ -143,13 +143,13 @@ export class Microphone {
 export function microphoneError(error: unknown): string {
   if (error instanceof DOMException) {
     if (error.name === "NotSupportedError")
-      return "Dein Browser kann das Mikrofon nicht verwenden. Versuche eine aktuelle Version von Safari, Firefox oder Chrome und prüfe die Mikrofoneinstellungen.";
+      return "Ihr Browser kann das Mikrofon nicht verwenden. Versuchen Sie eine aktuelle Version von Safari, Firefox oder Chrome und prüfen Sie die Mikrofoneinstellungen.";
     if (error.name === "NotAllowedError" || error.name === "SecurityError")
-      return "Mikrofonzugriff abgelehnt. Erlaube den Zugriff in den Website-Einstellungen deines Browsers und versuche es erneut.";
+      return "Mikrofonzugriff abgelehnt. Erlauben Sie den Zugriff in den Website-Einstellungen Ihres Browsers und versuchen Sie es erneut.";
     if (error.name === "NotFoundError")
-      return "Kein Mikrofon gefunden. Verbinde ein Mikrofon und versuche es erneut.";
+      return "Kein Mikrofon gefunden. Verbinden Sie ein Mikrofon und versuchen Sie es erneut.";
     if (error.name === "NotReadableError")
-      return "Das Mikrofon ist nicht verfügbar. Prüfe, ob eine andere Anwendung es verwendet.";
+      return "Das Mikrofon ist nicht verfügbar. Prüfen Sie, ob eine andere Anwendung es verwendet.";
   }
   return error instanceof Error
     ? error.message

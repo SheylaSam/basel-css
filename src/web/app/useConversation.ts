@@ -7,6 +7,7 @@ import type {
   VoiceAdapter,
   VoiceEvent,
   Behavior,
+  Calculation,
 } from "./contracts";
 import { MockAdapter, WebSocketAdapter } from "./adapters";
 import { Microphone, microphoneError, Speaker } from "./audio";
@@ -32,6 +33,8 @@ export type Turn = {
   /** Dialektfassung der Antwort, falls Core eine geliefert hat. */
   answerDialect?: string;
   dialect?: string;
+  dialectSource?: "reviewed" | "apertus";
+  calculation?: Calculation;
   /** Beim Start der Frage gewählter Dialektcode ("" oder fehlend = Hochdeutsch). */
   dialectRequested?: string;
   /** Turn ended without a transcript (error or interruption). */
@@ -51,6 +54,7 @@ export function useConversation(
   language: Language,
   speak = false,
   dialect = "",
+  dialectVoice = false,
 ) {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [connected, setConnected] = useState(false);
@@ -79,6 +83,8 @@ export function useConversation(
   speakRef.current = speak;
   const dialectRef = useRef(dialect);
   dialectRef.current = dialect;
+  const dialectVoiceRef = useRef(dialectVoice);
+  dialectVoiceRef.current = dialectVoice;
   const setPhase = useCallback((value: Phase) => {
     phaseRef.current = value;
     setPhaseState(value);
@@ -152,6 +158,8 @@ export function useConversation(
             behavior: event.behavior,
             answerDialect: event.dialectText,
             dialect: event.dialect,
+            dialectSource: event.dialectSource,
+            calculation: event.calculation,
           });
           break;
         case "assistant.audio":
@@ -252,7 +260,7 @@ export function useConversation(
     try {
       if (!navigator.onLine && mode === "server")
         throw new Error(
-          "Du bist offline. Stelle die Verbindung wieder her und starte erneut.",
+          "Sie sind offline. Stellen Sie die Verbindung wieder her und starten Sie erneut.",
         );
       await connect();
       if (currentOperation !== operation.current) return;
@@ -277,6 +285,7 @@ export function useConversation(
             mimeType,
             speakRef.current,
             dialectRequested,
+            dialectVoiceRef.current,
           );
           setPhase("listening");
         },
@@ -292,7 +301,7 @@ export function useConversation(
         setLevel,
         () =>
           setNotice(
-            "Es ist gerade still. Sprich weiter oder sende deine Aufnahme.",
+            "Es ist gerade still. Sprechen Sie weiter oder senden Sie Ihre Aufnahme.",
           ),
         () => {
           setNotice("60 Sekunden erreicht. Die Aufnahme wird gesendet.");
@@ -319,14 +328,14 @@ export function useConversation(
       try {
         if (!navigator.onLine && mode === "server")
           throw new Error(
-            "Du bist offline. Stelle die Verbindung wieder her und versuche es erneut.",
+            "Sie sind offline. Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.",
           );
         await connect();
         if (currentOperation !== operation.current) return false;
         // Ältere Server ignorieren text.query: lieber sofort klar melden.
         if (mode === "server" && capabilitiesRef.current?.text !== true)
           throw new Error(
-            "Dieser Sprachserver kennt die Texteingabe noch nicht. Starte ihn neu oder nutze das Mikrofon.",
+            "Dieser Sprachserver kennt die Texteingabe noch nicht. Starten Sie ihn neu oder nutzen Sie das Mikrofon.",
           );
         ensureSpeaker();
         turnId.current++;
@@ -372,7 +381,7 @@ export function useConversation(
       setOnline(false);
       if (adapter.current && mode === "server")
         fail(
-          "Verbindung verloren. Das Mikrofon wurde geschlossen. Starte erneut, sobald du online bist.",
+          "Verbindung verloren. Das Mikrofon wurde geschlossen. Starten Sie erneut, sobald Sie online sind.",
         );
     };
     const onOnline = () => setOnline(true);

@@ -66,6 +66,11 @@ Client → Server:
 {"type":"text.query","turn":3,"text":"Was ist der Unterschied zwischen Franchise und Selbstbehalt?"}
 ```
 
+`audio.start` nimmt optional `"speak":true` (Antwort vorlesen) und, zusammen mit
+`dialect`, `"dialectVoice":true`: Dann spricht eine lokale Dialektstimme die
+Dialektfassung, sofern der Server für diesen Dialekt eine hat
+(`capabilities.dialectVoices`, z.B. `["bs"]`). Sonst liest die hochdeutsche Stimme.
+
 `text.query` ist die getippte Frage (max. 1000 Zeichen): eigener Turn, keine
 Spracherkennung, sonst gleicher Ablauf wie nach `audio.end`. Nur senden, wenn
 `conversation.ready` `capabilities.text = true` meldet; ältere Server kennen
@@ -75,8 +80,15 @@ das Ereignis nicht.
 Kleinbuchstaben: `bs`, `zh`, `ag`, `be`, `lu`, `sg`, `gr`, `vs`). Fehlt das
 Feld oder ist es `null`, kommt nur Hochdeutsch. Mit Dialekt trägt
 `assistant.text` zusätzlich `"dialectText":"…","dialect":"vs"`, sofern eine
-Dialektfassung entstanden ist; `text` bleibt Hochdeutsch, ebenso die
-Sprachausgabe. Der Dialekt ist gewählt, nie erkannt.
+Dialektfassung entstanden ist, dazu `"dialectSource":"reviewed"` (feste, von
+Muttersprachlern geprüfte Sätze) oder `"apertus"` (von Apertus umgeschrieben);
+`text` bleibt Hochdeutsch, die Sprachausgabe auch, ausser mit `dialectVoice`. Der Dialekt ist gewählt, nie erkannt.
+
+Rechenantworten tragen in `assistant.text` zusätzlich `calculation` (CHF):
+`bill`, `deductible`, `deductibleBefore`, `fromDeductible`, `coPay`, `youPay`,
+`insurerPays`, `deductibleLeft`, `coPayLeft`, `coPayCap` (700, Kinder 350),
+`capReached`. Die Oberfläche zeigt daraus die Karte «Rechenweg». Gerechnet hat
+der Code in `core/rechnung.py`, nicht das Modell.
 
 Server → Client (`event.type`):
 

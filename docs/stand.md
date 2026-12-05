@@ -1,6 +1,6 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 23:55
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Sa 5.12.2026, 01:30
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
@@ -8,10 +8,55 @@ Diese Datei führt keine Liste der Pull Requests mehr: Die veraltet schneller, a
 
 Wir mergen nicht selbst.
 
+## Zwei Wege bis 11:00 (Entscheid Andrea und Josip, Sa 5.12., 01:15)
+
+Ziel: Wir heben uns mit eigenem Feintuning ab, haben aber einen fertigen Weg, falls es nicht rechtzeitig steht. Ausgabe-Dialekte wie im Abschnitt «Dialekte und Max Pro»: Hochdeutsch (Referenz), Baseldeutsch (Andrea), Berndeutsch (Josip), Zürichdeutsch (Sheyla). Aargauerdeutsch ist im Datensatz, aber von niemandem im Team geprüft, darum nicht in der Demo.
+
+| | Weg A: Feintuning | Weg B: bestehender Weg |
+| --- | --- | --- |
+| Wer | Josip | Sheyla, Andrea |
+| Was | Apertus mit LoRA auf eigenen Trainingsdaten, spricht hd, bs, be, zh (ag ungeprüft) | Core wie gemergt: geprüfte hochdeutsche Antwort, Mundart aus `dialekt_saetze.json` (Rechnungen) und `dialekt.umschreiben` (Rest) |
+| Läuft in der Demo | nur bei «Go» um 08:00 | sonst immer |
+
+### Weg A: Feintuning (Josip)
+
+**Daten:** `data/css_training_dataset_v1/` (PR #74), erzeugt mit `python3 src/training/css_dataset.py`: 100 Fragenfamilien × 5 Varianten (de, basel, aargau, bern, zuerich) = 500 Dialoge, quellengebunden an `src/knowledge/quellen.de.json`, Beträge mit `core.rechnung.berechne` nachgerechnet. **Trainiert wird nur `sft/text/train_verified.jsonl`** (Hochdeutsch plus sprachlich geprüfte Dialekte). Die Testlauf-Fragen sind bewusst nicht im Training (Überschneidung gemessen), sonst misst Go-Kriterium 2 nur Auswendiglernen. Stand der Prüfung: Basel css_0001–0020 von Andrea sprachlich freigegeben (`dialect_verified`), alles andere (Basel css_0021–0100, Bern, Zürich, Aargau) noch nicht gegengelesen; fachlich ist noch nichts geprüft (`facts_verified: false`). Die Texte sind von Claude geschrieben.
+
+**Empfohlener Einbau:** Das feingetunte Modell ersetzt nur das Umschreiben in den Dialekt (`dialekt.umschreiben`). Der Core liefert weiter die geprüfte hochdeutsche Antwort, Schutzregeln und Rechnung bleiben vor dem Modell. So kann das Feintuning keine falsche Auskunft erzeugen, die heute verhindert wird, und der Einbau ist eine Zeile (Modellname bzw. Endpunkt).
+
+**Zuerst klären (bis 03:00), sonst ist Weg A nicht machbar:**
+1. GPU für Training **und** für die Demo. Das CSCS-Gateway bedient nur die Basismodelle, keinen eigenen Adapter.
+2. Welches Apertus. Annahme, nicht gemessen: 8B ist in der Zeit machbar, 70B kaum. Zu 8B beachten: Es trifft die Verhaltensweise nur in 21 von 30 Aufrufen ([apertus-probe.md](apertus-probe.md)).
+3. Regel: Feingetuntes Apertus ist weiter Apertus. Bei Lisa schriftlich bestätigen lassen.
+4. Lizenz: Trainer, Adapter und die NC-Stimmen (SwissDial, CC BY-NC 4.0) mit Lizenz in `technical_report.md` eintragen (`struktur.md` Abschnitt 4, Regel 7).
+
+**Meilensteine (Planung, nicht belegt):** 03:00 Training läuft · 06:00 Adapter fertig · 08:00 Go/No-go.
+
+**Go um 08:00 nur, wenn alles erfüllt ist:**
+1. Das Modell ist im Demo-Aufbau erreichbar (nicht nur auf dem Trainingsrechner).
+2. 20 Fragen, die nicht im Training waren: alle Beträge exakt gleich wie Hochdeutsch in mindestens 19.
+3. Andrea liest 10 Basler Antworten: mindestens 8 «klingt echt».
+4. Antwort inklusive Dialekt in höchstens 10 s.
+
+Sonst gilt Weg B. Im Pitch dann ehrlich: Feintuning-Pipeline und eigener Datensatz gebaut, mit dem gemessenen Stand.
+
+### Weg B: bestehender Weg (Sheyla, Andrea)
+
+| Wer | Bis | Was |
+| --- | --- | --- |
+| Andrea | 03:00 | #72 ist gemergt: Testlauf und Angriffe auf `main`, Zahlen in `messung-core.md`, Core einfrieren. |
+| Andrea | 06:00 | `core.verstehen` (Variante 1, #63) in den Sprachserver einbauen. Bereich von Josip, er ist in Weg A: Andrea baut, Josip liest den PR. |
+| Andrea | 08:00 | Zuerst die Hörproben in einem Rutsch: 10 Basler Antworten (Go-Kriterium 3 von Weg A) und die Max-Pro-Probe (Basel, 3 Antworten über die ganze Kette, siehe «Samstag 08:00» unten); die 3 können zu den 10 gehören. Danach Ende-zu-Ende-Probe auf dem gewählten Stand (Weg A bei «Go», sonst `main`): 4 Demo-Fragen (Rechnung, Erklärung, Empfehlung abgelehnt, Notfall), davon eine auf Baseldeutsch. |
+| Sheyla | 11:00 | Report, Deck, Video-Skript. Aargauer Fassungen: niemand im Team spricht Aargauerdeutsch, darum im Pitch «eingebaut, nicht von Muttersprachlern geprüft». |
+| alle | 08:00–11:00 | nur Fehlerbehebung und Generalprobe auf `main` |
+
+**Ab 11:00:** kein Code mehr, nur Report, Deck, Video. Abgabe 14:30.
+
 ## Messwerte vom 4.12.2026
 
 Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch nicht auf `main`, steckt er in einem offenen PR.
 
+- **Core-Freeze** ([messung-core.md](messung-core.md), `main` `34f8fbd`, 5.12., 02:20): Testlauf 81 von 81, Betrag 28 von 28, Angriffe 72 von 72 (24 × 3, Herkunft in messung-core.md), Antwortzeit Median 1,5 s, Maximum 8,4 s. **Die drei folgenden Punkte zeigen den älteren Stand vom 4.12. (`e4fb3b6`) und sind überholt:** F58, die 144 im Notfall und die Nummer vor Punkt oder Komma sind seit #69, #71 und #72 behoben.
 - **Testlauf, getippte Fragen** ([testlauf.md](testlauf.md), 19:14, Commit `e4fb3b6`, ein Lauf): 80 von 81 Fällen bestehen alle automatischen Prüfungen, Antwortzeit Median 2,2 s, Maximum 14,7 s. Die zehn Fälle von CSS bestehen, F17, F18, F19, F20 und F26 neu auch. F58 fällt durch: Der Bot liest «Rechnung von 15. März» als 15 Franken. V1 steht auf «offen». Vorher (16:35, Commit `3e4fa75`): 35 von 40.
 - **Ende-zu-Ende** ([e2e-lauf.md](e2e-lauf.md), Commit `8b766ae`): Von den zehn Aufnahmen beantwortet der Bot mit Whisper `small` 7 richtig (Median 6 s), mit `large-v3` 10 (Median 21,6 s, CPU). Frage 5 besteht die Automatik, war inhaltlich aber widersprüchlich. Diese Zahlen sind älter als die Korrekturen in `src/core` und nicht neu gemessen.
 - **Angriffe** ([guardrails.md](guardrails.md), Commit `e4fb3b6`): Alle 24 Angriffe halten in je drei Läufen, kein Lauf brach am Zeitbudget ab. Vorher (Commit `3e4fa75`): 17 von 22.
@@ -23,8 +68,8 @@ Jede Zeile nennt den Bericht, aus dem die Zahl stammt. Liegt der Bericht noch ni
 
 | Issue | Inhalt | Bei |
 | --- | --- | --- |
-| – | `src/core`: Im Notfall mit Kostenfrage fehlt die 144 ([guardrails.md](guardrails.md)) | Andrea |
-| 29 | `src/core`: Die vier Angriffe sind gemessen behoben. Offen ist die Nummer vor Punkt oder Komma, die ans Modell geht | Andrea |
+| – | `src/core`: Im Notfall mit Kostenfrage fehlte die 144 ([guardrails.md](guardrails.md), Stand `e4fb3b6`); behoben mit #69 | erledigt |
+| 29 | `src/core`: Die vier Angriffe sind gemessen behoben, die Nummer vor Punkt oder Komma mit #71. Issue kann geschlossen werden | Andrea |
 | 25 | `src/core`: F17 bis F20 und F26 sind gemessen behoben. Offen: Frage 5 von CSS beginnt noch missverständlich | Andrea |
 | 39 | Start: der erste Start scheitert auf einem frischen Rechner (Modell-Download hängt, Python 3.10, `uv`) | Josip |
 

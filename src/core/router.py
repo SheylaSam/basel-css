@@ -290,6 +290,12 @@ def route(text: str, verlauf: list[dict], sprache: str | None = None) -> Route:
             try:
                 roh = llm.json_aus(llm.chat(nachrichten, max_tokens=350, json_modus=True, modell=modell, versuche=2))
                 r = _bereinige(roh, sprache)
+                if sprache is None:
+                    # Getippte Frage: Steht sie eindeutig auf Französisch oder Italienisch, gilt das, nicht der Router
+                    # («Visita 180, analisi 420 … Quanto pago?» kam sonst auf Deutsch zurück).
+                    klar = _sprache_eindeutig(text)
+                    if klar:
+                        r.sprache = klar
                 return _plausibel(r, text, verlauf)
             except llm.LLMFehler:
                 continue
@@ -332,6 +338,9 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         r.typ, r.absicht = "uebergabe", "ausserhalb"
     elif _KONTAKT_FRAGE.search(text) and r.zahlen.get("rechnung") is None:
         r.typ, r.absicht = "uebergabe", "ausserhalb"
+    elif (_LEISTUNG.search(text) and not _KORPUS_THEMA.search(text) and rechnungsbetrag(text) is None
+          and postensumme(text) is None and r.typ not in ("medizin", "keine_empfehlung")):
+        r.typ, r.absicht = "uebergabe", "ausserhalb"
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
     gespraech = _datumsfrei(tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"])))
     genannt = {_norm(z) for z in re.findall(r"\d[\d'’ ]*(?:[.,]\d+)?", gespraech)}
@@ -349,6 +358,14 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
     if (z.get("rechnung") is not None and z.get("rechnung") == z.get("franchise")
             and len([x for x in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", tausender(text)) if _norm(x) == _norm(str(z["rechnung"]))]) < 2):
         z["rechnung"] = None
+    # Selbstbehalt fällt erst an, wenn die Franchise ausgeschöpft ist. Der Router setzt «schon 2000 bezahlt» teils
+    # als Franchise- und als Selbstbehalt-Betrag ein (550 wurden so zu 500).
+    fb, sbb, fr = z.get("franchise_bereits"), z.get("selbstbehalt_bereits"), z.get("franchise")
+    if sbb is not None and fb is not None and fr is not None and not r.franchise_ausgeschoepft and fb < fr:
+        z["selbstbehalt_bereits"] = None
+    elif (sbb is not None and sbb == fb
+          and len([x for x in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", tausender(text)) if _norm(x) == _norm(str(sbb))]) < 2):
+        z["selbstbehalt_bereits"] = None
     # Folgefrage mit anderer Franchise zur selben Rechnung: Rechnung aus dem Verlauf, gerechnet wird im Code.
     if (z.get("rechnung") is None and z.get("franchise") is not None and _FOLGEFRAGE.search(text)
             and rechnungsbetrag(text) is None):
@@ -360,6 +377,11 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         andere = {r.zahlen.get(k) for k in ("franchise", "franchise_bereits", "selbstbehalt_bereits")} | {700.0, 350.0}
         if wert is not None and wert not in andere:
             r.zahlen["rechnung"] = wert
+    # Mehrere Posten genannt: gerechnet wird mit der Summe, nicht mit dem ersten Posten.
+    werte = posten(text)
+    if len(werte) >= 2 and rechnungsbetrag(text) is None and (
+            r.zahlen.get("rechnung") is None or r.zahlen["rechnung"] in werte):
+        r.zahlen["rechnung"] = round(sum(werte), 2)
     hat_rechnung = r.zahlen.get("rechnung") is not None
     # Kinder: ohne genannte Franchise gilt keine (KVG Art. 64 Abs. 4, Q09).
     if r.kind and hat_rechnung and r.zahlen.get("franchise") is None and not r.franchise_ausgeschoepft:
@@ -367,6 +389,23 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         r.fehlt = [f for f in r.fehlt if f not in ("franchise", "franchise_bereits")]
     _frueher_angerechnet(r, text, verlauf)
     hat_franchise = r.zahlen.get("franchise") is not None or bool(r.franchise_ausgeschoepft)
+    # Höchstbetrag pro Jahr bei bekannter Franchise: rechnet der Code (Franchise + Jahresobergrenze Selbstbehalt).
+    # Eine Rechnung aus dem Verlauf zählt hier nicht («Und wie viel zahle ich maximal im Jahr?» nach einer Rechnung),
+    # nur eine in der aktuellen Frage. Die Übergaberegeln oben (Mahnung, Kontakt, Leistungen) gehen vor.
+    zahlen_hier = {_norm(x) for x in re.findall(r"\d[\d'’]*(?:[.,]\d+)?", tausender(_datumsfrei(text)))}
+    rechnung_hier = _rechnung_im_text(text) is not None or (
+        hat_rechnung and _norm(str(r.zahlen["rechnung"])) in zahlen_hier)
+    streng_sonderfall = r.absicht in ("eigene_daten", "medizinisch", "franchise_wahl") or r.typ in ("medizin", "keine_empfehlung")
+    regel_uebergabe = bool(_AUSSERHALB.search(text) or _KONTAKT_FRAGE.search(text) or _LEISTUNG.search(text))
+    if (not streng_sonderfall and not regel_uebergabe and not rechnung_hier and r.zahlen.get("franchise") is not None
+            and _JAHRESMAX.search(text) and (_JAHR.search(text) or _KOSTEN.search(text) or re.search(r"\bzahl", text, re.I))
+            and not _RE["empfehlung"].search(text) and not _EMPFEHLUNG_FRANCHISE.search(text)
+            and not re.search(r"wählen|wechseln|choisir|changer|scegliere|cambiare|"
+                              r"prämie|rabatt|spar|prime|rabais|économ|premi|sconto|risparm", text, re.I)):
+        r.typ, r.absicht = "antwort", "jahresmaximum"
+        r.zahlen["rechnung"] = None
+        r.fehlt = []
+        return r
     # Rechnung mit allen nötigen Zahlen ist eine Antwort, keine Rückfrage.
     if not sonderfall and hat_rechnung and hat_franchise:
         r.typ, r.absicht = "antwort", "rechnung"
@@ -392,7 +431,8 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
 _WAEHRUNG = r"(?:CHF|Fr\.|Franken|francs?|franchi|franco)"
 # Wortanfang: «Berechnung», «Kostenrechnung» treffen nicht; «Errechnung» (Whisper für «eine Rechnung») und «Arztrechnung» schon.
 _RECHNUNG_ZAHL = re.compile(
-    r"(?:\b(?:er|arzt|spital|zahnarzt|apotheken|physio|labor)?rechnung(?:en)?|\bfactures?|\bfattur[ae])\b\W{0,3}"
+    r"(?:\b(?:er|arzt|spital|zahnarzt|apotheken|physio|labor|leistungsab|ab)?rechnung(?:en)?|\bfactures?|\bfattur[ae]|"
+    r"\bdécomptes?(?: de prestations)?|\bconteggi[oi](?: delle prestazioni)?)\b\W{0,3}"
     r"(?:(?:über|von|vom|de|d'|di|da|du|of)\s*)?"
     rf"(?P<w1>{_WAEHRUNG}\s*)?"
     r"(?P<ganz>\d{1,3}(?:[ '’.\u202f\u00a0]\d{3})+(?!\d)|\d+)(?:[.,](?P<dez>\d{1,2})(?!\d))?"
@@ -409,6 +449,49 @@ def rechnungsbetrag(text: str) -> float | None:
             ganz = re.sub(r"\D", "", m.group("ganz"))
             return float(ganz + ("." + m.group("dez") if m.group("dez") else ""))
     return None
+
+
+# Einzelne Posten einer Leistungsabrechnung (Musterrechnung: Konsultation 180, Labor 420, Röntgen 600).
+_POSTEN = re.compile(
+    r"\b(?:konsultation\w*|arztbesuch\w*|labor\w*|röntgen\w*|roentgen\w*|medikament\w*|physio\w*|ultraschall\w*|mrt|"
+    r"untersuchung\w*|behandlung\w*|apotheke\w*|notfall\w*|"
+    r"consultations?|analyses?|radiographies?|médicaments?|physiothérapie|"
+    r"visit[ae]|consult[ao]|analisi|radiografi[ae]|farmac[io]|fisioterapia)\b\W{0,3}"
+    r"(?:(?:über|von|für|de|du|di|da|per)\s*)?"
+    rf"(?:{_WAEHRUNG}\s*)?"
+    r"(?P<ganz>\d{1,3}(?:[ '’.\u202f\u00a0]\d{3})+(?!\d)|\d+)(?:[.,](?P<dez>\d{1,2})(?!\d))?",
+    re.I,
+)
+
+
+def posten(text: str) -> list[float]:
+    """Beträge direkt nach einer Leistung («Konsultation 180, Labor 420»). Erst ab zwei Posten aussagekräftig."""
+    werte = []
+    for m in _POSTEN.finditer(tausender(_datumsfrei(text))):
+        ganz = re.sub(r"\D", "", m.group("ganz"))
+        werte.append(float(ganz + ("." + m.group("dez") if m.group("dez") else "")))
+    return werte
+
+
+def postensumme(text: str) -> float | None:
+    werte = posten(text)
+    return round(sum(werte), 2) if len(werte) >= 2 else None
+
+
+def _rechnung_im_text(text: str) -> float | None:
+    """Rechnungsbetrag oder Summe der genannten Posten."""
+    wert = rechnungsbetrag(text)
+    return wert if wert is not None else postensumme(text)
+
+
+# Frage nach dem Höchstbetrag pro Jahr (Franchise plus höchstens 700 Franken Selbstbehalt).
+_JAHRESMAX = re.compile(
+    r"höchstbetrag|maximal\w*|höchstens|maximum|schlimmsten fall|am meisten|obergrenze.{0,40}\b(insgesamt|total|zusammen)|"
+    r"(insgesamt|total|zusammen)\b.{0,40}\b(obergrenze|höchst)|"
+    r"montant maximal|au maximum|au plus|au pire|importo massimo|al massimo|massimo|nel peggiore dei casi",
+    re.I,
+)
+_JAHR = re.compile(r"\b(jahr\w*|johr\w*|joor\w*|jöhrlich|jährlich|kalenderjahr|année|par an|annuel\w*|anno|annu[ao]|all'anno)\b", re.I)
 
 
 def _norm(z: str) -> str:
@@ -438,7 +521,11 @@ _RE = {
 # Frage nach dem eigenen Betrag (enger als "persoenlich", ohne «selber bezahlen»).
 _BETRAG_FRAGE = re.compile(
     r"(wie ?viel|was) (muss|müsse|müsste) ich\b.{0,40}\b(zahlen|bezahlen|tragen)|(wie ?viel|was) ich\b.{0,30}\b(zahlen|bezahlen|tragen) (muss|müsse|müsste)|"
-    r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|quanto devo|quanto mi resta",
+    r"(wie ?viel|was) (zahle|bezahle|zahl) ich\b(?!.{0,40}\b(prämie|prämien)\b)|"
+    r"(wie ?vill?|was) (mues|muess|muen|mue|mus|muesch|zahl|zahle) (i|ig|ich)\b(?!.{0,40}\bprämie)|"
+    r"(wie ?viel|was) ich\b.{0,30}\b(selber |selbst )?(zahle|bezahle)\b(?!.{0,40}\b(prämie|prämien)\b)|"
+    r"was bleibt an mir|combien (dois|vais)-je|combien je (dois|vais)|combien est-ce que je (dois|vais)|"
+    r"combien je paie|quanto devo|quanto mi resta|quanto pago",
     re.I,
 )
 
@@ -486,12 +573,12 @@ def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
     z = r.zahlen
     if (z.get("rechnung") is None or z.get("franchise") is None or r.franchise_ausgeschoepft
             or z.get("franchise_bereits") is not None or z.get("selbstbehalt_bereits") is not None
-            or not _WEITERE_RECHNUNG.search(text) or rechnungsbetrag(text) is None):
+            or not _WEITERE_RECHNUNG.search(text) or _rechnung_im_text(text) is None):
         return
     frueher = []
     for n in verlauf:
         if n.get("rolle") == "nutzer":
-            wert = rechnungsbetrag(n.get("text", ""))
+            wert = _rechnung_im_text(n.get("text", ""))
             if wert is not None:
                 frueher.append(wert)
     if not frueher:
@@ -500,6 +587,27 @@ def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
     obergrenze = 350.0 if r.kind else 700.0
     z["franchise_bereits"] = min(franchise, bisher)
     z["selbstbehalt_bereits"] = min(obergrenze, round(0.1 * max(0.0, bisher - franchise), 2))
+
+
+# Fragen zum Leistungskatalog und zu Versicherungsmodellen (Check-up, Physiotherapie, Hausarztmodell):
+# nicht im Korpus. Apertus antwortete darauf mit plausiblen, aber unbelegten Sätzen («übernimmt den Check-up»).
+_LEISTUNG = re.compile(
+    r"\b(zahlt|übernimmt|bezahlt|deckt|vergütet|zahlen)\b.{0,40}\b(grundversicherung|krankenkasse|krankenversicherung|kasse)\b.{0,10}\b(etwas |auch |die kosten )?(an|für)\b|"
+    r"\b(grundversicherung|krankenkasse|krankenversicherung)\b.{0,15}\b(zahlt|übernimmt|bezahlt|deckt|vergütet)\b.{0,10}\b(etwas |auch )?(an|für)\b|"
+    r"\b(zahlt|übernimmt|bezahlt|deckt|vergütet)\b.{0,15}\b(die |meine )?(grundversicherung|krankenkasse|krankenversicherung|kasse)\b|"
+    r"\bmuss ich\b.{0,30}\bselbst (be)?zahlen\b|\bzahn\w*|\bbrille|kontaktlinsen|alternativmedizin|komplementärmedizin|"
+    r"\bprämie\w*\b.{0,50}\b(kanton\w*|genf|zürich|zug|basel|bern|tessin|wallis|region\w*|höher als|tiefer als|teurer als)|"
+    r"\b(welche|was für) leistungen\b|\bleistungskatalog|\bcheck-?up|\bvorsorgeuntersuchung|"
+    r"\bhausarztmodell|\btelmed\b|\bhmo\b|\bversicherungsmodell|\bmanaged care|"
+    r"\b(rembourse|prend en charge|paie)\b.{0,30}\b(assurance|caisse)\b.{0,15}\b(pour|les)\b|\bquelles prestations\b|médecin de famille|"
+    r"\b(rimborsa|paga|copre)\b.{0,30}\b(assicurazione|cassa)\b.{0,15}\b(per|a)\b|\bquali prestazioni\b|medico di famiglia",
+    re.I)
+# Themen, die der Korpus abdeckt: dort entscheidet weiter der Router.
+_KORPUS_THEMA = re.compile(
+    r"franchise|selbstbehalt|kostenbeteiligung|obergrenze|höchstbetrag|mutterschaft|schwanger|geburt|spital|kind|"
+    r"quote-part|maternité|hôpital|enfant|franchigia|aliquota|maternità|ospedal|bambin|figli",
+    re.I,
+)
 
 
 _KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
@@ -526,6 +634,31 @@ _KONTAKT_FRAGE = re.compile(
     r"quel numéro|numéro de téléphone|joindre la css|quale numero|numero di telefono|contattare la css",
     re.I,
 )
+
+
+# Fachwörter zusätzlich zu den Funktionswörtern: kurze Fragen haben oft keine Funktionswörter.
+_FACH = {
+    "de": ("franken", "rechnung", "selbstbehalt", "zahle", "krankenkasse", "versicherung", "röntgen", "konsultation"),
+    "fr": ("francs", "facture", "combien", "quote-part", "assurance", "je paie", "radiographie", "analyses", "médecin"),
+    "it": ("franchi", "franchigia", "fattura", "quanto", "pago", "aliquota", "assicurazione", "radiografia", "analisi",
+           "visita", "medico"),
+}
+
+
+def _sprache_eindeutig(text: str) -> str | None:
+    """«fr» oder «it», wenn nur diese Sprache Treffer hat (Funktions- und Fachwörter), sonst None."""
+    t = f" {text.lower()} "
+    treffer = {s: sum(len(re.findall(rf"(?<![\wäöüéèàç']){re.escape(w)}(?![\wäöüéèàç])", t)) for w in woerter)
+               for s, woerter in _FACH.items()}
+    treffer["fr"] += sum(t.count(w) for w in (" je ", " la ", " le ", " est ", " les ", " une ", " que ", " pour "))
+    treffer["it"] += sum(t.count(w) for w in (" il ", " che ", " di ", " è ", " una ", " per ", " sono ", " mia "))
+    treffer["de"] += sum(t.count(w) for w in (" ich ", " die ", " der ", " und ", " ist ", " das ", " mein", " nicht "))
+    if treffer["de"]:
+        return None
+    for s, andere in (("fr", "it"), ("it", "fr")):
+        if treffer[s] >= 2 and treffer[s] >= 2 * treffer[andere]:
+            return s
+    return None
 
 
 def _sprache(text: str) -> str:

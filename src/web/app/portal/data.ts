@@ -82,8 +82,8 @@ export const INVOICED: { month: string; items: InvoicedItem[] }[] = [
 
 export type Message = { id: string; subject: string; preview: string; date: string; unread: boolean };
 export const MESSAGES: Message[] = [
-  { id: "m1", subject: "Deine neue Police ist da", preview: "Deine Police 2027 steht ab sofort unter Dokumente bereit. …", date: "31.10.2026", unread: true },
-  { id: "m2", subject: "Police 2027 – wir sind für dich da", preview: "Was sich für dich im neuen Jahr ändert und wo du Hilfe bekommst. …", date: "16.10.2026", unread: true },
+  { id: "m1", subject: "Ihre neue Police ist da", preview: "Ihre Police 2027 steht ab sofort unter Dokumente bereit. …", date: "31.10.2026", unread: true },
+  { id: "m2", subject: "Police 2027 – wir sind für Sie da", preview: "Was sich für Sie im neuen Jahr ändert und wo Sie Hilfe bekommen. …", date: "16.10.2026", unread: true },
   { id: "m3", subject: "Neue Leistungsabrechnung", preview: "Für die Behandlung vom 20.11.2026 liegt eine Abrechnung vor. …", date: "27.11.2026", unread: true },
 ];
 

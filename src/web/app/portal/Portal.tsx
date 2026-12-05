@@ -90,7 +90,7 @@ export default function Portal() {
       <AgentDock
         open={agentOpen}
         onOpenChange={setAgentOpen}
-        firstName={CUSTOMER.firstName}
+        customerName={CUSTOMER.name}
         request={request}
         launcherHidden={messengerOpen || contactOpen}
       />

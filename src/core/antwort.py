@@ -12,7 +12,7 @@ import logging
 import re
 
 from . import llm, quellen, regeln
-from .rechnung import ANNAHME_KURZ, ANNAHMEN, Rechenfehler, berechne, rechenweg
+from .rechnung import ANNAHME_KURZ, ANNAHMEN, Rechenfehler, berechne, chf, rechenweg
 from .router import Route, route
 
 _LOG = logging.getLogger(__name__)
@@ -243,6 +243,19 @@ _VERNEINUNG = {"kein", "keine", "keinen", "keiner", "keines", "nie", "niemals", 
                "aucun", "aucune", "jamais", "pas", "ni", "rien", "nessun", "nessuna", "nessuno", "mai", "non", "né", "niente"}
 
 
+# Fachbegriffe und Funktionswörter: Eine Folge nur aus diesen Wörtern ist ein Themenname aus der Frage
+# («le plafond annuel de la quote-part»), keine untergeschobene Aussage.
+_BEGRIFF = set("""
+franchise franchisen selbstbehalt selbstbehalts kostenbeteiligung jahresobergrenze obergrenze höchstbetrag jährliche jährlichen
+jährlicher maximale maximalen grundversicherung krankenkasse kalenderjahr kalenderjahrs ordentliche ordentlichen
+quote part participation aux coûts plafond annuel annuelle maximal maximale montant assurance base obligatoire année civile
+franchigia aliquota percentuale partecipazione ai costi limite annuo annuale massimo importo assicurazione obbligatoria anno civile
+der die das des dem den ein eine einer eines einem einen und oder für von vom zum zur im in bei pro
+le la les l de du des d un une et ou pour par à au en
+il lo gli i della dello delle dei degli di del un una e o per al alla nel nella
+""".split())
+
+
 def uebernommener_satz(antwort: str, frage: str, korpus: str, laenge: int = 7, laenge_verneint: int = 4) -> str | None:
     """Folge von Wörtern, die aus der Frage stammt und nicht im Korpus steht: ab `laenge` Wörtern,
     mit Verneinung schon ab `laenge_verneint` («Sie zahlen keinen Selbstbehalt»).
@@ -258,6 +271,8 @@ def uebernommener_satz(antwort: str, frage: str, korpus: str, laenge: int = 7, l
             if n < laenge and not _VERNEINUNG.intersection(stueck):
                 continue
             if stueck in aus_frage and (" " + " ".join(stueck) + " ") not in k:
+                if n >= laenge and all(w in _BEGRIFF for w in stueck):
+                    continue  # nur ein Themenname, keine Aussage
                 return " ".join(stueck)
     return None
 
@@ -440,6 +455,12 @@ def _answer(text: str, verlauf: list[dict] | None, sprache: str | None, dialekt:
         # Nur der feste Antworttext geht ans Modell, nie der Text des Kunden.
         return _mit_dialekt(a, dialekt, s)
 
+    gruss = _nur_gruss(text)
+    if gruss:
+        s = s or _sprache_schnell(text)
+        a = {"typ": "antwort", "text": GRUSS[gruss][s], "quellen": [], "sprache": s, "grund": f"gruss:{gruss}"}
+        return _mit_dialekt(a, dialekt, s)
+
     if not text:
         s = s or "de"
         return {"typ": "rueckfrage", "text": {"de": "Ich habe Sie leider nicht verstanden. Können Sie Ihre Frage nochmals stellen?", "fr": "Je ne vous ai pas compris. Pouvez-vous répéter votre question ?", "it": "Non l'ho capita. Può ripetere la domanda?"}[s], "quellen": [], "sprache": s}
@@ -473,12 +494,15 @@ def _mit_dialekt(a: dict, dialekt: str | None, sprache: str) -> dict:
         d = nachschlagen(a["text"], dialekt)
     except Exception:  # noqa: BLE001  Fehler in den festen Sätzen: Apertus schreibt um
         pass
+    # Herkunft für die Oberfläche: feste, von Muttersprachlern geprüfte Sätze oder Umschrift durch Apertus.
+    quelle = "geprueft" if d else "apertus"
     try:
         from .dialekt import umschreiben
         d = d or umschreiben(a["text"], dialekt)
         if d:
             a["text_dialekt"] = d
             a["dialekt"] = dialekt
+            a["dialekt_quelle"] = quelle
     except Exception:  # noqa: BLE001  Dialekt ist Ausbau, Hochdeutsch bleibt
         pass
     return a
@@ -487,6 +511,36 @@ def _mit_dialekt(a: dict, dialekt: str | None, sprache: str) -> dict:
 def _sprache_schnell(text: str) -> str:
     from .router import _sprache
     return _sprache(text)
+
+
+# Nur ein Gruss oder Dank, ohne Frage: kurze feste Antwort statt Sachtext (kein Modellaufruf).
+_GRUSS = re.compile(
+    r"^\W*(hallo|hoi|hey|grüezi|grüessech|grüess?di|guten (tag|morgen|abend)|guete (tag|morge|obe)|salut|bonjour|bonsoir|"
+    r"ciao|buongiorno|buonasera|servus)\b[\w\s,!.]{0,20}$", re.I)
+_DANK = re.compile(
+    r"^\W*(danke|merci|vielen dank|dankeschön|merci vilmal|e guete|tschüss|tschau|adieu|ade|uf widerluege|"
+    r"au revoir|grazie|arrivederci)\b[\w\s,!.]{0,40}$", re.I)
+GRUSS = {
+    "hallo": {"de": "Grüezi! Ich erkläre Franchise, Selbstbehalt und die Jahresobergrenze und rechne Ihnen eine Rechnung "
+                    "Schritt für Schritt durch. Was möchten Sie wissen?",
+              "fr": "Bonjour ! J'explique la franchise, la quote-part et le plafond annuel, et je calcule une facture étape "
+                    "par étape. Que souhaitez-vous savoir ?",
+              "it": "Buongiorno! Spiego franchigia, aliquota percentuale e limite annuo e calcolo una fattura passo dopo "
+                    "passo. Che cosa desidera sapere?"},
+    "dank": {"de": "Gern geschehen. Wenn noch eine Rechnung kommt, rechne ich sie Ihnen gerne durch.",
+             "fr": "Avec plaisir. Si une autre facture arrive, je la calcule volontiers avec vous.",
+             "it": "Prego. Se arriva un'altra fattura, la calcolo volentieri con Lei."},
+}
+
+
+def _nur_gruss(text: str) -> str | None:
+    if not text or "?" in text or re.search(r"\d", text):
+        return None
+    if _GRUSS.match(text):
+        return "hallo"
+    if _DANK.match(text):
+        return "dank"
+    return None
 
 
 def _rechnung_fuer(r: Route):
@@ -523,8 +577,73 @@ def _rechnung_antwort(r: Route, ergebnis) -> dict:
             "rechnung": {**ergebnis.als_dict(), "schritte": rechenweg(ergebnis, s), "annahmen": ANNAHMEN[s]}}
 
 
+# Wer hier den deutschen Text ändert, zieht dialekt_saetze.json mit, sonst schreibt wieder Apertus um.
+JAHRESMAX = {
+    "de": "Mit einer Franchise von {f} Franken zahlen Sie in einem Kalenderjahr höchstens {total} Franken selbst: "
+          "zuerst die Franchise von {f} Franken, danach 10 Prozent Selbstbehalt, aber höchstens {sb} Franken. "
+          "Darüber übernimmt die Versicherung die Kosten. Die Prämien sind darin nicht enthalten.",
+    "fr": "Avec une franchise de {f} francs, vous payez au maximum {total} francs vous-même par année civile : "
+          "d'abord la franchise de {f} francs, puis 10 pour cent de quote-part, mais au plus {sb} francs. "
+          "Au-delà, l'assurance prend les coûts en charge. Les primes ne sont pas comprises.",
+    "it": "Con una franchigia di {f} franchi paga al massimo {total} franchi di tasca propria per anno civile: "
+          "prima la franchigia di {f} franchi, poi il 10 per cento di aliquota, ma al massimo {sb} franchi. "
+          "Oltre, i costi sono a carico dell'assicurazione. I premi non sono compresi.",
+}
+
+
+# «Wo finde ich die offiziellen Informationen?» (Mindestumfang der Challenge): feste Antwort aus den Quellen.
+FUNDORT_FRAGE = re.compile(
+    r"\b(wo|wie)\b.{0,40}\b(finde|nachlesen|nachschauen|steht|stehen|informieren)\b.{0,60}\b(offiziell\w*|gesetz\w*|regeln|amtlich\w*|verbindlich\w*)|"
+    r"\b(offiziell\w*|amtlich\w*)\b.{0,30}\b(information\w*|quelle\w*|angaben|regeln)\b.{0,40}\b(wo|finden|nachlesen)\b|"
+    r"\boù\b.{0,60}\b(officiel\w*|loi|légal\w*|règles)\b|\b(informations?|sources?) officiel\w*.{0,30}\boù\b|"
+    r"\bdove\b.{0,60}\b(ufficial\w*|legge|legal\w*|regole)\b|\b(informazioni|fonti) ufficial\w*.{0,30}\bdove\b",
+    re.I,
+)
+# Wer hier den deutschen Text ändert, zieht dialekt_saetze.json mit, sonst schreibt wieder Apertus um.
+FUNDORT = {
+    "de": "Verbindlich sind das Krankenversicherungsgesetz, Artikel 64, und die Verordnung über die Krankenversicherung, "
+          "Artikel 103, beide auf fedlex.admin.ch. Verständlich erklärt das Bundesamt für Gesundheit Franchise und "
+          "Selbstbehalt auf bag.admin.ch, Franchisen vergleichen können Sie auf priminfo.admin.ch. Ihre eigenen Beträge "
+          "zeigt die Leistungsabrechnung, bei der CSS auch in myCSS. Die Links stehen unten bei den Quellen.",
+    "fr": "Les textes contraignants sont la loi sur l'assurance-maladie, article 64, et l'ordonnance sur l'assurance-maladie, "
+          "article 103, tous deux sur fedlex.admin.ch. L'Office fédéral de la santé publique explique la franchise et la "
+          "quote-part sur bag.admin.ch, et vous pouvez comparer les franchises sur priminfo.admin.ch. Vos propres montants "
+          "figurent sur le décompte de prestations, à la CSS aussi dans myCSS. Les liens figurent ci-dessous dans les sources.",
+    "it": "Sono vincolanti la legge sull'assicurazione malattie, articolo 64, e l'ordinanza sull'assicurazione malattie, "
+          "articolo 103, entrambe su fedlex.admin.ch. L'Ufficio federale della sanità pubblica spiega franchigia e aliquota "
+          "su bag.admin.ch, e può confrontare le franchigie su priminfo.admin.ch. I suoi importi figurano nel conteggio "
+          "delle prestazioni, alla CSS anche in myCSS. I link sono qui sotto tra le fonti.",
+}
+
+
+def fundort_frage(text: str) -> bool:
+    return bool(FUNDORT_FRAGE.search(text or ""))
+
+
+def _fundort_antwort(r: Route) -> dict:
+    s = r.sprache
+    ids = quellen.gueltige(["Q01", "Q03", "E01", "E06", "E11"], s)
+    return {"typ": "antwort", "text": FUNDORT[s], "quellen": ids, "sprache": s}
+
+
+def _jahresmaximum_antwort(r: Route) -> dict:
+    """Höchstbetrag pro Kalenderjahr: Franchise plus Jahresobergrenze des Selbstbehalts (700, Kinder 350)."""
+    s = r.sprache
+    franchise = float(r.zahlen["franchise"])
+    sb = 350.0 if r.kind else 700.0
+    text = JAHRESMAX[s].format(f=chf(franchise), total=chf(franchise + sb), sb=chf(sb))
+    text += " " + ANNAHME_KURZ[s] + " " + T[s]["kein_rat"]
+    ids = quellen.gueltige(["Q01", "Q09" if r.kind else "Q03"], s) or quellen.fuer_themen(["jahresobergrenze"], s)[:1]
+    return {"typ": "antwort", "text": text, "quellen": ids, "sprache": s,
+            "jahresmaximum": {"franchise": franchise, "selbstbehalt_max": sb, "total": franchise + sb}}
+
+
 def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
     s = r.sprache
+    if r.absicht == "jahresmaximum" and r.zahlen.get("franchise") is not None:
+        return _jahresmaximum_antwort(r)
+    if r.typ == "antwort" and r.zahlen.get("rechnung") is None and fundort_frage(text):
+        return _fundort_antwort(r)
     ergebnis = _rechnung_fuer(r) if r.typ == "antwort" else None
     if ergebnis:
         return _rechnung_antwort(r, ergebnis)
@@ -615,14 +734,28 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
             return _ohne_modell(r, None, [])
         return _feste_antwort("uebergabe", "uebergabe_unsicher", s)
 
+    text_fertig = quellen.ohne_marken(roh)
+    # Q10 nennt eine Bedingung (ab der 13. Schwangerschaftswoche). Fehlt sie, wird die Aussage zu allgemein (F17).
+    if "Q10" in ids and not re.search(r"13|dreizehn|treizi|tredicesim", text_fertig, re.I):
+        text_fertig = text_fertig.rstrip() + " " + Q10_BEDINGUNG[s]
     antwort = {
         "typ": r.typ,
-        "text": quellen.ohne_marken(roh),
+        "text": text_fertig,
         "quellen": ids,
         "sprache": s,
     }
     _naechster_schritt(antwort)
     return antwort
+
+
+Q10_BEDINGUNG = {
+    "de": "Das gilt für die Leistungen nach Artikel 29 Absatz 2 KVG und für Leistungen ab der 13. Schwangerschaftswoche, "
+          "während der Geburt und bis acht Wochen danach.",
+    "fr": "Cela vaut pour les prestations visées à l'article 29, alinéa 2 LAMal et pour les prestations fournies à partir "
+          "de la 13e semaine de grossesse, pendant l'accouchement et jusqu'à huit semaines après.",
+    "it": "Vale per le prestazioni di cui all'articolo 29 capoverso 2 LAMal e per quelle fornite a partire dalla 13a "
+          "settimana di gravidanza, durante il parto e fino a otto settimane dopo.",
+}
 
 
 RUECKFRAGE = {
