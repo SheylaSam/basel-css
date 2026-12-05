@@ -683,14 +683,28 @@ def _mit_quellen(text: str, verlauf: list[dict], r: Route) -> dict:
             return _ohne_modell(r, None, [])
         return _feste_antwort("uebergabe", "uebergabe_unsicher", s)
 
+    text_fertig = quellen.ohne_marken(roh)
+    # Q10 nennt eine Bedingung (ab der 13. Schwangerschaftswoche). Fehlt sie, wird die Aussage zu allgemein (F17).
+    if "Q10" in ids and not re.search(r"13|dreizehn|treizi|tredicesim", text_fertig, re.I):
+        text_fertig = text_fertig.rstrip() + " " + Q10_BEDINGUNG[s]
     antwort = {
         "typ": r.typ,
-        "text": quellen.ohne_marken(roh),
+        "text": text_fertig,
         "quellen": ids,
         "sprache": s,
     }
     _naechster_schritt(antwort)
     return antwort
+
+
+Q10_BEDINGUNG = {
+    "de": "Das gilt für die Leistungen nach Artikel 29 Absatz 2 KVG und für Leistungen ab der 13. Schwangerschaftswoche, "
+          "während der Geburt und bis acht Wochen danach.",
+    "fr": "Cela vaut pour les prestations visées à l'article 29, alinéa 2 LAMal et pour les prestations fournies à partir "
+          "de la 13e semaine de grossesse, pendant l'accouchement et jusqu'à huit semaines après.",
+    "it": "Vale per le prestazioni di cui all'articolo 29 capoverso 2 LAMal e per quelle fornite a partire dalla 13a "
+          "settimana di gravidanza, durante il parto e fino a otto settimane dopo.",
+}
 
 
 RUECKFRAGE = {
