@@ -159,6 +159,7 @@ rules and web server run on the operator's machine. All models are open-weights:
 | Dependency | Build time | Runtime |
 | --- | --- | --- |
 | Apertus v1.5 endpoint (CSCS) | – | yes: question text and corpus passages; the recording only if Apertus listens along |
+| Apertus CSS V2 (CSCS Clariden, optional) | – | with `--apertus-v2`: the checked answer text to be rewritten into dialect; with `--apertus-v2-hoeren` also the recording (not if it contains personal identifiers) |
 | Hugging Face, PyPI, npm | yes | no |
 | Fedlex, BAG, CSS web pages | yes, to build the corpus | no |
 | Coding assistants (closed models) | yes, development only | no |
@@ -167,7 +168,7 @@ rules and web server run on the operator's machine. All models are open-weights:
 
 - **Model:** `swiss-ai/Apertus-v1.5-70B` writes answers, listens along and rewrites into dialect; `swiss-ai/Apertus-v1.5-8B` is the router.
 - **How it is used:** inference. The core (answers, router, listening along, dialect) calls the base models above through `LLM_NAME`, without adapter or quantisation (`src/core/llm.py`).
-- **Fine-tuned model, optional:** the speech server can additionally call `JJukic22/Apertus-CSS-8B-V2`, a LoRA fine-tune of `swiss-ai/Apertus-v1.5-8B-SFT` that runs on CSCS Clariden behind an SSH tunnel. It is used only when the server is started with `--apertus-v2`, and then by default only rewrites the checked Standard German answer into Basel, Aargau, Bern or Zurich German; detecting the dialect and rewriting the question transcribed by Whisper need the extra switch `--apertus-v2-hoeren` ([src/voice/apertus_v2.py](src/voice/apertus_v2.py), [docs/FINAL_IMPLEMENTATION_REPORT.md](docs/FINAL_IMPLEMENTATION_REPORT.md)). Measured in one live run: 17–67 s per question with the dialect version, dialect detection 0 of 4 on real recordings. Training data and licence of the adapter are not documented in this repository. TODO: whether V2 is part of the demo (team decision).
+- **Fine-tuned model, optional:** the speech server can additionally call `JJukic22/Apertus-CSS-8B-V2`, a LoRA fine-tune of `swiss-ai/Apertus-v1.5-8B-SFT` that runs on CSCS Clariden behind an SSH tunnel. It is used only when the server is started with `--apertus-v2`, and then by default only rewrites the checked Standard German answer into Basel, Aargau, Bern or Zurich German; detecting the dialect and a Standard German version of the question that V2 makes from the recording itself (the recording is sent to Clariden; this version replaces Whisper's transcript only if the amounts and the checks agree) need the extra switch `--apertus-v2-hoeren` ([src/voice/apertus_v2.py](src/voice/apertus_v2.py), [docs/FINAL_IMPLEMENTATION_REPORT.md](docs/FINAL_IMPLEMENTATION_REPORT.md)). Measured in one live run: 17–67 s per question with the dialect version, dialect detection 0 of 4 on real recordings. Training data and licence of the adapter are not documented in this repository. TODO: whether V2 is part of the demo (team decision).
 - **Where it runs:** hosted endpoint at CSCS, set through `LLM_NAME`, `LLM_BASE_URL` and `LLM_API_KEY`.
 
 Prompts are in `src/core/router.py`, `antwort.py`, `hoeren.py` and `dialekt.py`.
