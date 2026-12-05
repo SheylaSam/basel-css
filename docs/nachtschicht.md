@@ -59,7 +59,7 @@ Jeder Core-PR wurde vor dem Merge mit Apertus gemessen (Testlauf, 24 Angriffe ×
 2. **Python 3.13 war um 04:21 aus Homebrew verschwunden** (nicht durch diese Sitzung, Ursache unklar). Die Sprachlaufzeit lief nicht mehr; neu installiert mit `brew install python@3.13`. Vor der Demo: `src/voice/.venv/bin/python --version` muss laufen.
 3. **HF-Write-Token** aus dem Chat nach dem Hackathon widerrufen.
 4. **Ehrlich im Pitch:** Aufnahme 8 und F17 dienten zur Fehlersuche, sind also nicht mehr blind gemessen. So steht es in Report und `docs/messung-hoeren.md`.
-5. **Portal duzt, der Bot siezt** («Grüezi Maria … deiner Grundversicherung»). Nicht geändert, Entscheid beim Team.
+5. **Anrede:** Das Portal duzte, der Bot siezt. Entschieden (Andrea, 5.12. morgens): überall Sie; das Portal ist angepasst (#104, Begrüssung «Grüezi Maria Muster»).
 6. **Portal-Knöpfe** «Check-up», «Physiotherapie», «Hausarztmodell» führen jetzt zur Übergabe. Das ist richtig (nicht im Korpus) und zeigt das Pflicht-Ergebnis «clear handover».
 
 ## Demo-Fragen (alle geprüft)
