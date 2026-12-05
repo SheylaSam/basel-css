@@ -5,7 +5,7 @@ Nichts davon gilt ungeprüft:
 
 - Die normalisierte Frage ersetzt das Whisper-Transkript nur, wenn core.hoeren.abweichung
   nichts findet (gleiche Zahlen, gleiche heiklen Absichten, ähnliche Länge und Wörter).
-- Hören Whisper und V2 verschiedene Beträge, fragt der Bot nach, statt zu rechnen.
+- Hören Whisper und V2 verschiedene Beträge, gilt Whisper (V2 erfand im Live-Test Beträge).
 - Eine Dialektfassung gilt nur mit denselben Zahlen, Fachbegriffen, Eigennamen,
   Quellenmarken und Sätzen wie die hochdeutsche Antwort (gleiche Regeln wie
   core.dialekt.umschreiben). Sonst bleibt die hochdeutsche Antwort des Core.
@@ -22,8 +22,15 @@ from core import regeln
 from core.hoeren import abweichung
 from core.router import tausender
 
-_ZAHL = re.compile(r"\d[\d'’ .]*\d|\d")
-_EIGENE_DATEN = re.compile(r"versichert\w*nummer|kundennummer|policennummer|AHV|nachschauen|nachsehen", re.I)
+# Tausender nur mit ' oder ’ zwischen Dreiergruppen; Leerzeichen und Satzpunkt trennen Zahlen
+# («Franchise 300. 650 Franken» sind 300 und 650, nicht 300650).
+_ZAHL = re.compile(r"\d{1,3}(?:['’]\d{3})+(?!\d)|\d+")
+# Persönliche Angaben, die die Aufnahme lokal halten (Regel 4). Grob und bewusst weit: Im Zweifel
+# geht nichts an Clariden. Namen ohne Einleitung erkennt das nicht; darum ist das Hören Opt-in.
+_EIGENE_DATEN = re.compile(
+    r"versichert\w*nummer|kundennummer|policennummer|AHV|nachschauen|nachsehen|"
+    r"ich hei(?:ss|ß)e|mein name|name ist|wohne|adresse|stra(?:ss|ß)e|geboren|geburtsdatum|jahrgang|"
+    r"telefonnummer|e-?mail|IBAN|konto", re.I)
 
 
 def audio_bleibt_lokal(whisper: str) -> bool:
@@ -44,25 +51,10 @@ def betragskonflikt(whisper: str, v2: str) -> tuple[list[str], list[str]] | None
     w, v = zahlen(whisper), zahlen(v2)
     if not w or not v or w == v:
         return None
-    ohne_zahlen = lambda t: re.sub(r"\d[\d'’ .]*", " ", t)  # noqa: E731
+    ohne_zahlen = lambda t: _ZAHL.sub(" ", t)  # noqa: E731
     if wortfolge(ohne_zahlen(whisper), ohne_zahlen(v2)) < MIN_WORTFOLGE:
         return None
     return sorted(w - v, key=int), sorted(v - w, key=int)
-
-
-def _chf(ziffern: str) -> str:
-    return f"{int(ziffern):,}".replace(",", "'")
-
-
-def rueckfrage_betraege(nur_whisper: list[str], nur_v2: list[str]) -> str:
-    """Nachfrage, wenn die Beträge unsicher sind. Nennt nur gehörte Zahlen, rechnet nichts."""
-    gehoert = [_chf(z) for z in nur_whisper + nur_v2]
-    if len(gehoert) == 1:
-        teil = f"Ich bin bei einem Betrag unsicher ({gehoert[0]})."
-    else:
-        teil = "Ich habe verschiedene Beträge verstanden: " + ", ".join(gehoert[:-1]) + f" oder {gehoert[-1]}."
-    return (f"{teil} Damit ich richtig rechne: Können Sie mir die Beträge nochmals nennen, "
-            "zum Beispiel Ihre Franchise, was bereits angerechnet wurde und den Rechnungsbetrag?")
 
 
 # Live-Test gegen Clariden (5.12.2026, Aufnahmen aus data/): Die V2-Hörfassung bestand

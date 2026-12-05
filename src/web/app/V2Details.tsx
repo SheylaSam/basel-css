@@ -18,12 +18,19 @@ const STATUS_LABELS: Record<string, string> = {
 /** Kurzer Modellstatus für die Einstellungen; nur sichtbar, wenn der Server mit V2 läuft. */
 export function V2StatusBadge({ status }: { status?: ApertusV2Status }) {
   if (!status?.configured) return null;
-  const state = status.reachable === true ? "ok" : status.reachable === false ? "down" : "unknown";
-  const text =
-    state === "ok"
+  const state = status.paused
+    ? "down"
+    : status.reachable === true
+      ? "ok"
+      : status.reachable === false
+        ? "down"
+        : "unknown";
+  const text = status.paused
+    ? "Apertus CSS V2 pausiert nach Ausfall · Dialekt über den Core"
+    : state === "ok"
       ? "Apertus CSS V2 verbunden"
       : state === "down"
-        ? "Apertus CSS V2 nicht erreichbar · Whisper und Hochdeutsch"
+        ? "Apertus CSS V2 nicht erreichbar · Dialekt über den Core"
         : "Apertus CSS V2 · Status wird geprüft";
   return (
     <span className={`v2-badge is-${state}`} title={status.error ?? status.model ?? undefined}>

@@ -27,6 +27,8 @@ export type ApertusV2Status = {
   error: string | null;
   /** false: V2 nur für die Dialektfassung, keine Erkennung (--apertus-v2-ohne-hoeren). */
   hearing?: boolean;
+  /** Schutzschalter nach Ausfall: V2 wird übersprungen, bis /health wieder antwortet. */
+  paused?: boolean;
 };
 /** V2-Schritte eines Zugs: Status, Grund (z.B. warum Whisper gilt) und Latenzen in Sekunden. */
 export type V2TurnInfo = {
@@ -88,6 +90,8 @@ export type VoiceEvent =
       dialectRequested?: string;
       calculation?: Calculation;
       v2?: V2TurnInfo;
+      /** Aktueller Modellstatus, bei jeder Antwort mitgesendet (Ausfall mitten im Gespräch). */
+      apertusV2?: ApertusV2Status;
       /** Gesamtzeit des Zugs im Sprachserver, in Sekunden. */
       latencySeconds?: number;
       lexicon?: LexiconHint[];

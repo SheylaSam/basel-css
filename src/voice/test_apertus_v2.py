@@ -10,6 +10,7 @@ Aufruf (aus src/): python -m unittest voice.test_apertus_v2
 import asyncio
 import socket
 import unittest
+import unittest.mock
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
@@ -17,6 +18,7 @@ from aiohttp.test_utils import TestClient, TestServer
 from core.rechnung import berechne
 from voice import v2_pipeline as pipe
 from voice.apertus_v2 import ApertusV2, V2Fehler, label_zu_code, pruefe_url
+from voice import server as server_module
 from voice.server import create_app
 
 WAV = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 32
@@ -203,9 +205,12 @@ class HelpersTest(unittest.TestCase):
             "Wenn ich eine Verrechnung oder die Pflegefranken habe und meine Franchise zu 100 Franken ist, kann das Zahnarzt zuerst 100 Franken nehmen?"))
         self.assertIsNone(pipe.betragskonflikt("Franchise 1'000", "Franchise 1000"))
         self.assertIsNone(pipe.betragskonflikt("Was ist die Franchise?", "Was ist die Franchise?"))
-        text = pipe.rueckfrage_betraege(["300"], ["1300"])
-        self.assertIn("300", text)
-        self.assertIn("1'300", text)
+
+    def test_numbers_are_not_merged(self):
+        # Review: Satzpunkt und Leerzeichen trennen Zahlen.
+        self.assertEqual(pipe.zahlen("Franchise 300. 650 Franken"), {"300", "650"})
+        self.assertEqual(pipe.zahlen("Rechnung 1'000 Franken, Franchise 2’500"), {"1000", "2500"})
+        self.assertEqual(pipe.zahlen("10 % von 350"), {"10", "350"})
 
     def test_dialect_check_keeps_numbers(self):
         text = "Sie bezahlen 450 Franken. Die Versicherung bezahlt 450 Franken."
@@ -239,6 +244,9 @@ class HelpersTest(unittest.TestCase):
 
     def test_protected_audio_stays_local(self):
         self.assertTrue(pipe.audio_bleibt_lokal("Meine Versichertennummer ist 756.1234.5678.97"))
+        # Review: Name und Adresse bleiben lokal.
+        self.assertTrue(pipe.audio_bleibt_lokal("Ich heisse Hans Müller, wohne an der Steinenstrasse 5 in Basel"))
+        self.assertTrue(pipe.audio_bleibt_lokal("Ich bin am 3. Mai 1980 geboren"))
         self.assertFalse(pipe.audio_bleibt_lokal("Was ist eine Franchise?"))
 
 
@@ -286,7 +294,7 @@ class ServerTest(V2Case):
 
         self.asr = FakeASR()
         app = create_app(asr=self.asr, answer=fake_answer, source_loader=lambda s: [],
-                         to_wav=lambda audio: WAV, v2=self.v2)
+                         to_wav=lambda audio: WAV, v2=self.v2, hear_with_v2=True)
         self.client = TestClient(TestServer(app))
         await self.client.start_server()
         self.ws = await self.client.ws_connect("/voice/ws")
@@ -358,13 +366,14 @@ class ServerTest(V2Case):
         self.assertNotIn("/translate", [c[0] for c in self.mock.calls])
         self.assertEqual(self.find(events, "assistant.text")["dialectSource"], "apertus")
 
-    async def test_amount_conflict_asks_back(self):
+    async def test_amount_conflict_keeps_whisper(self):
+        # V2 erfand im Live-Test Beträge: Bei Abweichung gilt still Whisper, keine Rückfrage.
         self.mock.normalized = "Meine Franchise ist 1300 Franken und die Rechnung 650 Franken. Was zahle ich?"
         events = await self.turn(1)
+        self.assertEqual(self.calls[-1]["text"], self.asr.text)
         text = self.find(events, "assistant.text")
-        self.assertEqual(text["behavior"], "rueckfrage")
-        self.assertIn("1'300", text["text"])
-        self.assertEqual(self.calls, [])  # Core rechnet nicht mit unsicheren Beträgen
+        self.assertEqual(text["behavior"], "antwort")
+        self.assertIn("Beträge weichen ab", text["v2"]["reason"])
 
     async def test_protected_question_never_leaves(self):
         self.asr.text = "Chönd Si mini Versichertenummer nachschauen?"
@@ -372,9 +381,10 @@ class ServerTest(V2Case):
         self.assertEqual(self.mock.calls, [])
         self.assertEqual(self.find(events, "assistant.text")["v2"]["status"], "skipped")
 
-    async def test_hearing_can_be_switched_off(self):
+    async def test_hearing_is_off_by_default(self):
+        # Review: Ohne Opt-in geht keine Aufnahme an Clariden, nur die Antwort des Bots zur Umschrift.
         app = create_app(asr=self.asr, answer=lambda *a, **k: {"typ": "antwort", "text": "Sie zahlen 5 Franken.", "quellen": []},
-                         source_loader=lambda s: [], to_wav=lambda audio: WAV, v2=self.v2, hear_with_v2=False)
+                         source_loader=lambda s: [], to_wav=lambda audio: WAV, v2=self.v2)
         client = TestClient(TestServer(app))
         await client.start_server()
         try:
@@ -389,6 +399,7 @@ class ServerTest(V2Case):
         finally:
             await client.close()
         self.assertEqual([c[0] for c in self.mock.calls], ["/translate"])
+        self.assertEqual(self.mock.calls[0][1]["text"], "Sie zahlen 5 Franken.")
         self.assertEqual(self.find(events, "assistant.text")["v2"]["status"], "skipped")
 
     async def test_unreachable_v2_fails_controlled(self):
@@ -402,6 +413,32 @@ class ServerTest(V2Case):
         self.assertEqual(text["v2"]["status"], "unavailable")
         self.assertNotIn("dialectText", text)
         self.assertEqual(events[-1]["type"], "turn.complete")
+
+
+    async def test_circuit_breaker_pauses_and_recovers(self):
+        # Review: Nach einem Timeout überspringt der Server V2, der Core liefert die Dialektfassung,
+        # die Anzeige meldet die Pause; nach erfolgreichem /health wird V2 wieder benutzt.
+        self.mock.delay = 0.3
+        with unittest.mock.patch.object(server_module, "V2_TRANSLATE_BUDGET", 0.1):
+            events = await self.turn(1, dialect="be")
+        text = self.find(events, "assistant.text")
+        self.assertIn("zu langsam", text["dialectFallback"])
+        self.assertTrue(text["apertusV2"]["paused"])
+        self.mock.delay = 0
+        calls_before = len(self.mock.calls)
+        events = await self.turn(2, dialect="be")
+        self.assertEqual(len(self.mock.calls), calls_before)  # pausiert: kein Aufruf an V2
+        self.assertEqual(self.calls[-1]["dialekt"], "be")       # Core-Weg wie ohne V2
+        text = self.find(events, "assistant.text")
+        self.assertEqual(text["v2"]["status"], "unavailable")
+        self.assertEqual(text["dialectText"], "Core-Dialäkt.")
+        self.v2.status.pause_bis = 0  # Pause abgelaufen
+        await self.turn(3, dialect="be")  # stösst den Health-Check im Hintergrund an
+        await asyncio.sleep(0.3)
+        self.assertFalse(self.v2.pausiert)
+        events = await self.turn(4, dialect="be")
+        self.assertEqual(self.mock.calls[-1][0], "/translate")
+        self.assertEqual(self.find(events, "assistant.text")["dialectSource"], "v2")
 
 
 if __name__ == "__main__":
