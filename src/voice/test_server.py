@@ -1,7 +1,10 @@
+import time
 import unittest
+from unittest import mock
 
 from aiohttp.test_utils import TestClient, TestServer
 
+from voice import server as server_module
 from voice.server import create_app
 
 
@@ -136,10 +139,6 @@ class DialectTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls, [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class VerstehenTest(unittest.IsolatedAsyncioTestCase):
     """Apertus hört mit: das Ergebnis von verstehen() geht an answer(), Whisper bleibt Rückfall."""
 
@@ -193,7 +192,24 @@ class VerstehenTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls, ["Frage"])
         self.assertEqual(events[-1]["type"], "turn.complete")
 
+    async def test_whisper_bei_langsamem_apertus(self):
+        def understand(wav, whisper, sprache=None):
+            time.sleep(0.6)
+            return {"text": "Zu spät", "quelle": "apertus"}
+
+        with mock.patch.object(server_module, "HEAR_BUDGET", 0.1):
+            await self.start(understand)
+            started = time.monotonic()
+            events = await self.turn()
+        self.assertLess(time.monotonic() - started, 0.5)
+        self.assertEqual(self.calls, ["Frage"])
+        self.assertEqual(events[-1]["type"], "turn.complete")
+
     async def test_whisper_bei_leerem_ergebnis(self):
         await self.start(lambda wav, whisper, sprache=None: {"text": "  ", "quelle": "apertus"})
         await self.turn()
         self.assertEqual(self.calls, ["Frage"])
+
+
+if __name__ == "__main__":
+    unittest.main()

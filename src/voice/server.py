@@ -27,6 +27,8 @@ MAX_WORK = 2
 SLOT_WAIT = 60
 # Total time one turn may wait for free model slots; well below the client's 120 s.
 TURN_WAIT_BUDGET = 45
+# Apertus hört höchstens so lange mit; danach gilt das Whisper-Transkript (Ziel: Antwort inkl. Dialekt in 10 s).
+HEAR_BUDGET = 5
 # Close sessions without user activity (heartbeat pongs do not count).
 IDLE_TIMEOUT = 600
 IDLE_CLOSE_CODE = 4000
@@ -165,15 +167,19 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
         async def hear_along(audio, transcript, remaining):
             # Apertus hört mit; bei jedem Fehler oder jeder Abweichung gilt das Whisper-Transkript.
+            def run():
+                return understand(to_wav(audio), transcript["text"], sprache=transcript["sprache"])
+
             try:
-                wav = await offload(to_wav, audio, _wait=remaining())
-                heard = await offload(understand, wav, transcript["text"], _wait=remaining(), sprache=transcript["sprache"])
-            except Exception as error:
+                # Ein Slot, ein Warten, ein Zeitlimit. Läuft der Thread weiter, behält er den Slot (gewollt).
+                async with asyncio.timeout(HEAR_BUDGET):
+                    heard = await offload(run, _wait=min(remaining(), HEAR_BUDGET))
+            except Exception as error:  # auch TimeoutError
                 log.info("verstehen: whisper (Fehler %s)", type(error).__name__)
                 return transcript
             if not isinstance(heard, dict) or not isinstance(heard.get("text"), str) or not heard["text"].strip():
                 return transcript
-            log.info("verstehen: %s%s", heard.get("quelle"), f" ({heard['grund']})" if heard.get("grund") else "")
+            log.info("verstehen: %s", heard.get("quelle"))  # keine Inhalte loggen (grund enthält Zahlen)
             return {**transcript, "text": heard["text"]}
 
         async def process(audio, current_turn, speak=False, dialect=None, typed=None):
