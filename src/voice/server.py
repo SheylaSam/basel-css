@@ -76,7 +76,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None):
     # dialect_tts: {Dialektcode: PiperTTS}; spricht die Dialektfassung, wenn der Client «dialectVoice» wünscht.
     # Ohne Core (Demo) wird nie im Dialekt gesprochen: dann auch keine Stimme melden.
-    dialect_tts = dialect_tts or {} if answer else {}
+    dialect_tts = (dialect_tts or {}) if answer else {}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
@@ -269,13 +269,15 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     # (SwissDial, CC BY-NC 4.0). Frei umgeschriebener Text (Apertus) wird nie gesprochen.
                     # Fällt die Dialektstimme aus oder wird die Zeit knapp, spricht die Standardstimme.
                     if remaining() >= DIALECT_MIN_REMAINING:
+                        budget = remaining() - FALLBACK_RESERVE
                         try:
-                            wav = await offload(dialect_tts[dialect].synthesize, dialect_text,
-                                                _wait=remaining() - FALLBACK_RESERVE)
+                            # Das Zeitlimit gilt auch für die Synthese; ein hängender Thread behält seinen Slot (gewollt).
+                            async with asyncio.timeout(budget):
+                                wav = await offload(dialect_tts[dialect].synthesize, dialect_text, _wait=budget)
                         except asyncio.CancelledError:
                             raise
-                        except Exception as error:
-                            log.info("dialektstimme: Rueckfall auf Standardstimme (%s)", type(error).__name__)
+                        except Exception as error:  # auch TimeoutError
+                            log.warning("dialektstimme: Rueckfall auf Standardstimme (%s)", type(error).__name__)
                     else:
                         log.info("dialektstimme: Rueckfall auf Standardstimme (Zeit)")
                 if wav is None and speak and tts and response_language in {"de", "de-CH"}:
