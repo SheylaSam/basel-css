@@ -8,6 +8,11 @@ from typing import BinaryIO
 from contracts import Transkript
 
 
+# Whisper kennt rund 100 Sprachen und hält kurze Mundart-Fragen oft für «nl» oder «ar».
+# Darum wählt es nur zwischen diesen.
+SPRACHEN = ("de", "fr", "it")
+
+
 class WhisperASR:
     def __init__(self, model: str = "small", *, local_only: bool = False):
         from faster_whisper import WhisperModel
@@ -19,16 +24,19 @@ class WhisperASR:
         self.lock = threading.Lock()
 
     def transcribe(self, audio: str | BinaryIO) -> Transkript:
+        from faster_whisper.audio import decode_audio
+
         with self.lock:
-            segments, info = self.model.transcribe(
-                audio, beam_size=5, vad_filter=True, condition_on_previous_text=False,
+            samples = decode_audio(audio, sampling_rate=16_000)
+            _, _, probs = self.model.detect_language(samples, vad_filter=True)
+            sprache = max((p for p in probs if p[0] in SPRACHEN), key=lambda p: p[1])[0]
+            segments, _ = self.model.transcribe(
+                samples, language=sprache, beam_size=5, vad_filter=True, condition_on_previous_text=False,
             )
             text = " ".join(segment.text.strip() for segment in segments).strip()
         if not text:
             raise ValueError("Keine Sprache erkannt. Bitte näher am Mikrofon erneut sprechen.")
-        if info.language not in {"de", "fr", "it"}:
-            raise ValueError("Erkannte Sprache wird noch nicht unterstützt. Bitte Deutsch, Französisch oder Italienisch verwenden.")
-        return {"text": text, "sprache": info.language}
+        return {"text": text, "sprache": sprache}
 
     def transcribe_bytes(self, audio: bytes) -> Transkript:
         return self.transcribe(io.BytesIO(audio))
