@@ -133,6 +133,11 @@ class DialectTest(unittest.IsolatedAsyncioTestCase):
         text = next(e for e in events if e["type"] == "assistant.text")
         self.assertEqual((text["dialectText"], text["dialect"]), ("Dialäkt", "be"))
 
+    async def test_typed_question_lets_core_detect_language(self):
+        # «auto»: getippte Fragen kommen ohne feste Sprache zum Core («Où trouver …?» kam sonst auf Deutsch).
+        await self.query(self.ws, 1)
+        self.assertIsNone(self.calls[-1]["sprache"])
+
     async def test_invalid_dialect_rejected_for_typed_question(self):
         events = await self.query(self.ws, 1, dialect="../x")
         self.assertEqual(events[-1]["type"], "conversation.error")
