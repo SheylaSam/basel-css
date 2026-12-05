@@ -156,3 +156,8 @@ Darstellung bei reduzierter Bewegung.
 erkennt keine Sprache und spielt eine vorbereitete lokale Demo-Audiodatei
 ab. Er ist in der UI dauerhaft als «UI-Mock» gekennzeichnet. Flutter kann
 denselben Mock serverseitig über `capabilities.mock = true` erhalten.
+
+## Apertus-Auslastung (`GET /voice/apertus`)
+
+Nur mit `--core`. Antwort: `{"available": true, "fenster_s": 300, "stufe": "normal|langsam|überlastet|unbekannt", "modelle": {"8B"|"70B"|"hört mit": {"anfragen", "fehler", "median_s", "tokens_pro_s", "stufe", "letzte": [{"alter_s", "s", "ok"}]}}}`.
+Gemessen werden die echten Anfragen von `core.llm.chat`: Modell, Dauer, Tokens und Ergebnis, ohne Inhalte. Fehlen frische Werte (älter als 60 s), schickt der Server höchstens eine kleine Messanfrage pro Modell und Minute, und zwar nur bei `GET /voice/apertus?probe=1` und nie, solange ein Gespräch verarbeitet wird. Der Client sendet `?probe=1` nur, solange das Panel offen ist und `document.visibilityState === 'visible'`; sonst liest er nur. Die Schlüssel `8B`, `70B` und `hört mit` sind fest (`hört mit` = Audio-Mithören, zählt nicht für die Gesamtstufe); Messanfragen sind mit `art=probe` markiert und erscheinen in `letzte` wie echte. Eine Stufe «überlastet» durch Fehler gibt es erst ab 3 Anfragen im Fenster. Ohne Core: `{"available": false}`; die Oberfläche blendet die Anzeige dann aus.

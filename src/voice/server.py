@@ -68,7 +68,7 @@ log = logging.getLogger("voice.server")
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
-               understand=None, to_wav=zu_wav, dialect_tts=None):
+               understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None):
     # dialect_tts: {Dialektcode: PiperTTS}; spricht die Dialektfassung, wenn der Client «dialectVoice» wünscht.
     dialect_tts = dialect_tts or {}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
@@ -365,11 +365,34 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         if work:
             await asyncio.gather(*list(work), return_exceptions=True)
 
+    # load_monitor: core.llm (auslastung, messprobe, router_modell, modellname); Grundlage der Auslastungsanzeige.
+    probes = {}  # Modell -> Zeitpunkt der letzten Messprobe
+    probe_tasks = set()
+
+    async def apertus_load(request):
+        if load_monitor is None:
+            return web.json_response({"available": False})
+        data = load_monitor.auslastung()
+        probe_wanted = request.query.get("probe") == "1"
+        now = time.monotonic()
+        loop = asyncio.get_running_loop()
+        for name, short in ((load_monitor.router_modell(), "8B"), (load_monitor.modellname(), "70B")):
+            fresh = any(e["ok"] and e["alter_s"] < 60 for e in data["modelle"].get(short, {}).get("letzte", []))
+            if probe_wanted and not work and name and not fresh and now - probes.get(name, -1e9) > 60:
+                # Höchstens eine kleine Messanfrage pro Modell und Minute; nur auf ausdrücklichen Wunsch (?probe=1:
+                # Anzeige offen, Tab sichtbar) und nie, solange ein Gespräch verarbeitet wird.
+                probes[name] = now
+                future = loop.run_in_executor(None, load_monitor.messprobe, name)
+                probe_tasks.add(future)
+                future.add_done_callback(probe_tasks.discard)
+        return web.json_response({"available": True, **data})
+
     async def health(_request):
         # Lets the UI start in server mode when the real core is connected.
         return web.json_response({"mock": answer is None, "asr": asr is not None, "tts": tts is not None, "dialectVoices": sorted(dialect_tts)})
 
     app.router.add_get("/voice/health", health)
+    app.router.add_get("/voice/apertus", apertus_load)
     app.router.add_get("/voice/ws", websocket)
     app.router.add_post("/voice/transcribe", transcribe_file)
     if web_dist:
@@ -435,9 +458,11 @@ def main():
     asr = WhisperASR(args.asr_model, local_only=args.local_only) if args.asr_model else None
     tts = PiperTTS(args.tts_model) if args.tts_model else None
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    monitor = None
     if args.core:
         try:
             from core import llm
+            monitor = llm
             if not llm.konfiguriert():
                 print("Hinweis: LLM_NAME, LLM_BASE_URL oder LLM_API_KEY fehlt (.env im Repo-Root, Vorlage .env.example). "
                       "Ohne Apertus antwortet der Bot nur mit festen Texten und Rechnungen.", flush=True)
@@ -446,7 +471,7 @@ def main():
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
                      understand=load_callable(args.verstehen) if args.verstehen else None,
-                     dialect_tts=dialect_voices(args.dialekt_stimme))
+                     dialect_tts=dialect_voices(args.dialekt_stimme), load_monitor=monitor)
     web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
 
 
