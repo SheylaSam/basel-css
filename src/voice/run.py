@@ -40,7 +40,15 @@ def main():
     parser.add_argument("--basel-stimme", action="store_true",
                         help="Lädt die lokale Basler Stimme (SwissDial, CC BY-NC 4.0) für «Im Dialekt sprechen»")
     parser.add_argument("--port", default="8765")
+    parser.add_argument("--apertus-v2", metavar="URL",
+                        help="Apertus CSS V2 über SSH-Tunnel (scripts/clariden_tunnel.sh), z.B. http://127.0.0.1:18800")
+    parser.add_argument("--apertus-v2-token-datei", metavar="PFAD",
+                        help="Optional: Datei mit Bearer-Token für den V2-Server (nie ins Repo)")
+    parser.add_argument("--lexikon", metavar="PFAD",
+                        help="Optional: lexicon.sqlite (Dialektbelege nur in der Technikansicht)")
     args = parser.parse_args()
+    if args.apertus_v2 and not args.core:
+        parser.error("--apertus-v2 benötigt --core core:answer")
     if sys.version_info < (3, 11):
         parser.error("Python 3.11 oder neuer wird benötigt. Starten Sie mit python3.11 oder python3.12.")
     if sys.version_info[:2] not in UNTERSTUETZT:
@@ -100,6 +108,12 @@ def main():
         command += ["--verstehen", "core.hoeren:verstehen"]
     if args.basel_stimme:
         command += ["--dialekt-stimme", f"bs={basel}"]
+    if args.apertus_v2:
+        command += ["--apertus-v2", args.apertus_v2]
+        if args.apertus_v2_token_datei:
+            command += ["--apertus-v2-token-datei", args.apertus_v2_token_datei]
+    if args.lexikon:
+        command += ["--lexikon", args.lexikon]
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     os.environ["PYTHONPATH"] = str(ROOT / "src")
     os.chdir(ROOT)

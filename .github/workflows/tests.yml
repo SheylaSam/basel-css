@@ -42,7 +42,7 @@ jobs:
       - run: pip install -r src/voice/requirements.txt
       - name: Unit-Tests src/voice (ohne Modelle)
         working-directory: src
-        run: python -m unittest voice.test_server voice.test_asr voice.test_tts
+        run: python -m unittest voice.test_server voice.test_asr voice.test_tts voice.test_apertus_v2
 
   web:
     name: Oberfläche (Typprüfung und Build)
