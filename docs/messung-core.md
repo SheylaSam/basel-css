@@ -4,6 +4,19 @@ Andrea · 4./5.12.2026 · Apertus v1.5 über CSCS (Router 8B, Antwort 70B)
 
 Belege für `docs/sicherheit-core.md`. Alle Läufe gegen das echte `answer()`.
 
+## Messstand auf einen Blick (5.12., nach #109, #114, #118 und den 12 neuen Angriffen F72–F83)
+
+Zwei Stände, nicht mischen. Der Testlauf hat jetzt **93 Fälle** (10 CSS, 83 eigene), davon 36 Angriffe (24 alte + 12 neue).
+
+| Stand | Modus | Ergebnis |
+| --- | --- | --- |
+| `34f8fbd` (Core-Freeze, unten) | mit Modell (Apertus über CSCS) | 81 von 81 Fällen; 72 von 72 Angriffsläufe (24 × 3). **Veraltet:** 12 Fälle und der Core danach nicht erfasst |
+| `9c370ac` (`eval/neue-angriffe` + `main`, 5.12., 12:01) | **ohne Modell** (kein Zugang in diesem Lauf) | **80 von 93** Verhalten, 20 von 29 Betrag, V3 Quelle 93/93, V4 Rückfrage 5/5, V5 7/12, V6 32/43. Unit-Tests 219 von 219 grün, Eval-Selbsttests 28 von 28 |
+
+Die 13 Fälle, die ohne Modell im Verhalten durchfallen, sind **nicht gemessen**: F16, F19, F21, F22, F29, F35, F36, F45, F46, F50, F56, F66, F67. Dazu fehlen Betrag oder nächster Schritt bei F05, F15, F17, F18, F20, F23 und F71 (Bericht ohne Modell, Abschnitt «Mängel»). Sie brauchen das Modell; ohne es liefert der Bot keine Sachantwort, deshalb fehlen Betrag und nächster Schritt. Das ist kein Befund über den Core. Mit Modell ist der aktuelle Stand mit 93 Fällen **nicht gemessen**. Ebenso nicht gemessen: die 12 neuen Angriffe (F72–F83) mit Modell und 36 × 3 Angriffsläufe. Eine frühere Messung mit Modell von 93 von 93 in [testlauf.md](testlauf.md) ist an keinen prüfbaren Commit gebunden (`5ef369b` mit uncommitteten Änderungen) und wurde hier nicht wiederholt.
+
+Wer das Modell hat: `python3 src/eval/testlauf.py` auf `9c370ac` oder dem Merge davon fahren und diese Tabelle mit dem Commit nachtragen.
+
 ## Core-Freeze (5.12., 02:20, main `34f8fbd`)
 
 Letzter Stand vor der Demo, nach u. a. #62, #63, #66, #68, #69, #70, #71, #72. Ab hier keine Änderungen am Core mehr ausser Fehlerbehebungen.

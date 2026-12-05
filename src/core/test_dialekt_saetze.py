@@ -3,6 +3,7 @@
     cd src && python -m unittest core.test_dialekt_saetze -v
 """
 
+import re
 import unittest
 from unittest import mock
 
@@ -75,7 +76,7 @@ class Datei(unittest.TestCase):
 
     def test_jede_fassung_hat_dieselben_luecken_wie_hochdeutsch(self):
         for name, satz in db.SAETZE.items():
-            for code in set(satz) - {"de", "geprueft", "vorschlag"}:
+            for code in set(satz) - db.KEINE_FASSUNG:
                 with self.subTest(satz=name, dialekt=code):
                     self.assertEqual(db.luecken(satz[code]), db.luecken(satz["de"]))
 
@@ -153,3 +154,42 @@ class Freigabe(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class MundartEntwuerfe(unittest.TestCase):
+    """Entwürfe (ag, be) für die Prüfung durch Muttersprachler: gleiche Zahlen, Begriffe und Sätze wie Hochdeutsch."""
+
+    ZAHL = re.compile(r"\d+")
+    BEGRIFFE = ("Franchise", "Selbstbehalt", "myCSS", "CSS", "fedlex.admin.ch", "bag.admin.ch", "priminfo.admin.ch")
+
+    def fassungen(self):
+        for name, satz in db.SAETZE.items():
+            for code in set(satz) - db.KEINE_FASSUNG:
+                yield name, code, satz
+
+    def test_entwurf_ohne_freigabe_wird_nie_verwendet(self):
+        r = Route(typ="antwort", absicht="rechnung", sprache="de", zahlen={}, franchise_ausgeschoepft=None,
+                  fehlt=[], frage_kurz="", kind=False, themen=[], quelle="test")
+        text = antwort._rechnung_antwort(r, berechne(1000, 300))["text"]
+        for code in ("ag", "be"):
+            with self.subTest(code):
+                self.assertNotIn(code, {c for s in db.SAETZE.values() for c in s["geprueft"]})
+                self.assertIsNone(db.nachschlagen(text, code))
+
+    def test_zahlen_wie_im_original(self):
+        for name, code, satz in self.fassungen():
+            with self.subTest(satz=name, dialekt=code):
+                erwartet = set(self.ZAHL.findall(satz["de"])) | ({"10"} if "zehn Prozent" in satz["de"] else set())
+                self.assertEqual(set(self.ZAHL.findall(satz[code])), erwartet)
+
+    def test_fachbegriffe_wie_im_original(self):
+        for name, code, satz in self.fassungen():
+            for begriff in self.BEGRIFFE:
+                if begriff in satz["de"]:
+                    with self.subTest(satz=name, dialekt=code, begriff=begriff):
+                        self.assertIn(begriff, satz[code])
+
+    def test_gleich_viele_saetze(self):
+        ende = re.compile(r"[.!?:](?:\s|$)")
+        for name, code, satz in self.fassungen():
+            with self.subTest(satz=name, dialekt=code):
+                self.assertEqual(len(ende.findall(satz[code])), len(ende.findall(satz["de"])))

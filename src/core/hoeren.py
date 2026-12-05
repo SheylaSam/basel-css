@@ -131,7 +131,7 @@ def verstehen(audio: bytes, whisper: str, sprache: str | None = None) -> dict:
     teil = {"type": "input_audio", "input_audio": {"data": base64.b64encode(audio).decode(), "format": "wav"}}
     nachricht = [{"role": "user", "content": [{"type": "text", "text": _ANWEISUNG[s] + whisper.strip()}, teil]}]
     try:
-        apertus = llm.chat(nachricht, max_tokens=HOEREN_TOKENS, temperatur=0.0, timeout=HOEREN_FRIST, versuche=1)
+        apertus = llm.chat(nachricht, max_tokens=HOEREN_TOKENS, temperatur=0.0, timeout=HOEREN_FRIST, versuche=1, art="hoeren")
     except llm.LLMFehler as e:
         return {"text": whisper, "quelle": "whisper", "grund": "Modell nicht erreichbar"}
     apertus = re.sub(r"^\s*(?:transkript|frage|transcription|question|trascrizione|domanda)\s*:\s*", "", apertus, flags=re.I)

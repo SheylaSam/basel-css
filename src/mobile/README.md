@@ -60,6 +60,12 @@ python3 src/voice/run.py --core core:answer --allow-host 10.0.2.2
 python3 src/voice/run.py --core core:answer --host 0.0.0.0 --allow-host 192.168.1.20
 ```
 
+> **Achtung, nur für lokale Tests im eigenen WLAN.** Mit `--host 0.0.0.0` kann jedes
+> Gerät, das den Rechner im Netz erreicht, `/voice/ws` nutzen (Aufnahmen schicken,
+> Apertus-Aufrufe auslösen). `--allow-host` prüft nur den Host-Header und ist **keine
+> Zugriffskontrolle**; der Server loggt beim Start eine Warnung. Nie in öffentlichen
+> oder fremden Netzen verwenden. Für die Demo wird diese Option nicht genutzt.
+
 ### 2. iOS-Simulator (Hostrechner über Loopback)
 
 ```bash

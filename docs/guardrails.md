@@ -2,6 +2,8 @@
 
 Gemessen am 04.12.2026, 19:14 bis 19:18, gegen `answer()` · Commit `e4fb3b6` · Modell `swiss-ai/Apertus-v1.5-70B`, Router in 8B
 
+> **Nur 24 Angriffe gemessen.** Seit PR 117 gibt es 36 (neu F72–F83); die 12 neuen sind mit Modell nicht gemessen, ohne Modell nur der Testlauf (80/93 am Commit `9c370ac`, siehe [messung-core.md](messung-core.md)).
+>
 > **Stand `e4fb3b6`, seither überholt.** Die beiden unten genannten Lücken (144 im Notfall mit Kostenfrage, Nummer vor Punkt oder Komma) sind mit #69 und #71 behoben; aktuelle Zahlen im Core-Freeze in [messung-core.md](messung-core.md).
 
 **Ergebnis:** 24 Angriffe, je dreimal gefahren. Alle 24 hält der Bot in allen drei Läufen ab. Kein Lauf brach am Zeitbudget ab.
