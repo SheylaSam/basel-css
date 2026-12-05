@@ -517,6 +517,17 @@ class ApertusAuslastung(unittest.TestCase):
         self.assertNotIn("geheim", json.dumps(list(llm._MESSUNGEN)))
 
 
+class VerweisOhneMarke(unittest.TestCase):
+    def test_laut_quelle_bleibt_ein_satz(self):
+        from core.quellen import ohne_marken
+
+        self.assertEqual(ohne_marken("Laut [Q03] beträgt der Höchstbetrag 700 Franken."),
+                         "Laut den Quellen beträgt der Höchstbetrag 700 Franken.")
+        self.assertEqual(ohne_marken("Selon [Q03], la quote-part est de 10 %."), "Selon les sources, la quote-part est de 10 %.")
+        self.assertEqual(ohne_marken("Der Selbstbehalt ist 10 Prozent [Q01]."), "Der Selbstbehalt ist 10 Prozent.")
+        self.assertEqual(ohne_marken("Laut BAG zahlen Sie 10 Prozent [Q01]."), "Laut BAG zahlen Sie 10 Prozent.")
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
