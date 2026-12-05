@@ -332,6 +332,9 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         r.typ, r.absicht = "uebergabe", "ausserhalb"
     elif _KONTAKT_FRAGE.search(text) and r.zahlen.get("rechnung") is None:
         r.typ, r.absicht = "uebergabe", "ausserhalb"
+    elif (_LEISTUNG.search(text) and not _KORPUS_THEMA.search(text) and rechnungsbetrag(text) is None
+          and postensumme(text) is None and r.typ not in ("medizin", "keine_empfehlung")):
+        r.typ, r.absicht = "uebergabe", "ausserhalb"
     # Zahlen, die das Modell erfunden hat, verwerfen: jede Zahl muss im Gespräch vorkommen.
     gespraech = _datumsfrei(tausender(" ".join([text] + [n.get("text", "") for n in verlauf if n.get("rolle") == "nutzer"])))
     genannt = {_norm(z) for z in re.findall(r"\d[\d'’ ]*(?:[.,]\d+)?", gespraech)}
@@ -559,6 +562,24 @@ def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
     obergrenze = 350.0 if r.kind else 700.0
     z["franchise_bereits"] = min(franchise, bisher)
     z["selbstbehalt_bereits"] = min(obergrenze, round(0.1 * max(0.0, bisher - franchise), 2))
+
+
+# Fragen zum Leistungskatalog und zu Versicherungsmodellen (Check-up, Physiotherapie, Hausarztmodell):
+# nicht im Korpus. Apertus antwortete darauf mit plausiblen, aber unbelegten Sätzen («übernimmt den Check-up»).
+_LEISTUNG = re.compile(
+    r"\b(zahlt|übernimmt|bezahlt|deckt|vergütet|zahlen)\b.{0,40}\b(grundversicherung|krankenkasse|krankenversicherung|kasse)\b.{0,10}\b(etwas |auch |die kosten )?(an|für)\b|"
+    r"\b(grundversicherung|krankenkasse|krankenversicherung)\b.{0,15}\b(zahlt|übernimmt|bezahlt|deckt|vergütet)\b.{0,10}\b(etwas |auch )?(an|für)\b|"
+    r"\b(welche|was für) leistungen\b|\bleistungskatalog|\bcheck-?up|\bvorsorgeuntersuchung|"
+    r"\bhausarztmodell|\btelmed\b|\bhmo\b|\bversicherungsmodell|\bmanaged care|"
+    r"\b(rembourse|prend en charge|paie)\b.{0,30}\b(assurance|caisse)\b.{0,15}\b(pour|les)\b|\bquelles prestations\b|médecin de famille|"
+    r"\b(rimborsa|paga|copre)\b.{0,30}\b(assicurazione|cassa)\b.{0,15}\b(per|a)\b|\bquali prestazioni\b|medico di famiglia",
+    re.I)
+# Themen, die der Korpus abdeckt: dort entscheidet weiter der Router.
+_KORPUS_THEMA = re.compile(
+    r"franchise|selbstbehalt|kostenbeteiligung|obergrenze|höchstbetrag|mutterschaft|schwanger|geburt|spital|kind|"
+    r"quote-part|maternité|hôpital|enfant|franchigia|aliquota|maternità|ospedal|bambin|figli",
+    re.I,
+)
 
 
 _KOSTEN = re.compile(r"franchise|franchigia|selbstbehalt|kostenbeteiligung|quote-part|aliquota|\b(be)?zahlen\b|\bpayer\b|\bpagare\b|\bkostet\b|coûte|\bcosta\b", re.I)
