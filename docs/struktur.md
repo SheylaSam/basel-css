@@ -15,7 +15,7 @@ basel-css/
 ├── challenge_description.md  Vorlage, nicht ändern
 ├── .env.example              Vorlage für die Umgebungsvariablen
 ├── data/                     Daten von CSS; nur data/*.txt wird gefüllt (Josip).
-│                             Dazu data/css_training_dataset_v1 (Trainingsdaten, siehe dortiges README)
+│                             data/css_training_dataset_v1 nur lokal (Quelltexte, .gitignore, src/training/DATENSATZ.md)
 ├── datasets/                 Dialekt-Lexikon aus Idiotikon und SDS (CC BY-SA 4.0); nur lokal
 │                             genutzt, nicht Teil des laufenden Systems. Abgeleitete und rohe Daten sind
 │                             gitignored und werden nie committet oder mitgeliefert

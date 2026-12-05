@@ -65,7 +65,7 @@ Keep the files and directories as shown below — don't rename or move them.
 | `LICENSE` | Apache-2.0 |
 | `src/` | Your code |
 | `docs/` | Team documents: measurements, structure, deck drafts |
-| `data/` | Challenge data from CSS and the training dataset `css_training_dataset_v1` (see its README: contains source texts, not to be passed on) |
+| `data/` | Challenge data from CSS. The training dataset `css_training_dataset_v1` is not in the repository (it carries source texts); build it locally with `python3 src/training/css_dataset.py`, see [src/training/DATENSATZ.md](src/training/DATENSATZ.md) |
 | `datasets/`, `scripts/` | Dialect lexicon (Idiotikon, SDS; CC BY-SA 4.0) and its import scripts; local research tool, derived data is never committed or delivered |
 
 ## Environment

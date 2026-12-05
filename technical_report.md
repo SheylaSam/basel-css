@@ -9,7 +9,6 @@ Open before export to 404SleepNotFound_Report.pdf (decisions by Sheyla / Andrea 
   4. Licence of the Meshy 3D model (section 3, Josip)
   5. Exact commit hash of the submission (section 6)
   6. Fix the statements on dialect review once Zurich is reviewed or the JSON is corrected
-  7. Dataset: remove source texts or keep the dataset out of the public repo (section 4)
 Also check the length at 404SleepNotFound_Report.pdf: max. 6 pages without references.
 -->
 
@@ -218,7 +217,7 @@ The 3D bot was made with Meshy and Blender; its licence is open (see table).
 | Emergency number 144, 1 passage, own summary | ch.ch, Federal Chancellery | Public web content, summarised with link |
 | Sample bill «Lea» (1 passage), 10 test cases and recordings | Challenge repository | Synthetic, provided by CSS; speakers consented |
 | 71 more test questions | Written by the team | Synthetic |
-| Training dataset, 500 dialogues (`data/css_training_dataset_v1`) | Written with Claude, based on the corpus | Synthetic; most of it not yet reviewed. **Contains source texts:** every training line carries the corpus passage (`source_context`), among them the 10 passages of class `bund_web` (admin.ch, summarised, but reproduction needs written consent) and the 7 of css.ch. The dataset is therefore not to be passed on. It sits in the repository, which is to become public: **open decision** (remove the source texts or keep the dataset out of the public repository) |
+| Training dataset, 500 dialogues (built locally with `src/training/css_dataset.py`, [description](src/training/DATENSATZ.md)) | Written with Claude, based on the corpus | Synthetic; most of it not yet reviewed. **Contains source texts:** every training line carries the corpus passage (`source_context`), among them the 10 passages of class `bund_web` (admin.ch, summarised, but reproduction needs written consent) and the 7 of css.ch. The dataset is therefore not to be passed on and is **not in this repository**; only the generator and its description are |
 | Dialect lexicon (Idiotikon, SDS) | idiotikon.ch, sprachatlas.ch via public APIs | CC BY-SA 4.0, attribution required; derived data not committed or delivered |
 
 The corpus (version 0.7) has 31 passages per language. Each names publisher, date, URL and
@@ -235,7 +234,7 @@ and no confidential CSS data.
 - **Single misses:** in one run the French answer on maternity (F17) left out the 13th week; five repeats named it.
 - **Licences for real use:** speech output (`piper-tts`) and FFmpeg parts in PyAV are GPL, while this repository is under Apache-2.0. The Basel voice (CC-BY-NC-4.0) and the OmniVoice weights (CC-BY-NC) are non-commercial, and the OmniVoice audio tokenizer needs the Boson attribution; for production CSS would license it or train its own voice on the same open stack. To be settled before real use.
 - **OmniVoice in operation:** it runs only on the speech server. Customers speak in the browser and receive one WAV per sentence; they install and download nothing. Only the operator downloads PyTorch and the model (about 3.3 GB) once. Open weights do not mean commercial use is allowed: the code is Apache-2.0, but the weights are CC-BY-NC, which meets rule 1 (open weights) for the hackathon and rules out a CSS service without a commercial licence or a voice trained by CSS. Load is untested: there is one worker, which needs about 5 s of compute per sentence on an M4 ([docs/messung-omnivoice.md](docs/messung-omnivoice.md)), so concurrent calls would wait; real use needs a GPU server and more workers. If OmniVoice fails or is missing, German falls back to Piper (Thorsten) and French and Italian keep the text answer without audio.
-- **Licences still open:** the licence of the SwissDial corpus behind the voices is not confirmed, the licence of the Meshy 3D model is open, and the training dataset contains source texts (section 4).
+- **Licences still open:** the licence of the SwissDial corpus behind the voices is not confirmed, and the licence of the Meshy 3D model is open. The training dataset carries source texts and is therefore kept out of the repository (section 4).
 - **Law:** the corpus reflects the law as of 4 Dec 2026 and is not updated automatically.
 - **Not tested:** real customers, background noise, load, spoken Italian, Linux. The test set is small: 93 typed cases (10 from CSS, 83 of our own) and ten recordings.
 
