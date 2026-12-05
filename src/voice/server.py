@@ -236,6 +236,9 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     if current_turn != turn:
                         return
                     event = {"type": "assistant.text", "text": text, "sources": sources, "behavior": result["typ"], "contacts": contacts}
+                    calculation = calculation_event(result.get("rechnung"))
+                    if calculation:
+                        event["calculation"] = calculation
                     dialect_text = result.get("text_dialekt")
                     if dialect and isinstance(dialect_text, str) and dialect_text:
                         event.update({"dialectText": dialect_text, "dialect": dialect})
@@ -376,6 +379,29 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         app.router.add_static("/", dist, show_index=False, follow_symlinks=False)
     app.on_shutdown.append(shutdown)
     return app
+
+
+def calculation_event(rechnung) -> dict | None:
+    """Rechenweg aus dem Core für die Karte in der Oberfläche; nur vollständige, plausible Zahlen."""
+    if not isinstance(rechnung, dict):
+        return None
+    felder = {
+        "bill": "rechnung", "deductible": "franchise", "deductibleBefore": "franchise_bereits",
+        "fromDeductible": "anteil_franchise", "coPay": "anteil_selbstbehalt", "youPay": "anteil_person",
+        "insurerPays": "anteil_versicherung", "deductibleLeft": "franchise_offen_danach",
+        "coPayLeft": "selbstbehalt_offen_danach",
+    }
+    werte = {}
+    for name, quelle in felder.items():
+        wert = rechnung.get(quelle)
+        if isinstance(wert, bool) or not isinstance(wert, (int, float)) or wert < 0:
+            return None
+        werte[name] = float(wert)
+    if abs(werte["youPay"] + werte["insurerPays"] - werte["bill"]) > 0.01:
+        return None
+    werte["coPayCap"] = 350.0 if rechnung.get("kind") else 700.0
+    werte["capReached"] = bool(rechnung.get("selbstbehalt_gedeckelt"))
+    return werte
 
 
 def dialect_voices(angaben):
