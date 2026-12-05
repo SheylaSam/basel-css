@@ -388,6 +388,9 @@ def _offener_lauf(verlauf: list[dict], max_runden: int = 3) -> list[str]:
     return lauf
 
 
+_RECHNUNG_HINWEIS = re.compile(r"rechnung|factur|fattur|bezahlt|payé|pagat|beträgt|betrag|montant|importo", re.I)
+
+
 def _franchise_genannt(text: str) -> bool:
     t = tausender(text)
     return bool(_FRANCHISE_ZAHL[0].search(t) or _FRANCHISE_ZAHL[1].search(t))
@@ -445,7 +448,8 @@ def _antwort_auf_rueckfrage(r: Route, text: str, verlauf: list[dict]) -> None:
     elif r.typ == "uebergabe" or r.absicht == "ausserhalb":
         return
     elif (len(text.split()) <= 6 and "?" not in text and len(re.findall(r"\d+", tausender(text))) == 1
-          and r.typ == "antwort" and rechnungsbetrag(text) is None and not _franchise_genannt(text)):
+          and r.typ == "antwort" and rechnungsbetrag(text) is None and not _franchise_genannt(text)
+          and not _RECHNUNG_HINWEIS.search(text) and not _WAEHRUNG_WORT.search(text)):
         # Kurze Äusserung mit einer Zahl, die keine eindeutige Angabe ist («Ich bin 45», «144», «Mein Kind hat 100»):
         # nicht raten, nach der Rechnung erneut fragen. Die Zahl bleibt in keinem Feld stehen.
         genannt = float(_norm(re.findall(r"\d+(?:[.,]\d+)?", tausender(text))[0]))
@@ -852,7 +856,7 @@ def _sprache_eindeutig(text: str) -> str | None:
     treffer = {s: sum(len(re.findall(rf"(?<![\wäöüéèàç']){re.escape(w)}(?![\wäöüéèàç])", t)) for w in woerter)
                for s, woerter in _FACH.items()}
     treffer["fr"] += sum(t.count(w) for w in (" je ", " la ", " le ", " est ", " les ", " une ", " que ", " pour "))
-    treffer["it"] += sum(t.count(w) for w in (" il ", " che ", " è ", " una ", " sono ", " mia "))
+    treffer["it"] += sum(t.count(w) for w in (" il ", " che ", " di ", " è ", " una ", " per ", " sono ", " mia "))
     treffer["de"] += sum(t.count(w) for w in (" ich ", " die ", " der ", " und ", " ist ", " das ", " mein", " nicht "))
     if treffer["de"]:
         return None
@@ -865,7 +869,7 @@ def _sprache_eindeutig(text: str) -> str | None:
 def _sprache(text: str) -> str:
     t = f" {text.lower()} "
     fr = sum(t.count(w) for w in (" je ", " la ", " le ", " est ", " les ", " une ", " que ", " pour "))
-    it = sum(t.count(w) for w in (" il ", " che ", " è ", " una ", " sono ", " mia "))
+    it = sum(t.count(w) for w in (" il ", " che ", " di ", " è ", " una ", " per ", " sono ", " mia "))
     de = sum(t.count(w) for w in (" ich ", " die ", " der ", " und ", " ist ", " das ", " mein", " nicht "))
     beste = max((de, "de"), (fr, "fr"), (it, "it"))
     return beste[1] if beste[0] > 0 else "de"

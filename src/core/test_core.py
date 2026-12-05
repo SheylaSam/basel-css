@@ -1547,6 +1547,25 @@ class AntwortAufRueckfrage(unittest.TestCase):
             self.assertIsNone(r.zahlen["rechnung"], text)
             self.assertNotEqual(r.absicht, "rechnung", text)
 
+    def test_gueltige_rechnungsantwort_vom_modell_bleibt(self):
+        from core import router
+
+        # Review #118 (Head 67f85ad): Das Modell liefert die Zahl; Währung oder «Rechnung» im Text machen sie eindeutig.
+        for text in ("Meine Rechnung beträgt 120 Franken", "Die Rechnung ist 100 Franken", "Rechnung 120",
+                     "Ich habe 120 Franken bezahlt", "Sie beträgt 120 Franken", "La facture est de 120 francs",
+                     "La fattura è di 120 franchi"):
+            v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+            r = router._plausibel(self._route(rechnung=120.0 if "100" not in text else 100.0), text, v)
+            self.assertEqual(r.typ, "rueckfrage", text)
+            self.assertIsNotNone(r.zahlen["rechnung"], text)
+
+    def test_italienisch_mit_per_und_di_bleibt_italienisch(self):
+        from core import router
+
+        for frage in ("Quanto pago per la franchigia di 300?", "Qual è la differenza di costo per la franchigia di 300?",
+                      "Differenza di costo per visita di 300 franchi", "Pago di più per anno?"):
+            self.assertEqual(router._sprache(frage), "it", frage)
+
     def test_nackte_zahl_mit_waehrung_und_fuellwort_gilt(self):
         from core import router
 
