@@ -1,0 +1,341 @@
+openapi: 3.0.3
+info:
+  title: 'sprachatlas.ch (Sprachatlas der deutschen Schweiz) – REST API'
+  version: 1.1.0
+  description: '**Quellenangabe/Attribution:**<br>Sprachatlas der deutschen Schweiz (SDS) – [https://sprachatlas.ch](https://sprachatlas.ch). Digitalisiert vom [Schweizerischen Idiotikon](https://www.idiotikon.ch).'
+  termsOfService: ''
+  contact:
+    email: info@idiotikon.ch
+  license:
+    name: 'Lizenz/License: CC BY-SA 4.0'
+    url: 'https://creativecommons.org/licenses/by-sa/4.0/'
+paths:
+  /public-api/maps:
+    get:
+      summary: Search for maps
+      description: Search for maps or get a dump of all maps
+      operationId: public_api_maps_list
+      parameters:
+        - name: q
+          in: query
+          description: Search term (by omitting this parameter you get a list of all published maps)
+          required: false
+          schema:
+            type: string
+      tags:
+      - Public API
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Map'
+          description: ''
+  /public-api/maps/{id}:
+    get:
+      summary: Map by ID
+      description: Get map metadata using the ID of the map
+      operationId: public_api_maps_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Public API
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Map'
+          description: ''
+  /public-api/maps/{map_id}/symbols:
+    get:
+      summary: Legend entries / "symbols on map"
+      description: Get all the legend entries (symbols on the map) of a specific map
+      operationId: public_api_maps_symbols_list
+      parameters:
+      - in: path
+        name: map_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Public API
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Symbol'
+          description: ''
+  /public-api/places:
+    get:
+      summary: Place list
+      description: A list of all the places of the survey
+      operationId: public_api_places_list
+      tags:
+      - Public API
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SDSPlace'
+          description: ''
+  /public-api/maps/{map_id}/matches:
+    get:
+      summary: Symbol-place matching
+      description: Symbol-place matches for a specific map (i.e. symbol by place)
+      operationId: public_api_maps_matches_list
+      parameters:
+      - in: path
+        name: map_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Public API
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SDSMatch'
+          description: ''
+  /public-api/idlinks/{lem_id}:
+    get:
+      summary: Idiotikon linking
+      description: Links from SDS to Idiotikon given a specific Idiotikon lemma (see also Idiotikon API)
+      operationId: public_api_idlinks_list
+      parameters:
+      - in: path
+        name: lem_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Public API
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IdLink'
+          description: ''
+components:
+  schemas:
+    CategoryEnum:
+      enum:
+      - 1
+      - 2
+      - 3
+      type: integer
+      description: |-
+        * `1` - Std -> Standard entry
+        * `2` - Modif -> Entry modifying a standard entry
+        * `3` - Footnote -> Footnote to a standard entry
+    IdLink:
+      type: object
+      properties:
+        lemId:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        semId:
+          type: string
+          nullable: true
+          maxLength: 255
+        vol:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+        col:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+        symbolId:
+          type: integer
+          nullable: true
+          readOnly: true
+        mapId:
+          type: string
+          readOnly: true
+      required:
+      - col
+      - lemId
+      - mapId
+      - symbolId
+      - vol
+    Map:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        volNo:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        pageNo:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        mapNo:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        superheading:
+          type: string
+          nullable: true
+          maxLength: 512
+        title:
+          type: string
+          nullable: true
+          maxLength: 255
+        subheading:
+          type: string
+          nullable: true
+          maxLength: 512
+        published:
+          type: boolean
+        tocCatsShort:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+        previewImgUrl:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - pageNo
+      - previewImgUrl
+      - tocCatsShort
+      - url
+      - volNo
+    SDSMatch:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        mapId:
+          type: integer
+          nullable: true
+          readOnly: true
+        symbolId:
+          type: integer
+          readOnly: true
+        placeId:
+          type: string
+          nullable: true
+          readOnly: true
+        comment:
+          type: string
+          nullable: true
+          maxLength: 255
+      required:
+      - id
+      - mapId
+      - placeId
+      - symbolId
+    SDSPlace:
+      type: object
+      properties:
+        sdsId:
+          type: string
+          maxLength: 8
+        name:
+          type: string
+          nullable: true
+          maxLength: 256
+        canton:
+          type: string
+          nullable: true
+          maxLength: 2
+        localNo:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        isMain:
+          type: boolean
+          readOnly: true
+          description: A "main" place is one that got its on data point on the original map
+        coord:
+          type: string
+          nullable: true
+        onchUuids:
+          type: array
+          items:
+            type: integer
+            maximum: 2147483647
+            minimum: 1
+          nullable: true
+          description: The IDs of corresponding records on ortsnamen.ch
+      required:
+      - isMain
+      - sdsId
+    Symbol:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        mapId:
+          type: integer
+          readOnly: true
+        label:
+          type: string
+          nullable: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+        groupNo:
+          type: integer
+          nullable: true
+        groupLabel:
+          type: string
+          nullable: true
+      required:
+      - id
+      - mapId
