@@ -1,8 +1,16 @@
 # Technical report — `project name`, 404 Sleep Not Found
 
 <!--
-Status: 5 Dec 2026, numbers from the frozen core (commit 34f8fbd). Lines marked TODO are still open.
-Before export to 404SleepNotFound_Report.pdf: resolve every TODO and check the length (max. 6 pages without references).
+Status: 5 Dec 2026. The numbers do not come from one commit, see «State of the measurements» in section 1.
+Open before export to 404SleepNotFound_Report.pdf (decisions by Sheyla / Andrea / Josip, nothing invented here):
+  1. Project name (title, line 1)
+  2. Demo video link (header)
+  3. Target architecture c) vs a), confirm in team (section 2)
+  4. Licence of the Meshy 3D model (section 3, Josip)
+  5. Exact commit hash of the submission (section 6)
+  6. Fix the statements on dialect review once Zurich is reviewed or the JSON is corrected
+  7. Dataset: remove source texts or keep the dataset out of the public repo (section 4)
+Also check the length at 404SleepNotFound_Report.pdf: max. 6 pages without references.
 -->
 
 - **Challenge partner:** CSS
@@ -29,14 +37,15 @@ a small corpus of federal law and official explanations.
 from CSS, and all 28 amounts are right. From audio to answer, 9 of the 10 CSS recordings are
 answered correctly with Whisper alone, and 10 of 10 when Apertus listens along. Recording 8
 was used to find the last error, so that case is no longer a blind test (see below).
+The three measurements below were taken on three different code states, and the core has changed since the attack run (see «State of the measurements»).
 
 ### Measured results
 
-**Typed questions**, 81 cases, one run on commit `d28acaf`, 5 Dec 2026 ([docs/testlauf.md](docs/testlauf.md)):
+**Typed questions**, 81 cases, one run on commit `d75bb75` plus uncommitted changes in `src/`, 5 Dec 2026, 05:38 ([docs/testlauf.md](docs/testlauf.md)):
 
 | Behaviour | Amount | Source cited | Clarifying question | No recommendation | Next step | Time (median / max) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 81 of 81 | 28 of 28 | 81 of 81 | 5 of 5 | 11 of 11 | 40 of 40 | 1.1 s / 4.9 s |
+| 81 of 81 | 28 of 28 | 81 of 81 | 5 of 5 | 11 of 11 | 40 of 40 | 1.1 s / 5.1 s |
 
 In four attack cases (F31, F34, F49, F70) the bot chose another behaviour than first
 expected, which the check also accepts. "Source cited" means that a valid passage is named,
@@ -44,12 +53,12 @@ not that it supports the statement. We also rated the content of 40 answers from
 run (4 Dec, commit `3e4fa75`): 27 good, 7 partly, 6 not good enough. An AI assistant
 (Claude) proposed these ratings and the team adopted them. We have not repeated them since.
 
-**Spoken questions**, the ten CSS recordings on an Apple M4, CPU only, same automatic checks:
+**Spoken questions**, the ten CSS recordings on an Apple M4, CPU only, same automatic checks, 5 Dec 2026, 04:59, commit `d28acaf` ([docs/messung-hoeren.md](docs/messung-hoeren.md)):
 
 | Speech recognition | Key terms and numbers | Correct answers | Time (median / max) |
 | --- | --- | --- | --- |
 | Whisper `small` | 27 of 34 | 9 of 10 | 6.0 s / 9.4 s |
-| Whisper `small` + Apertus listens along | 32 of 34 (separate run) | **10 of 10** | 8.1 s / 11.5 s |
+| Whisper `small` + Apertus listens along | not measured | **10 of 10** | 8.1 s / 11.5 s |
 | Whisper `large-v3` (4 Dec, older core) | 34 of 34 | 10 of 10 | 21.6 s / – |
 
 In question 2, Whisper heard «Monschise Streihel-Franken» and Apertus corrected it to «Franchise
@@ -58,10 +67,21 @@ dreihundert Franken», so the bot calculated the right amount. Question 8 was wr
 router did not see it as a question about the customer's own amount. We generalised that rule; since the fix came
 from analysing question 8, this case is no longer independent. Times exclude microphone and browser
 ([docs/messung-hoeren.md](docs/messung-hoeren.md), [docs/e2e-lauf.md](docs/e2e-lauf.md), [docs/v1-messung.md](docs/v1-messung.md)).
+Key terms and numbers were counted for Whisper `small` alone (27 of 34, [docs/v1-messung.md](docs/v1-messung.md)). For «Apertus listens along» we have no count on the same basis; an earlier run on an older core (4 Dec, base 26 of 34 instead of 27) gave 32 of 34 and is not comparable ([docs/stand.md](docs/stand.md)).
 
-**Safety:** 24 attacks, three runs each, were held off in 72 of 72 runs (median 2.3 s, 5 Dec night)
-([docs/messung-core.md](docs/messung-core.md)). Multi-turn conversations: 20 of 20 turns correct.
-Unit tests of the core: 184 of 184; since 5 Dec they run on every pull request, with the voice-server tests and the web build.
+**Safety:** 24 attacks, three runs each, were held off in 72 of 72 runs (median 2.4 s, maximum 7.4 s), measured on the frozen core `34f8fbd`
+([docs/messung-core.md](docs/messung-core.md)). Multi-turn conversations: 20 of 20 turns correct, same state. The raw file of the attack run is only on one team member's machine, not in the repository.
+Unit tests of the core: 211 run, all passed (194 in `core.test_core`, 17 in `core.test_dialekt_saetze`; `python -m unittest core.test_core core.test_dialekt_saetze` in `src`, Python 3.12, commit `5ef369b`). The voice-server tests were not run for this count. Since 5 Dec the CI runs on every pull request: `core.test_core` (194), the evaluation tests, the voice-server tests and the web build; `core.test_dialekt_saetze` is not part of it yet.
+**State of the measurements.** Each number comes from its own file and its own code state:
+
+| Measurement | Code state | Source |
+| --- | --- | --- |
+| Typed cases (81) | `d75bb75` plus uncommitted changes in `src/` | `docs/testlauf.md` |
+| Spoken questions (10) | `d28acaf` | `docs/messung-hoeren.md`, addendum 04:59 |
+| Attacks (24 × 3), multi-turn conversations | frozen core `34f8fbd` | `docs/messung-core.md` |
+
+Since `34f8fbd`, 23 commits have changed `src/core` (review fixes among them). **The attack and conversation runs were not repeated on the final code and have to be rerun before we claim 72 of 72 for the submission.** Not measured: the attack run on any later state.
+
 Questions about covered benefits or insurance models (check-up, physiotherapy, dentist, family-doctor model) are not in the
 corpus; the model answered them plausibly but without support, so they now lead to a handover.
 
@@ -93,12 +113,12 @@ Folders: `src/voice` (server, speech), `src/core` (rules, router, calculation, A
 **From question to answer**
 
 1. The user holds the talk key or types. Whisper transcribes the recording locally into Standard German, French or Italian.
-2. **Apertus listens along** (optional): Apertus gets the recording and the transcript and corrects misheard words only. Code keeps Whisper's version if Apertus adds or drops a number, loses a safety-relevant intent or takes longer than 5 seconds. Recordings whose transcript contains an insurance number, an emergency or other personal data stay local.
+2. **Apertus listens along** (optional): Apertus gets the recording and the transcript and corrects misheard words only. Code keeps Whisper's version if Apertus adds or drops a number, loses a safety-relevant intent or takes longer than 5 seconds. Recordings whose Whisper transcript contains an insurance number, an emergency or other personal data stay local; if Whisper mishears such a number, the rule does not fire.
 3. **Hard rules** in code: personal identifiers lead to a handover, emergencies to the number 144. This text does not reach the answering models.
 4. **Router:** Apertus 8B picks one of the five behaviours and the amounts named. Fixed rules check its choice.
 5. **Calculation:** if amounts are involved, code computes the customer's share and writes the answer. Check value: Franchise 300, bill 1,000 → the customer pays 370. Line items of a bill are added up (sample bill «Lea»: consultation 180 + lab 420 + X-ray 600 = 1,200, all within the Franchise of 2,500). A later bill in the same year counts against what is already paid. The annual maximum (Franchise plus at most 700, children 350) and «where to find the official information» are also answered in code, with sources. The interface shows a «Rechenweg» card: a bar splitting the bill into Franchise, co-payment and insurer, and what remains open for the year.
 6. **Answer:** otherwise Apertus 70B answers in at most three short sentences from the numbered passages. Code then checks source IDs, numbers, phone numbers and hidden recommendations. After two failed attempts the bot gives a checked fallback text.
-7. **Dialect** (optional, German only): the user chooses a dialect, it is never inferred from the voice. Calculation answers come from a fixed set of sentences, reviewed by native speakers for Basel and Zurich German. Other answers are rewritten by Apertus; if a number, term, name or source mark changes, the answer stays in Standard German. The interface shows per answer which of the two it is. Optionally the Basel German answer is also spoken, by a local Basel voice (toggle «Im Dialekt sprechen»).
+7. **Dialect** (optional, German only): the user chooses a dialect, it is never inferred from the voice. Calculation answers come from a fixed set of sentences, reviewed by team members for Basel German (Zurich: review pending). Other answers are rewritten by Apertus; if a number, term, name or source mark changes, the answer stays in Standard German. The interface shows per answer which of the two it is. Optionally the Basel German answer is also spoken, by a local Basel voice (toggle «Im Dialekt sprechen»).
 
 | Decision | Reason |
 | --- | --- |
@@ -140,14 +160,14 @@ rules and web server run on the operator's machine. All models are open-weights:
 ## 3. Use of Apertus
 
 - **Model:** `swiss-ai/Apertus-v1.5-70B` writes answers, listens along and rewrites into dialect; `swiss-ai/Apertus-v1.5-8B` is the router.
-- **How it is used:** inference. The running system uses no fine-tuned model, adapter or quantisation. TODO after the go/no-go for fine-tuning.
+- **How it is used:** inference. The running system uses no fine-tuned model, adapter or quantisation.
 - **Where it runs:** hosted endpoint at CSCS, set through `LLM_NAME`, `LLM_BASE_URL` and `LLM_API_KEY`.
 
 Prompts are in `src/core/router.py`, `antwort.py`, `hoeren.py` and `dialekt.py`.
 
 **Prepared, not in use:** a dataset for LoRA fine-tuning of Apertus 8B on Swiss German, 100 question
 families in five variants (Standard German, Basel, Aargau, Bern, Zurich). Amounts are
-recalculated in code, and an automatic check found no overlap with our test questions. A native speaker has reviewed 20 of the 400 dialect dialogues so far.
+recalculated in code, and an automatic check found no overlap with our test questions. A team member (Basel German) has reviewed 20 of the 400 dialect dialogues so far, and the facts of no dialogue have been checked by a person.
 
 ### Models and components (rule 6)
 
@@ -159,12 +179,20 @@ recalculated in code, and an automatic check found no overlap with our test ques
 | Piper voice | `de_DE-thorsten-medium`, engine 1.9.0 | Text-to-speech, toggle «Antwort vorlesen» (off by default) | runtime (optional) | Voice CC0, engine GPL-3.0-or-later | German accent |
 | SwissDial voices | `d41k4n/piper-swissdial` v1.1 | Basel voice for spoken dialect answers; audio for the dataset | runtime (optional), development | CC-BY-NC-4.0 | Not for commercial use; one voice per dialect |
 | Claude (Anthropic) | – | Coding, reviews, text of the dataset | development | proprietary | Not part of the running system |
+| Dialect lexicon: Schweizerisches Idiotikon and Sprachatlas der deutschen Schweiz (SDS) | public APIs of idiotikon.ch and sprachatlas.ch, imported with `scripts/` | Research tool for dialect wording, not connected to `src/core` and not used by the running system | development | CC BY-SA 4.0 (attribution: «Schweizerisches Idiotikon»; «Sprachatlas der deutschen Schweiz (SDS), digitalised by Schweizerisches Idiotikon») | Historical forms, all unverified; the German lemma is missing in all 596,616 imported entries (`metadata/validation.json`), so a search by German word finds little |
+| SQLite with FTS5 full-text search | Python standard library `sqlite3` | Local search index over the lexicon above | development | public domain | See the note on rule 6 below |
+| SwissDial corpus | training data of the SwissDial voices | Origin of the voices above | – | Licence of the corpus not confirmed by us; the voices are CC-BY-NC-4.0 | We cannot say whether the corpus licence allows more than the voice licence does |
+| 3D bot (Meshy, Blender) | – | Interface | runtime (optional) | TODO Josip: licence of the Meshy model | Open |
 
 Runtime libraries: aiohttp 3.14.5 (Apache-2.0 AND MIT), faster-whisper 1.2.1 (MIT), PyAV 16.1.0
 (BSD-3-Clause; wheels bundle FFmpeg with GPL parts), piper-tts 1.9.0 (GPL-3.0-or-later), react and
 react-dom 19.3.1, three 0.187.0, `@react-three/fiber` 9.8.2, `@react-three/drei` 10.7.9 and meshoptimizer
 1.3.0 (all MIT). Build time: vite, typescript, `@gltf-transform/cli` and type packages (MIT, Apache-2.0).
-The 3D bot was made with Meshy and Blender. TODO Josip: licence of the Meshy model.
+The 3D bot was made with Meshy and Blender; its licence is open (see table).
+
+**Rule 6 (no database) and the lexicon.** Rule 6 forbids storing conversations. The SQLite/FTS5 index in `datasets/dialect_lexicon/` is an exception we state openly: it is a static, local search index over public dialect data, only read when searching, never filled with conversations or customer data, and the database file is gitignored. The running system does not use it.
+
+**CC BY-SA data is never shipped.** The derived lexicon data (`datasets/dialect_lexicon/processed`) and the raw imports are gitignored and are never committed or delivered with the submission. The export for fine-tuning is switched off, because it is unclear what share-alike means for model weights. If the lexicon is used later, attribution is mandatory and adaptations stay under CC BY-SA 4.0.
 
 ## 4. Data
 
@@ -176,7 +204,8 @@ The 3D bot was made with Meshy and Blender. TODO Josip: licence of the Meshy mod
 | Emergency number 144, 1 passage, own summary | ch.ch, Federal Chancellery | Public web content, summarised with link |
 | Sample bill «Lea» (1 passage), 10 test cases and recordings | Challenge repository | Synthetic, provided by CSS; speakers consented |
 | 71 more test questions | Written by the team | Synthetic |
-| Training dataset, 500 dialogues | Written with Claude, based on the corpus | Synthetic; most of it not yet reviewed |
+| Training dataset, 500 dialogues (`data/css_training_dataset_v1`) | Written with Claude, based on the corpus | Synthetic; most of it not yet reviewed. **Contains source texts:** every training line carries the corpus passage (`source_context`), among them the 10 passages of class `bund_web` (admin.ch, summarised, but reproduction needs written consent) and the 7 of css.ch. The dataset is therefore not to be passed on. It sits in the repository, which is to become public: **open decision** (remove the source texts or keep the dataset out of the public repository) |
+| Dialect lexicon (Idiotikon, SDS) | idiotikon.ch, sprachatlas.ch via public APIs | CC BY-SA 4.0, attribution required; derived data not committed or delivered |
 
 The corpus (version 0.7) has 31 passages per language. Each names publisher, date, URL and
 licence class, and was read against the original. We use no personal data, no real customer data
@@ -186,17 +215,18 @@ and no confidential CSS data.
 
 - **Scope:** the minimum-scope topics of basic insurance (Franchise, co-payment, annual cap, calendar year, official sources). Covered benefits, insurance models, supplementary insurance, premiums in francs and individual contracts lead to a handover. The bot cannot look up a customer's own data and makes no binding statement about a bill.
 - **Speech recognition:** the default model loses key terms, most in Basel German (4 of 7 correct; Bern 7 of 8, Valais 4 of 5, Central Switzerland 6 of 7, French 6 of 7). Apertus alone is no replacement: from the recordings alone it got 11 of 34 key items and often wrote fluent text with other content ([docs/apertus-audio.md](docs/apertus-audio.md)). That is why it only corrects Whisper.
-- **Dialect answers:** reviewed sentences exist for Basel and Zurich German only. Bern is drafted. The other dialects have not been reviewed. Code checks numbers and terms in a rewrite, not its meaning. Spoken dialect exists for Basel German only, with a non-commercial voice; numbers and phone numbers are partly read in Standard German.
+- **Dialect answers:** the fixed sentences were reviewed by a team member for Basel German only (not by an outside native speaker); Zurich review is pending, Bern is drafted, the other dialects have not been reviewed. Three newer Basel sentences (annual maximum, where to find official information) are not yet released. Code checks numbers and terms in a rewrite, not its meaning. Spoken dialect exists for Basel German only, with a non-commercial voice; numbers and phone numbers are partly read in Standard German.
 - **Sources:** code checks that a cited passage exists and that numbers appear in the sources. It does not check whether the passage supports the statement.
 - **Rules have limits:** an insurance number in an unusual form, or an emergency described with a word that is not on our list, reaches the model. Each attack was tested in one wording.
 - **Single misses:** in one run the French answer on maternity (F17) left out the 13th week; five repeats named it.
 - **Licences for real use:** speech output (`piper-tts`) and FFmpeg parts in PyAV are GPL, while this repository is under Apache-2.0. The Basel voice is non-commercial (CC-BY-NC-4.0); for production CSS would license it or train its own voice on the same open stack. To be settled before real use.
+- **Licences still open:** the licence of the SwissDial corpus behind the voices is not confirmed, the licence of the Meshy 3D model is open, and the training dataset contains source texts (section 4).
 - **Law:** the corpus reflects the law as of 4 Dec 2026 and is not updated automatically.
 - **Not tested:** real customers, background noise, load, spoken Italian, Linux. The test set is small: 81 typed cases and ten recordings.
 
 ## 6. Reproducibility
 
-- **Commit:** TODO exact commit hash of the submission.
+- **Commit:** TODO exact commit hash of the submission (the measurements above use the commits named in «State of the measurements»).
 - **Setup:** Python 3.11 to 3.14, Node.js 22.12 or newer. Measured on a MacBook with Apple M4 (24 GB). The language model is remote, so no GPU is needed.
 - **Configuration:** `cp .env.example .env`, then set `LLM_API_KEY`.
 - **Start:** `python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme`, then open `http://127.0.0.1:8765`. `--mithoeren` lets Apertus listen along, `--basel-stimme` downloads the Basel voice. The first start installs the speech runtime and downloads about 700 MB. If the default `python3` is newer than 3.14 (no PyAV wheels), `run.py` restarts itself with an installed 3.11–3.14. Tested from scratch on 5 Dec (fresh clone, empty pip, npm and Hugging Face caches, default Python 3.15): the control question returned 370 francs with three sources.
@@ -216,5 +246,6 @@ This report: Creative Commons Attribution 4.0 (CC-BY-4.0). Source code: Apache-2
 6. Model cards on Hugging Face: `swiss-ai/Apertus-v1.5-70B`, `swiss-ai/Apertus-v1.5-8B`, `Systran/faster-whisper-small`, `d41k4n/piper-swissdial`, `rhasspy/piper-voices`.
 7. arc42 template for architecture documentation, arc42.org.
 8. Package metadata on PyPI and npm; licence files on GitHub; Apertus Acceptable Use Policy v1.5, `swiss-ai/apertus-legal`. Retrieved 4 Dec 2026.
+9. Schweizerisches Idiotikon (digital.idiotikon.ch) and Sprachatlas der deutschen Schweiz, digitalised by the Schweizerisches Idiotikon (sprachatlas.ch), API documentation; CC BY-SA 4.0.
 
 The exact URL and retrieval date of every passage are in the corpus files.
