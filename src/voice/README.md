@@ -46,7 +46,9 @@ Funktion; fehlende Spracherkennung wird nie als echtes Transkript ausgegeben.
 `from voice import transcribe` erfüllt unverändert
 `transcribe(audio_pfad) -> {text, sprache}` aus `src/contracts.py`.
 `WhisperASR` erlaubt einen austauschbaren Modellpfad. Whisper liefert Standardtext,
-keine geprüfte Dialektschrift. Sprachdetektion akzeptiert `de`, `fr`, `it`.
+keine geprüfte Dialektschrift. Sprachdetektion akzeptiert `de`, `fr`, `it`. Eindeutiges Englisch
+(Wahrscheinlichkeit ab 0,9, `ENGLISCH_SCHWELLE` in `asr.py`) wird mit einer Fehlermeldung abgelehnt;
+unsicheres Englisch oder Mundart wird als Deutsch transkribiert.
 Die Erkennung läuft derzeit CPU/int8; VAD entfernt Stille. Browsercontainer
 WebM/Opus und MP4 werden im RAM von PyAV dekodiert, ohne temporäre Audiodateien.
 
