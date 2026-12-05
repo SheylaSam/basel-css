@@ -144,7 +144,13 @@ class AudioRecorderService {
     }
     try {
       final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) return null;
+      // Kaputte/leere Aufnahme nie senden: Im iOS-Simulator ohne
+      // Mikrofonsignal schreibt AVAudioRecorder nur den ftyp-Header
+      // (28 Bytes, keine Audioframes, kein moov-Atom). Der Server kann
+      // das nicht dekodieren (PyAV InvalidData) – lokal verwerfen.
+      // Echte Aufnahmen liegen selbst bei <1 s Stille über 2 KB
+      // (AAC ≥16 kbit/s plus Container).
+      if (bytes.length < 2048) return null;
       return RecordedAudio(bytes: bytes, mimeType: AudioConfig.recordMimeType);
     } finally {
       await _deleteQuietly(file);

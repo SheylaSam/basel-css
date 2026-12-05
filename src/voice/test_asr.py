@@ -46,6 +46,21 @@ class Sprachwahl(unittest.TestCase):
         with self.assertRaises(ValueError):
             erkenne(Modell([("de", 0.5), ("fr", 0.1), ("it", 0.1)], text=""))
 
+    def test_unlesbares_audio_wird_verstaendlicher_fehler(self):
+        # z. B. iOS-Simulator ohne Mikrofonsignal: MP4 nur mit ftyp-Header
+        # (28 Bytes) -> PyAV InvalidDataError darf nicht roh zum Client.
+        def kaputt(audio, sampling_rate):
+            raise ValueError("[Errno 1094995529] Invalid data found")
+
+        asr = WhisperASR.__new__(WhisperASR)
+        asr.model = Modell([("de", 0.9), ("fr", 0.05), ("it", 0.01)])
+        asr.lock = threading.Lock()
+        with patch("faster_whisper.audio.decode_audio", side_effect=kaputt):
+            with self.assertRaises(ValueError) as ctx:
+                asr.transcribe_bytes(b"x" * 28)
+        self.assertIn("konnte nicht gelesen werden", str(ctx.exception))
+        self.assertNotIn("Errno", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

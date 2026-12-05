@@ -1,5 +1,7 @@
-/// Hauptansicht: Bühne mit Sprachwolke, Gesprächsverlauf, Einstellungen,
-/// Texteingabe und grossem Mikrofonbutton (Sprechknopf-Modus).
+/// Hauptansicht wie die Webapp (src/web/app/App.tsx + style.css):
+/// Kopfzeile, Bühnen-Karte mit 3D-CSS-Bot (gleiches GLB), Mikrofonbutton
+/// und Einstellungen in der Karte, daneben/darunter die Verlaufskarte.
+/// Texteingabe bleibt als Rückfall in der Verlaufskarte.
 library;
 
 import 'package:flutter/material.dart';
@@ -7,8 +9,8 @@ import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import '../config/backend_config.dart';
 import '../state/conversation_controller.dart';
+import '../widgets/cloud_assistant_avatar.dart';
 import '../widgets/turn_card.dart';
-import '../widgets/voice_cloud.dart';
 
 const examples = <String>[
   'Was ist der Unterschied zwischen Franchise und Selbstbehalt?',
@@ -16,6 +18,16 @@ const examples = <String>[
       'Versicherung?',
   'Welche Franchise soll ich wählen?',
 ];
+
+// Design-Tokens der Webapp (style.css :root).
+const _ink = Color(0xFF132F3E);
+const _inkSoft = Color(0xFF47616F);
+const _inkFaint = Color(0xFF637B88);
+const _teal = Color(0xFF0B6E6A);
+const _tealDeep = Color(0xFF0D4F63);
+const _tealBright = Color(0xFF128A80);
+const _line = Color(0xFFD7E1E5);
+const _rust = Color(0xFFA83C2A);
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -95,24 +107,61 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (sent && mounted) _textController.clear();
   }
 
+  // Web: .cloud-wrap clamp(230px, 36vh, 330px), mobil min(64vw, 250px).
+  // Auf kurzen Bildschirmen kleiner, damit Bühne + Verlauf Platz haben.
+  double get _avatarSize {
+    final size = MediaQuery.sizeOf(context);
+    var value = size.width * 0.64;
+    if (value > 290) value = 290;
+    if (size.height < 700 && value > 150) value = 150;
+    if (size.height >= 700 && size.height < 840 && value > 235) value = 235;
+    if (value < 140) value = 140;
+    return value;
+  }
+
+  String? get _detectedLanguage {
+    if (c.turns.isEmpty) return null;
+    return switch (c.turns.last.language) {
+      'de' => 'Deutsch',
+      'fr' => 'Französisch',
+      'it' => 'Italienisch',
+      final other => other,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.of(context).disableAnimations;
     return Scaffold(
+      backgroundColor: const Color(0xFFECF2F3),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: c,
           builder: (context, _) {
+            // Wie Web mobil (style.css max-width 1080px): eine Spalte,
+            // die ganze Seite scrollt; Verlaufskarte mit fester Höhe und
+            // eigenem Scrollbereich darin.
+            final transcriptHeight = MediaQuery.sizeOf(context).height < 700
+                ? 320.0
+                : 420.0;
             return Column(
               children: [
-                _header(context),
-                _stage(context, reducedMotion),
-                _settings(context),
-                Expanded(child: _transcript(context)),
-                if (c.error.isNotEmpty || c.notice.isNotEmpty)
-                  _message(context),
-                _textInput(context),
-                _micBar(context),
+                _topBar(context),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    child: Column(
+                      children: [
+                        _stageCard(context, reducedMotion),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          height: transcriptHeight,
+                          child: _transcriptCard(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 _footer(context),
               ],
             );
@@ -122,17 +171,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _header(BuildContext context) {
+  // Kopfzeile wie .topbar: #F7FAFA, untere Linie, Marke + Badges.
+  // Schmal (Web <=640px): Claim und KI-Chip entfallen, Name einzeilig,
+  // sonst quetschen die Badges die Marke auf drei Zeilen.
+  Widget _topBar(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+    final narrow = MediaQuery.sizeOf(context).width < 640;
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFFF7FAFA),
+        border: Border(bottom: BorderSide(color: _line)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Row(
         children: [
           Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFF0D4F63),
+              color: _tealDeep,
               borderRadius: BorderRadius.circular(11),
             ),
             child: const Icon(Icons.graphic_eq, color: Color(0xFFD9F2EC)),
@@ -144,40 +201,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               children: [
                 Text(
                   AppConfig.productName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: narrow ? 17 : 19,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0D4F63),
+                    color: _tealDeep,
                     letterSpacing: -0.3,
                   ),
                 ),
-                Text(
-                  AppConfig.productClaim,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF47616F),
+                if (!narrow)
+                  Text(
+                    AppConfig.productClaim,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: _inkSoft),
                   ),
-                ),
               ],
             ),
           ),
-          Semantics(
-            label: AppConfig.aiDisclosure,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFAF3E3),
-                border: Border.all(color: const Color(0xFFE7D6A8)),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                AppConfig.aiDisclosure,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF6B5410),
+          if (!narrow) ...[
+            Semantics(
+              label: AppConfig.aiDisclosure,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAF3E3),
+                  border: Border.all(color: const Color(0xFFE7D6A8)),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  AppConfig.aiDisclosure,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF6B5410),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
+          ],
           Semantics(
             liveRegion: true,
             label: c.connected ? 'Server verbunden' : 'Nicht verbunden',
@@ -221,10 +284,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _stage(BuildContext context, bool reducedMotion) {
+  // Bühnen-Karte wie .stage: weiss, Radius 20, Linie + weicher Schatten.
+  // Titel (Serif), 3D-Bot, Status, Mikrofonbutton und Einstellungen
+  // sitzen alle in dieser Karte – wie im Web.
+  Widget _stageCard(BuildContext context, bool reducedMotion) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    final listening = c.phase == VoicePhase.listening;
+    final dotColor = switch (c.phase) {
+      VoicePhase.listening ||
+      VoicePhase.speaking ||
+      VoicePhase.thinking => _tealBright,
+      VoicePhase.error => _rust,
+      VoicePhase.interrupted => const Color(0xFFA98F4F),
+      _ => const Color(0xFF98ACB5),
+    };
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: _line),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F132F3E),
+            blurRadius: 28,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
       child: Column(
         children: [
           Semantics(
@@ -233,38 +321,104 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               'Hoi, ich bin din virtuelle Assistent für '
               'Krankeversicherig.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
+              style: const TextStyle(
+                fontFamily: 'Georgia',
+                fontFamilyFallback: ['Palatino', 'Times New Roman', 'serif'],
+                fontSize: 23,
                 fontWeight: FontWeight.w600,
                 height: 1.3,
+                letterSpacing: -0.2,
+                color: _ink,
               ),
             ),
           ),
-          VoiceCloud(
+          CloudAssistantAvatar(
             phase: c.phase,
             level: c.level,
             playbackLevel: c.playbackLevel,
             reducedMotion: reducedMotion,
-            size: MediaQuery.sizeOf(context).height < 720 ? 128 : 230,
+            size: _avatarSize,
           ),
           Semantics(
             liveRegion: true,
             label: phaseLabels[c.phase],
-            child: Text(
-              phaseLabels[c.phase] ?? '',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.3,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: dotColor,
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  phaseLabels[c.phase] ?? '',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.3,
+                    color: _ink,
+                  ),
+                ),
+              ],
             ),
           ),
           if (c.capabilities != null)
-            Text(
-              _capabilityLine(),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF637B88),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _capabilityLine(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(color: _inkFaint),
               ),
             ),
+          const SizedBox(height: 14),
+          Semantics(
+            button: true,
+            label: _buttonLabel,
+            child: SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: FilledButton.icon(
+                onPressed: c.busy ? null : _primaryAction,
+                icon: Icon(listening ? Icons.stop : Icons.mic),
+                label: Text(
+                  _buttonLabel,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: listening ? _rust : _tealDeep,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (c.connected)
+            TextButton(onPressed: c.end, child: const Text('Gespräch beenden')),
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Divider(height: 1, color: Color(0xFFE7EDEF)),
+          ),
+          _settings(context),
+          if (c.dialect.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'Rechenantworten auf Basel- und Zürichdeutsch: feste, '
+                'geprüfte Sätze · sonst von Apertus umgeschrieben',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: _inkFaint, height: 1.55),
+              ),
+            ),
+          if (c.error.isNotEmpty || c.notice.isNotEmpty) _message(context),
         ],
       ),
     );
@@ -283,16 +437,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return parts.isEmpty ? 'Server verbunden' : parts.join(' · ');
   }
 
+  // Einstellungsleiste wie .settings-bar (in der Bühnen-Karte).
   Widget _settings(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.only(top: 12),
       child: Wrap(
-        spacing: 10,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 14,
+        runSpacing: 10,
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.end,
         children: [
-          _dropdown<String>(
+          _labelledDropdown<String>(
             label: 'Sprache',
             value: c.language,
             items: [
@@ -308,7 +464,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     if (value != null) c.setLanguage(value);
                   },
           ),
-          _dropdown<String>(
+          _labelledDropdown<String>(
             label: 'Dialekt der Antwort',
             value: c.dialect,
             items: [
@@ -329,6 +485,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             children: [
               Switch(
                 value: c.speak,
+                activeThumbColor: _teal,
                 onChanged: c.phase == VoicePhase.listening ? null : c.setSpeak,
               ),
               Text('Antwort vorlesen', style: theme.textTheme.bodyMedium),
@@ -340,30 +497,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               children: [
                 Switch(
                   value: c.dialectVoice,
+                  activeThumbColor: _teal,
                   onChanged: c.phase == VoicePhase.listening
                       ? null
                       : c.setDialectVoice,
                 ),
-                Flexible(
+                const Flexible(
                   child: Text(
                     'Im Dialekt sprechen (lokale Computerstimme, Prototyp)',
-                    style: theme.textTheme.bodyMedium,
                   ),
                 ),
               ],
             ),
           Text(
             'Server: ${widget.backend.displayHost}',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: const Color(0xFF637B88),
-            ),
+            style: theme.textTheme.labelSmall?.copyWith(color: _inkFaint),
           ),
         ],
       ),
     );
   }
 
-  Widget _dropdown<T>({
+  Widget _labelledDropdown<T>({
     required String label,
     required T value,
     required List<DropdownMenuItem<T>> items,
@@ -371,33 +526,58 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }) {
     return Semantics(
       label: label,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF7FAFA),
-          border: Border.all(color: const Color(0xFFD7E1E5)),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: DropdownButton<T>(
-          value: value,
-          items: items,
-          onChanged: onChanged,
-          underline: const SizedBox.shrink(),
-          isDense: true,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: _inkFaint,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7FAFA),
+              border: Border.all(color: _line),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: DropdownButton<T>(
+              value: value,
+              items: items,
+              onChanged: onChanged,
+              underline: const SizedBox.shrink(),
+              isDense: true,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _transcript(BuildContext context) {
+  // Verlaufskarte wie .transcript-card, mit Texteingabe + Fusszeile.
+  Widget _transcriptCard(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: const Color(0xFFD7E1E5)),
+        border: Border.all(color: _line),
         borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D132F3E),
+            blurRadius: 28,
+            offset: Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -408,22 +588,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 Expanded(
                   child: Text(
                     'Gesprächsverlauf',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                Text(
-                  'Nur diese Sitzung · nichts wird gespeichert',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: const Color(0xFF637B88),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Nur diese Sitzung · nichts wird gespeichert',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: _inkFaint,
+                    ),
                   ),
                 ),
-                if (c.turns.isNotEmpty)
-                  TextButton(
-                    onPressed: c.clear,
-                    child: const Text('Verlauf löschen'),
-                  ),
               ],
             ),
           ),
@@ -435,10 +618,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Raum für Ihre Fragen.',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
+                          style: TextStyle(
+                            fontFamily: 'Georgia',
+                            fontFamilyFallback: [
+                              'Palatino',
+                              'Times New Roman',
+                              'serif',
+                            ],
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            color: _ink,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -447,7 +638,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           'Quellen direkt bei der Antwort. Stellen Sie '
                           'zum Beispiel eine dieser Fragen:',
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: const Color(0xFF47616F),
+                            color: _inkSoft,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -467,7 +658,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               child: Text(
                                 '«$example»',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: const Color(0xFF0D4F63),
+                                  color: _tealDeep,
                                 ),
                               ),
                             ),
@@ -492,6 +683,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
           ),
+          _textInput(context),
+          const Divider(height: 1, color: Color(0xFFE9EFF1)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _detectedLanguage != null
+                        ? 'Erkannt: $_detectedLanguage'
+                        : 'Transkript nach dem Senden',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: _inkFaint,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: c.turns.isEmpty ? null : c.clear,
+                  child: const Text('Verlauf löschen'),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -505,7 +719,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       label: text,
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: isError ? const Color(0xFFFBF0EC) : const Color(0xFFEDF4F7),
@@ -526,7 +740,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? 'Texteingabe von diesem Server nicht unterstützt'
         : 'Frage schreiben …';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Row(
         children: [
           Expanded(
@@ -542,7 +756,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 fillColor: const Color(0xFFF7FAFA),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(999),
-                  borderSide: const BorderSide(color: Color(0xFFD7E1E5)),
+                  borderSide: const BorderSide(color: _line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: _line),
                 ),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -559,7 +777,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onPressed: c.busy ? null : _sendText,
               icon: const Icon(Icons.send),
               style: IconButton.styleFrom(
-                backgroundColor: const Color(0xFF0D4F63),
+                backgroundColor: _tealDeep,
                 foregroundColor: Colors.white,
                 minimumSize: const Size(48, 48),
               ),
@@ -570,63 +788,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _micBar(BuildContext context) {
-    final listening = c.phase == VoicePhase.listening;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Column(
-        children: [
-          if (c.phase == VoicePhase.speaking || c.phase == VoicePhase.thinking)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: OutlinedButton.icon(
-                onPressed: c.interrupt,
-                icon: const Icon(Icons.stop_circle_outlined),
-                label: const Text('Antwort unterbrechen'),
-              ),
-            ),
-          Semantics(
-            button: true,
-            label: _buttonLabel,
-            child: SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: FilledButton.icon(
-                onPressed: c.busy ? null : _primaryAction,
-                icon: Icon(listening ? Icons.stop : Icons.mic),
-                label: Text(
-                  _buttonLabel,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: listening
-                      ? const Color(0xFFA83C2A)
-                      : const Color(0xFF0D4F63),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (c.connected)
-            TextButton(onPressed: c.end, child: const Text('Gespräch beenden')),
-        ],
-      ),
-    );
-  }
-
   Widget _footer(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.shield_outlined, size: 16, color: Color(0xFF0B6E6A)),
+          const Icon(Icons.shield_outlined, size: 16, color: _teal),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -634,7 +802,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               '${AppConfig.projectLabel}',
               style: Theme.of(
                 context,
-              ).textTheme.labelSmall?.copyWith(color: const Color(0xFF637B88)),
+              ).textTheme.labelSmall?.copyWith(color: _inkFaint),
             ),
           ),
         ],

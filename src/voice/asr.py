@@ -16,6 +16,26 @@ SPRACHEN = ("de", "fr", "it")
 ENGLISCH_SCHWELLE = 0.9
 
 
+def dekodiere(audio, rate: int = 16_000):
+    """Audio dekodieren; unlesbare Bytes als verständlicher ValueError.
+
+    PyAV meldet z. B. für eine MP4-Datei, die nur aus dem ftyp-Header
+    besteht (iOS-Simulator ohne Mikrofonsignal: 28 Bytes, keine Frames),
+    ein rohes «[Errno 1094995529] Invalid data found … '<none>'». Das darf
+    nicht als Fehlermeldung in der Oberfläche landen.
+    """
+    from faster_whisper.audio import decode_audio
+
+    try:
+        return decode_audio(audio, sampling_rate=rate)
+    except Exception:
+        raise ValueError(
+            "Die Aufnahme konnte nicht gelesen werden (leere oder "
+            "unvollständige Audiodatei). Bitte erneut aufnehmen; im "
+            "iOS-Simulator alternativ die Texteingabe nutzen."
+        ) from None
+
+
 class WhisperASR:
     def __init__(self, model: str = "small", *, local_only: bool = False):
         from faster_whisper import WhisperModel
@@ -27,10 +47,8 @@ class WhisperASR:
         self.lock = threading.Lock()
 
     def transcribe(self, audio: str | BinaryIO) -> Transkript:
-        from faster_whisper.audio import decode_audio
-
         with self.lock:
-            samples = decode_audio(audio, sampling_rate=16_000)
+            samples = dekodiere(audio)
             _, _, probs = self.model.detect_language(samples, vad_filter=True)
             if dict(probs).get("en", 0.0) >= ENGLISCH_SCHWELLE:
                 raise ValueError("Diese Sprache wird nicht unterstützt. Bitte auf Deutsch, Französisch oder Italienisch sprechen.")
@@ -53,11 +71,10 @@ def zu_wav(audio: bytes, rate: int = 16_000) -> bytes:
     import wave
 
     import numpy as np
-    from faster_whisper.audio import decode_audio
 
     if audio.startswith(b"RIFF"):
         return audio
-    samples = decode_audio(io.BytesIO(audio), sampling_rate=rate)
+    samples = dekodiere(io.BytesIO(audio), rate)
     pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2").tobytes()
     out = io.BytesIO()
     with wave.open(out, "wb") as w:

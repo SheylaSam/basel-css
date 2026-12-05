@@ -199,7 +199,10 @@ class ConversationController extends ChangeNotifier {
     final recorded = await recorder.stop();
     if (operation != _operation) return;
     if (recorded == null || recorded.bytes.isEmpty) {
-      error = 'Die Aufnahme ist leer. Bitte erneut sprechen.';
+      error =
+          'Die Aufnahme enthält kein Audio. Bitte erneut sprechen oder '
+          'die Texteingabe nutzen (iOS-Simulator: Mikrofon des Mac in '
+          'den Systemeinstellungen für den Simulator freigeben).';
       _markCurrentFailed();
       _setPhase(VoicePhase.error);
       _safeNotify();

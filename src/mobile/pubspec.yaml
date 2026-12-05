@@ -20,6 +20,10 @@ dependencies:
   path_provider: ^2.1.5
   # Quellen- und Kontaktlinks (https/tel) im System öffnen.
   url_launcher: ^6.3.2
+  # 3D-Avatar: dasselbe GLB wie die Webapp (public/models/CloudAssistant_talking.web.glb),
+  # gerendert über <model-viewer> im WKWebView (iOS/Android). Version 1.9.3 ist die
+  # letzte mit Dart >=3.4 <4.0 / Flutter >=3.22 (1.10 braucht Dart ^3.10).
+  model_viewer_plus: 1.9.3
 
 dev_dependencies:
   flutter_test:
@@ -28,3 +32,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Dasselbe optimierte Modell wie die Webapp lädt (/models/CloudAssistant_talking.web.glb,
+  # meshopt + WebP, Display-Mund ohne Morph Targets – siehe src/web/public/models/README.md).
+  # Byte-identische Kopie; bei Modell-Update neu kopieren und Hash prüfen.
+  assets:
+    - assets/models/CloudAssistant_talking.web.glb
+    # Meshopt-Decoder für model-viewer (das Web-GLB verlangt
+    # EXT_meshopt_compression; ohne Decoder bleibt die Ansicht leer).
+    - assets/js/meshopt_decoder.js
