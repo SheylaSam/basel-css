@@ -51,6 +51,7 @@ export function useConversation(
   language: Language,
   speak = false,
   dialect = "",
+  dialectVoice = false,
 ) {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [connected, setConnected] = useState(false);
@@ -79,6 +80,8 @@ export function useConversation(
   speakRef.current = speak;
   const dialectRef = useRef(dialect);
   dialectRef.current = dialect;
+  const dialectVoiceRef = useRef(dialectVoice);
+  dialectVoiceRef.current = dialectVoice;
   const setPhase = useCallback((value: Phase) => {
     phaseRef.current = value;
     setPhaseState(value);
@@ -277,6 +280,7 @@ export function useConversation(
             mimeType,
             speakRef.current,
             dialectRequested,
+            dialectVoiceRef.current,
           );
           setPhase("listening");
         },
