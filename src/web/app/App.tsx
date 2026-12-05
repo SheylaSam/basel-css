@@ -106,6 +106,26 @@ export default function App() {
   const [dialect, setDialect] = useState("");
   const conversation = useConversation(mode, language, speak, dialect, dialectVoice);
   const { phase, turns, capabilities } = conversation;
+  // Dialektstimmen schon beim Laden aus /voice/health lesen, damit der Schalter
+  // «Im Dialekt sprechen» vor der ersten Frage erscheint (und nach einem Fehler
+  // nicht verschwindet). Sobald ein Gespräch läuft, gilt die Angabe des Servers.
+  const [healthVoices, setHealthVoices] = useState<string[]>([]);
+  useEffect(() => {
+    if (mode !== "server") return;
+    const controller = new AbortController();
+    fetch("/voice/health", { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : undefined))
+      .then((health: { dialectVoices?: unknown } | undefined) => {
+        const voices = health?.dialectVoices;
+        if (Array.isArray(voices))
+          setHealthVoices(voices.filter((voice): voice is string => typeof voice === "string"));
+      })
+      .catch(() => {
+        // Server nicht erreichbar: Schalter erscheint wie bisher nach dem Verbinden.
+      });
+    return () => controller.abort();
+  }, [mode]);
+  const dialectVoices = capabilities?.dialectVoices ?? healthVoices;
   const micButton = useRef<HTMLButtonElement>(null);
   const latest = turns.at(-1);
   const active = ["listening", "thinking", "speaking"].includes(phase);
@@ -309,7 +329,7 @@ export default function App() {
               />
               <span>Antwort vorlesen</span>
             </label>
-            {speak && dialect && capabilities?.dialectVoices?.includes(dialect) && (
+            {speak && dialect && dialectVoices.includes(dialect) && (
               <label className="setting setting-check one-more-thing">
                 <input
                   type="checkbox"
