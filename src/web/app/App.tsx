@@ -98,7 +98,11 @@ export default function App() {
   // MockAdapter wird nicht mehr verwendet; Verbindung läuft über /voice/ws
   // (Vite-Proxy auf 127.0.0.1:8765, siehe vite.config.ts / src/voice/run.py).
   const [mode] = useState<"mock" | "server">("server");
-  const [language] = useState<Language>("de");
+  // Sprache der Frage. Standard Deutsch (Schweizerdeutsch wird als Deutsch erkannt);
+  // Französisch und Italienisch antworten und sprechen in ihrer Sprache.
+  // Ein Wechsel beendet das laufende Gespräch (useConversation).
+  const [language, setLanguage] = useState<Language>("de");
+  const dialectAllowed = language === "de";
   // Vorlesen ist ein optionales Zusatzziel; die Textantwort zählt.
   const [speak, setSpeak] = useState(false);
   // «One more thing»: die Dialektfassung mit lokaler Dialektstimme vorlesen.
@@ -324,6 +328,28 @@ export default function App() {
 
           <div className="settings-bar">
             <label className="setting">
+              <span>Sprache</span>
+              <select
+                value={language}
+                onChange={(event) => {
+                  const next = event.target.value as Language;
+                  setLanguage(next);
+                  // Dialekt gibt es nur für deutsche Antworten.
+                  if (next !== "de") {
+                    setDialect("");
+                    setDialectVoice(false);
+                  }
+                }}
+                disabled={phase === "listening"}
+              >
+                <option value="de">Deutsch</option>
+                <option value="fr">Français</option>
+                <option value="it">Italiano</option>
+                <option value="auto">Automatisch erkennen</option>
+              </select>
+            </label>
+            {dialectAllowed && (
+            <label className="setting">
               <span>Dialekt der Antwort</span>
               <select
                 value={dialect}
@@ -337,6 +363,7 @@ export default function App() {
                 ))}
               </select>
             </label>
+            )}
             <label className="setting setting-check">
               <input
                 type="checkbox"
@@ -346,7 +373,7 @@ export default function App() {
               />
               <span>Antwort vorlesen</span>
             </label>
-            {speak && voiceAvailable && (
+            {dialectAllowed && speak && voiceAvailable && (
               <label className="setting setting-check one-more-thing">
                 <input
                   type="checkbox"
@@ -358,7 +385,7 @@ export default function App() {
               </label>
             )}
           </div>
-          {dialect && (
+          {dialectAllowed && dialect && (
             <p className="language-note">
               Rechenantworten auf Basel- und Zürichdeutsch: feste, geprüfte Sätze · sonst von Apertus umgeschrieben
             </p>

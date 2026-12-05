@@ -11,19 +11,28 @@ The submission must comply with the [HackApertus T&C](https://hackapertus.ch/ter
 
 ## ▶️ Run it (judges start here)
 
-Requirements: macOS or Linux, Python 3.11 to 3.14 (with a newer default `python3`, `run.py` restarts itself with an installed 3.11–3.14), Node.js 22.12 or newer, about 1 GB free disk.
+Requirements: macOS, Linux or Windows 10/11, Python 3.11 to 3.14 (with a newer default `python3`, `run.py` restarts itself with an installed 3.11–3.14), Node.js 22.12 or newer, about 1 GB free disk.
 
 ```bash
 cp .env.example .env          # then set LLM_API_KEY (LLM_NAME and LLM_BASE_URL are prefilled)
 python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme
 ```
 
+On Windows (PowerShell or Command Prompt) the same two steps are:
+
+```bat
+copy .env.example .env
+python src\voice\run.py --core core:answer --mithoeren --basel-stimme
+```
+
+If `python` is not found, use `py` instead.
+
 Open http://127.0.0.1:8765 once the terminal shows `Running on`. The first start installs the
 speech runtime and downloads Whisper `small` and the voices (about 700 MB, a few minutes).
 
 - In the portal, open the assistant and click the sample-bill example «Konsultation 180, Labor 420, Röntgen 600 Franken …» (answer: 1,200 francs, with a «Rechenweg» card). Or hold the microphone button, or type. Try: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?»* (answer: 370 francs, with sources).
-- `--mithoeren`: Apertus listens along and corrects misheard words from Whisper.
-- `--basel-stimme`: choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen». The Basel voice is CC BY-NC 4.0 (non-commercial).
+- `--mithoeren`: Apertus listens along and corrects misheard words from Whisper. For this the recording is sent to the Apertus gateway (recordings in which the insurance number or other protected data is detected stay local); without the flag the audio never leaves the laptop.
+- `--basel-stimme` (works only together with `--core`): on the `#assistent` page choose «Baseldeutsch», tick «Antwort vorlesen», then «Im Dialekt sprechen» (both switches exist only there). Only the reviewed Basel sentences are spoken with this voice; anything else is read by the Standard German voice. The Basel voice is CC BY-NC 4.0 (non-commercial).
 - Without both flags the bot runs with Whisper and the Standard German voice only.
 
 Architecture, models, licences, measurements and limitations: [technical_report.md](technical_report.md).
@@ -55,6 +64,9 @@ Keep the files and directories as shown below — don't rename or move them.
 | `challenge_description.md` | Complete Challenge description incl. deliverables 
 | `LICENSE` | Apache-2.0 |
 | `src/` | Your code |
+| `docs/` | Team documents: measurements, structure, deck drafts |
+| `data/` | Challenge data from CSS and the training dataset `css_training_dataset_v1` (see its README: contains source texts, not to be passed on) |
+| `datasets/`, `scripts/` | Dialect lexicon (Idiotikon, SDS; CC BY-SA 4.0) and its import scripts; local research tool, derived data is never committed or delivered |
 
 ## Environment
 
