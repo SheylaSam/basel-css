@@ -34,6 +34,8 @@ HEAR_BUDGET = 5
 V2_AUDIO_BUDGET = 12
 # Dialektfassung durch V2, danach bleibt die hochdeutsche Antwort.
 V2_TRANSLATE_BUDGET = 15
+# Obergrenze für einen ganzen Zug mit V2, unter dem 120-s-Zeitlimit des Clients.
+V2_TURN_LIMIT = 100
 # Close sessions without user activity (heartbeat pongs do not count).
 IDLE_TIMEOUT = 600
 IDLE_CLOSE_CODE = 4000
@@ -70,20 +72,32 @@ def read_dialect(data):
     return dialect
 
 
+# Nur diese Dialekte wurden von Muttersprachlern geprüft und dürfen mit Dialektstimme gesprochen werden.
+SPOKEN_DIALECTS = frozenset({"bs", "zh"})
+DIALECT_MIN_REMAINING = 6.0  # Restzeit (s), unter der die Dialektstimme gar nicht erst startet
+DIALECT_MAX_SYNTH = 10.0  # Höchstdauer (s) für eine Dialektsynthese
+FALLBACK_RESERVE = 3.0  # Zeit (s), die für den Rückfall auf die Standardstimme bleibt
+
 log = logging.getLogger("voice.server")
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
-               understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None,
-               v2=None, lexicon=None, hear_with_v2=True):
-    # v2: optional apertus_v2.ApertusV2 (Clariden). Ersetzt «understand» und die Dialektumschrift
-    # für bs/ag/be/zh; Core bleibt die fachliche Antwort. Ohne V2 läuft alles wie bisher.
+               understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None, language_tts=None,
+               v2=None, lexicon=None, hear_with_v2=False):
+    # v2: optional apertus_v2.ApertusV2 (Clariden). Schreibt bs/ag/be/zh um; der Core bleibt die
+    # fachliche Antwort. Ohne V2 läuft alles wie bisher. Dabei geht nur die Antwort des Bots an
+    # Clariden, nie die Frage. hear_with_v2 (Opt-in): zusätzlich geht die Aufnahme an Clariden
+    # (Dialekterkennung, Hörfassung) und ersetzt «understand».
     # lexicon: optional lexikon.Lexikon, nur Belege für die Technikansicht, nie in der Antwort.
     pipe = None
     if v2 is not None:
         from . import v2_pipeline as pipe
     # dialect_tts: {Dialektcode: PiperTTS}; spricht die Dialektfassung, wenn der Client «dialectVoice» wünscht.
-    dialect_tts = dialect_tts or {}
+    # Ohne Core (Demo) wird nie im Dialekt gesprochen: dann auch keine Stimme melden.
+    dialect_tts = (dialect_tts or {}) if answer else {}
+    # language_tts: {Sprache: Stimme}, z.B. OmniVoice für de/fr/it; hat Vorrang vor tts.
+    # Eine Stimme mit saetze() wird Satz für Satz gesprochen.
+    language_tts = language_tts or {}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
@@ -202,7 +216,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             # Apertus CSS V2 hört mit: Dialekt und Hörfassung. Whisper bleibt das Sicherheitsnetz;
             # die V2-Fassung gilt nur, wenn Zahlen und heikle Absichten gleich bleiben.
             info = {"status": "ok", "used": "whisper", "detectedDialect": None, "normalized": None,
-                    "reason": None, "latency": {}, "conflict": None}
+                    "reason": None, "latency": {}}
             if not hear_with_v2:
                 info.update(status="skipped", reason="Hören mit V2 ist ausgeschaltet; es gilt Whisper.")
                 return transcript, info
@@ -212,9 +226,13 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             if pipe.audio_bleibt_lokal(transcript["text"]):
                 info.update(status="skipped", reason="Geschützte Angabe: Die Aufnahme bleibt lokal.")
                 return transcript, info
+            if v2.pausiert:
+                info.update(status="unavailable", reason=pause_reason())
+                return transcript, info
             normalized = None
+            budget = max(min(V2_AUDIO_BUDGET, remaining()), 0)
             try:
-                async with asyncio.timeout(max(min(V2_AUDIO_BUDGET, remaining()), 0)):
+                async with asyncio.timeout(budget):
                     wav = await offload(to_wav, audio, _wait=remaining())
                     detected = await v2.dialect(wav)
                     info["latency"]["dialect"] = detected.roundtrip_seconds
@@ -226,6 +244,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                 info.update(status="unavailable" if error.art in {"nicht_erreichbar", "timeout"} else "error",
                             reason=str(error))
             except TimeoutError:
+                if budget >= V2_AUDIO_BUDGET:
+                    v2.ausfall(True, "Zeitlimit beim Hören überschritten.")
                 info.update(status="timeout", reason="Apertus CSS V2 war zu langsam; es gilt das Whisper-Transkript.")
             except ValueError as error:
                 info.update(status="error", reason=str(error))
@@ -236,42 +256,63 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             if normalized.hit_token_limit:
                 info["reason"] = "Hörfassung abgeschnitten (Tokenlimit); es gilt Whisper."
                 return transcript, info
-            conflict = pipe.betragskonflikt(transcript["text"], normalized.text)
-            if conflict:
-                info["conflict"] = conflict
-                info["reason"] = "Whisper und V2 haben verschiedene Beträge gehört."
+            try:
+                conflict = pipe.betragskonflikt(transcript["text"], normalized.text)
+                reason = pipe.normalisierung_pruefen(transcript["text"], normalized.text)
+            except Exception:  # noqa: BLE001  Prüfung nicht möglich: Whisper gilt
+                log.exception("v2 hören: Prüfung fehlgeschlagen")
+                info["reason"] = "Prüfung der Hörfassung nicht möglich; es gilt Whisper."
                 return transcript, info
-            reason = pipe.normalisierung_pruefen(transcript["text"], normalized.text)
+            if conflict:
+                # Im Live-Test erfand V2 Beträge; bei Abweichung gilt still Whisper (keine Rückfrage).
+                info["reason"] = "Beträge weichen ab ({} statt {}); es gilt Whisper.".format(
+                    ", ".join(conflict[1]) or "–", ", ".join(conflict[0]) or "–")
+                return transcript, info
             if reason:
                 info["reason"] = f"Whisper gilt ({reason})."
                 return transcript, info
             info["used"] = "v2"
             return {**transcript, "text": normalized.text}, info
 
-        async def v2_dialect(text, code, remaining):
+        async def v2_dialect(text, code, started):
             # Dialektfassung: zuerst feste, geprüfte Sätze des Core, dann V2 /translate mit Prüfung.
             # Rückgabe (Fassung oder None, Quelle, Grund, Latenz).
             reviewed = pipe.gepruefter_satz(text, code)
             if reviewed:
                 return reviewed, "reviewed", None, None
+            # Eigenes Budget, nicht der Rest des Zuges: Ein langsamer Core darf V2 nicht die Zeit
+            # nehmen und dann den Schutzschalter auslösen (Messlauf 5.12.2026).
+            budget = min(V2_TRANSLATE_BUDGET, started + V2_TURN_LIMIT - time.monotonic())
+            if budget < min(2, V2_TRANSLATE_BUDGET):
+                return None, None, "Keine Zeit mehr für die Dialektfassung; Hochdeutsch bleibt.", None
             try:
-                async with asyncio.timeout(max(min(V2_TRANSLATE_BUDGET, remaining()), 0)):
+                async with asyncio.timeout(budget):
                     out = await v2.translate(text, code)
             except V2Fehler as error:
                 return None, None, str(error), None
             except TimeoutError:
+                if budget >= V2_TRANSLATE_BUDGET:
+                    v2.ausfall(True, "Zeitlimit bei der Dialektfassung überschritten.")
                 return None, None, "Apertus CSS V2 war für die Dialektfassung zu langsam.", None
             if out.hit_token_limit:
                 return None, None, "Dialektfassung abgeschnitten (Tokenlimit).", out.roundtrip_seconds
-            reason = pipe.dialektfassung_pruefen(text, out.text)
+            try:
+                reason = pipe.dialektfassung_pruefen(text, out.text)
+            except Exception:  # noqa: BLE001  ohne Prüfung keine Dialektfassung
+                log.exception("v2 dialekt: Prüfung fehlgeschlagen")
+                reason = "Prüfung nicht möglich"
             if reason:
                 log.info("v2 dialekt verworfen: %s", reason)  # Grund ohne Inhalt
                 return None, None, f"Dialektfassung verworfen ({reason}); Hochdeutsch bleibt.", out.roundtrip_seconds
             return out.text.strip().strip("«»\"").strip(), "v2", None, out.roundtrip_seconds
 
+        def pause_reason():
+            return "Apertus CSS V2 pausiert nach einem Ausfall und wird im Hintergrund geprüft."
+
         async def process(audio, current_turn, speak=False, dialect=None, typed=None, dialect_voice=False):
             started = time.monotonic()
             deadline = started + TURN_WAIT_BUDGET
+            dialect_text = dialect_source = None
 
             def remaining():
                 return deadline - time.monotonic()
@@ -289,7 +330,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                 elif asr:
                     transcript = await offload(asr.transcribe_bytes, audio, _wait=remaining())
                     whisper_text = transcript["text"]
-                    if v2 is not None:
+                    if v2 is not None and hear_with_v2:
                         transcript, v2_info = await v2_hear(audio, transcript, remaining)
                     elif understand:
                         transcript = await hear_along(audio, transcript, remaining)
@@ -315,14 +356,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     v2_event = {"status": v2_info["status"] if v2_info else "skipped",
                                 "reason": v2_info["reason"] if v2_info else None,
                                 "latency": dict(v2_info["latency"]) if v2_info else {}}
-                if v2_info and v2_info["conflict"]:
-                    # Unklare Beträge: nachfragen statt rechnen. Nicht in den Verlauf, damit der Core
-                    # keine der unsicheren Zahlen aus dem Verlauf übernimmt.
-                    await emit({"type": "assistant.text", "behavior": "rueckfrage", "sources": [], "contacts": [],
-                                "text": pipe.rueckfrage_betraege(*v2_info["conflict"]), "v2": v2_event,
-                                "latencySeconds": round(time.monotonic() - started, 2)}, current_turn)
-                    await emit({"type": "turn.complete"}, current_turn)
-                    return
+                if v2 is not None and v2.pause_vorbei:
+                    await refresh_v2()  # im Hintergrund; dieser Zug nutzt V2 noch nicht
                 # Dialektwahl: die manuelle Auswahl gilt; «auto» übernimmt nur einen von V2 erkannten,
                 # trainierten Dialekt (bs, ag, be, zh), sonst Hochdeutsch.
                 if dialect == "auto":
@@ -334,7 +369,10 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     # Dialect versions exist only for German answers.
                     dialect = dialect if response_language in {"de", None} else None
                     # Mit V2 schreibt V2 die trainierten Dialekte um, der Core liefert nur Hochdeutsch.
-                    use_v2_dialect = v2 is not None and dialect in V2_DIALEKTE
+                    # Pausiert V2 (Schutzschalter), liefert der Core die Dialektfassung wie ohne V2.
+                    use_v2_dialect = v2 is not None and dialect in V2_DIALEKTE and not v2.pausiert
+                    if v2_event is not None and v2 is not None and v2.pausiert and dialect in V2_DIALEKTE:
+                        v2_event.update(status="unavailable", reason=pause_reason())
                     result = await offload(answer, transcript["text"], list(history), _wait=remaining(),
                                            sprache=response_language,
                                            dialekt=None if use_v2_dialect else dialect)
@@ -361,7 +399,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     dialect_source = None
                     if use_v2_dialect and response_language == "de" and text and result["typ"] != "medizin":
                         # Notfall und Medizin bleiben Hochdeutsch (wie im Core).
-                        dialect_text, dialect_source, fallback, translate_latency = await v2_dialect(text, dialect, remaining)
+                        dialect_text, dialect_source, fallback, translate_latency = await v2_dialect(text, dialect, started)
                         if translate_latency is not None:
                             v2_event["latency"]["translate"] = translate_latency
                         if fallback:
@@ -380,6 +418,9 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                         event["dialectRequested"] = "auto"
                     if v2_event is not None:
                         event["v2"] = v2_event
+                        # Aktueller Modellstatus bei jeder Antwort, damit die Anzeige einen Ausfall
+                        # mitten im Gespräch zeigt (capabilities kommen nur beim Start).
+                        event["apertusV2"] = v2_capabilities()["apertusV2"]
                     if lexicon is not None and dialect and dialect_text:
                         # Nur Belege für die Technikansicht; nie Teil der Antwort.
                         try:
@@ -396,17 +437,66 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     response_language = "de"
                     text = DEMO_TEXT if typed is None else DEMO_TEXT_TYPED
                     await emit({"type": "assistant.text", "text": text, "sources": []}, current_turn)
-                spoken = None
-                if speak and dialect_voice and answer and dialect in dialect_tts and dialect_text:
-                    # «One more thing»: die Dialektfassung mit lokaler Dialektstimme (SwissDial, CC BY-NC 4.0).
-                    spoken = (dialect_tts[dialect], dialect_text)
-                elif speak and tts and response_language in {"de", "de-CH"}:
-                    spoken = (tts, text)
-                if spoken:
-                    wav = await offload(spoken[0].synthesize, spoken[1], _wait=remaining())
+                wav = None
+                if speak and dialect_voice and answer and dialect in SPOKEN_DIALECTS and dialect in dialect_tts \
+                        and dialect_source == "reviewed" and dialect_text:
+                    # «One more thing»: nur die geprüfte Dialektfassung (dialekt_saetze) mit lokaler Dialektstimme
+                    # (SwissDial, CC BY-NC 4.0). Frei umgeschriebener Text (Apertus) wird nie gesprochen.
+                    # Fällt die Dialektstimme aus oder wird die Zeit knapp, spricht die Standardstimme.
+                    if remaining() >= DIALECT_MIN_REMAINING:
+                        budget = min(remaining() - FALLBACK_RESERVE, DIALECT_MAX_SYNTH)
+                        try:
+                            # Das Zeitlimit gilt auch für die Synthese; ein hängender Thread behält seinen Slot (gewollt).
+                            async with asyncio.timeout(budget):
+                                wav = await offload(dialect_tts[dialect].synthesize, dialect_text, _wait=budget)
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception as error:  # auch TimeoutError
+                            log.warning("dialektstimme: Rueckfall auf Standardstimme (%s)", type(error).__name__)
+                            if isinstance(error, TimeoutError):
+                                # Der hängende Thread hält seinen Slot (MAX_WORK ist klein): Stimme bis zum Neustart sperren.
+                                dialect_tts.pop(dialect, None)
+                                log.warning("dialektstimme %s: bis zum Neustart gesperrt", dialect)
+                    else:
+                        log.info("dialektstimme: Rueckfall auf Standardstimme (Zeit)")
+                if wav is not None:
                     if current_turn != turn:
                         return
                     await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
+                elif speak:
+                    spoken = None
+                    if response_language in language_tts and not getattr(language_tts[response_language], "ausgefallen", False):
+                        spoken = (language_tts[response_language], text)
+                    elif tts and response_language in {"de", "de-CH"}:
+                        spoken = (tts, text)
+                    if spoken and hasattr(spoken[0], "saetze"):
+                        # Satz für Satz: der erste Satz spielt, während der nächste entsteht.
+                        # Fällt die Stimme aus (auch im ersten Satz), spricht Piper den Rest (nur de);
+                        # sonst bleibt die Textantwort. Kein Fehler für die Person.
+                        stimme = spoken[0]
+                        ersatz = tts if tts and response_language in {"de", "de-CH"} else None
+                        for part in stimme.saetze(spoken[1]):
+                            wav = None
+                            while wav is None:
+                                try:
+                                    wav = await offload(stimme.synthesize, part, _wait=remaining())
+                                except asyncio.CancelledError:
+                                    raise
+                                except Exception as error:
+                                    log.info("sprachausgabe fiel aus: %s", type(error).__name__)
+                                    if ersatz is None or stimme is ersatz:
+                                        break
+                                    stimme = ersatz
+                            if wav is None:
+                                break
+                            if current_turn != turn:
+                                return
+                            await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
+                    elif spoken:
+                        wav = await offload(spoken[0].synthesize, spoken[1], _wait=remaining())
+                        if current_turn != turn:
+                            return
+                        await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
                 await emit({"type": "turn.complete"}, current_turn)
             except asyncio.CancelledError:
                 pass
@@ -531,11 +621,12 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
     async def refresh_v2():
         # Höchstens alle 15 s und im Hintergrund: Health und Gesprächsstart antworten sofort mit
-        # dem letzten Stand (die Oberfläche bricht /voice/health nach 4 s ab).
+        # dem letzten Stand (die Oberfläche bricht /voice/health nach 4 s ab). Nach Ablauf der
+        # Pause des Schutzschalters sofort, damit V2 nach Erfolg wieder benutzt wird.
         nonlocal v2_check
         if v2 is None or (v2_check is not None and not v2_check.done()):
             return
-        if v2.status.geprueft_um is None or time.time() - v2.status.geprueft_um > 15:
+        if v2.pause_vorbei or v2.status.geprueft_um is None or time.time() - v2.status.geprueft_um > 15:
             v2_check = asyncio.create_task(check_v2())
 
     # load_monitor: core.llm (auslastung, messprobe, router_modell, modellname); Grundlage der Auslastungsanzeige.
@@ -609,7 +700,25 @@ def dialect_voices(angaben):
         code, _, pfad = angabe.partition("=")
         if code not in DIALECT_CODES or not pfad:
             raise SystemExit(f"--dialekt-stimme erwartet CODE=PFAD mit CODE aus {sorted(DIALECT_CODES)}")
-        stimmen[code] = PiperTTS(pfad)
+        try:
+            stimmen[code] = PiperTTS(pfad)
+        except Exception as error:
+            raise SystemExit(f"--dialekt-stimme {code}: Modelldatei {pfad} nicht ladbar ({type(error).__name__}). "
+                             "Datei vorhanden und vollständig? Mit --basel-stimme erneut herunterladen.") from None
+    return stimmen
+
+
+def language_voices(python, schritte):
+    if not python:
+        return {}
+    from .omni_tts import omnivoice_stimmen
+    print("Lade OmniVoice (Stimmen für de, fr, it) …", flush=True)
+    try:
+        stimmen = omnivoice_stimmen(python, schritte)
+    except Exception as error:
+        print(f"OmniVoice startet nicht ({type(error).__name__}); es spricht Piper, fr/it nur als Text.", flush=True)
+        return {}
+    print(f"OmniVoice bereit: {', '.join(sorted(stimmen))}", flush=True)
     return stimmen
 
 
@@ -634,10 +743,13 @@ def main():
                         help="Optional: Datei mit Bearer-Token, falls der V2-Server einen verlangt (nie ins Repo).")
     parser.add_argument("--apertus-v2-timeout", type=float, default=60.0, metavar="SEK",
                         help="Zeitlimit pro V2-Aufruf in Sekunden (Standard 60)")
-    parser.add_argument("--apertus-v2-ohne-hoeren", action="store_true",
-                        help="V2 nur für die Dialektfassung; kein /dialect und /normalize (spart 1.5–4.5 s pro Frage)")
+    parser.add_argument("--apertus-v2-hoeren", action="store_true",
+                        help="Opt-in: die Aufnahme geht zusätzlich an Clariden (Dialekterkennung, Hörfassung). "
+                             "Im Live-Test ohne Nutzen und 1.5–4.5 s langsamer; Standard aus.")
     parser.add_argument("--lexikon", type=Path, metavar="PFAD",
                         help="Optional: lexicon.sqlite aus scripts/dialect_retriever.py; Belege nur in der Technikansicht.")
+    parser.add_argument("--omnivoice-python", help="Python der OmniVoice-Umgebung: liest de/fr/it Satz für Satz mit OmniVoice vor (CC-BY-NC)")
+    parser.add_argument("--omnivoice-schritte", type=int, default=8, help="OmniVoice-Diffusionsschritte (8 schnell, 16 genauer)")
     args = parser.parse_args()
     if args.core and not args.asr_model:
         parser.error("--core benötigt --asr-model")
@@ -663,8 +775,11 @@ def main():
                            timeout=args.apertus_v2_timeout)
         except (OSError, ValueError) as error:
             parser.error(str(error))
-        if args.verstehen:
+        if args.verstehen and args.apertus_v2_hoeren:
             print("Hinweis: --verstehen wird ignoriert, Apertus CSS V2 hört mit.", flush=True)
+        if args.apertus_v2_hoeren:
+            print("Achtung: Mit --apertus-v2-hoeren gehen Aufnahmen an den Modellserver auf Clariden. "
+                  "Was dort protokolliert wird, legt das Serverskript auf Clariden fest.", flush=True)
         print(f"Apertus CSS V2: {v2.base_url} (Tunnel muss offen sein, sonst gilt Whisper und Hochdeutsch).", flush=True)
     lexicon = None
     if args.lexikon:
@@ -675,9 +790,10 @@ def main():
             parser.error(str(error))
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
-                     understand=None if v2 else load_callable(args.verstehen) if args.verstehen else None,
+                     understand=None if v2 and args.apertus_v2_hoeren else load_callable(args.verstehen) if args.verstehen else None,
                      dialect_tts=dialect_voices(args.dialekt_stimme), load_monitor=monitor,
-                     v2=v2, lexicon=lexicon, hear_with_v2=not args.apertus_v2_ohne_hoeren)
+                     language_tts=language_voices(args.omnivoice_python, args.omnivoice_schritte),
+                     v2=v2, lexicon=lexicon, hear_with_v2=args.apertus_v2_hoeren)
     web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
 
 

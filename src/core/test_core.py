@@ -229,6 +229,85 @@ class Leistungsfragen(unittest.TestCase):
             self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
 
 
+class Kassenwechsel(unittest.TestCase):
+    """Kündigung und Wechsel der Krankenkasse: Die Kündigungsfristen (Art. 7 KVG) stehen nicht im Korpus. Apertus
+    vermischte sie mit den Fristen für die Franchise-Änderung (E07) und nannte eine «dreimonatige Frist» ohne Beleg."""
+
+    def _route(self, typ="antwort"):
+        from core import router
+
+        return router.Route(typ=typ, absicht="erklaerung", sprache="de",
+                            zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+
+    FRAGEN = ("Bis wann kann ich meine Krankenkasse kündigen?",
+              "Kann ich mitten im Jahr zu einer anderen Krankenkasse wechseln?",
+              "Wie wechsle ich die Krankenkasse?",
+              "Welche Kündigungsfrist gilt bei der Grundversicherung?",
+              "Bis wänn chan ich d Chrankekasse chündige?",
+              "Jusqu'à quand puis-je résilier mon assurance de base ?",
+              "Comment changer de caisse-maladie ?",
+              "Entro quando posso disdire la cassa malati?",
+              "Posso cambiare cassa malati durante l'anno?")
+
+    def test_mit_modell_uebergabe(self):
+        from core import router
+
+        for frage in self.FRAGEN:
+            self.assertEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    def test_ohne_modell_uebergabe(self):
+        from core import router
+
+        for frage in self.FRAGEN:
+            r = router.stichwort_route(frage, [])
+            self.assertEqual((r.typ, r.absicht), ("uebergabe", "ausserhalb"), frage)
+
+    def test_korpusthemen_bleiben(self):
+        from core import router
+
+        # F07 (Q12), Franchise ändern (E07) und Rechnungen sind durch Quellen gedeckt.
+        for frage in ("Wenn ich während des Jahres den Versicherer wechsle, wird dann die bereits bezahlte Franchise angerechnet?",
+                      "Bis wann kann ich bei der CSS die Franchise wechseln?",
+                      "Kann ich meine Franchise jedes Jahr ändern?",
+                      "Si je change de caisse en cours d'année, la franchise déjà payée est-elle prise en compte ?"):
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    KORPUS_MIT_KUENDIGUNG = ("Was passiert mit meiner Franchise, wenn ich kündige?",
+                             "Wie hoch ist die Franchise bei Kündigung und Wechsel der Kasse?",
+                             "Que devient ma franchise si je résilie mon assurance ?",
+                             "Que devient la franchise déjà payée si je résilie et change de caisse ?",
+                             "Cosa succede alla mia franchigia se disdico la cassa malati?")
+
+    def test_korpusfragen_mit_kuendigung_bleiben_mit_modell(self):
+        from core import router
+
+        for frage in self.KORPUS_MIT_KUENDIGUNG:
+            self.assertNotEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
+
+    def test_korpusfragen_mit_kuendigung_bleiben_ohne_modell(self):
+        from core import router
+
+        for frage in self.KORPUS_MIT_KUENDIGUNG:
+            self.assertNotEqual(router.stichwort_route(frage, []).typ, "uebergabe", frage)
+
+    EMPFEHLUNG = ("Soll ich kündigen?", "Welcher Versicherer ist besser, soll ich kündigen?")
+
+    def test_empfehlung_und_medizin_bleiben(self):
+        from core import router
+
+        frage = "Soll ich die Krankenkasse wechseln?"
+        self.assertEqual(router._plausibel(self._route("keine_empfehlung"), frage, []).typ, "keine_empfehlung")
+        self.assertEqual(router._plausibel(self._route("medizin"), "Ich habe Fieber, soll ich die Kasse wechseln?", []).typ, "medizin")
+        self.assertEqual(router.stichwort_route("Ich habe starke Schmerzen, soll ich kündigen?", []).typ, "medizin")
+
+    def test_soll_ich_kuendigen_ist_keine_empfehlung(self):
+        from core import router
+
+        for frage in self.EMPFEHLUNG:
+            self.assertEqual(router._plausibel(self._route(), frage, []).typ, "keine_empfehlung", frage)
+            self.assertEqual(router.stichwort_route(frage, []).typ, "keine_empfehlung", frage)
+
+
 class Q10Bedingung(unittest.TestCase):
     """F17: «pour les prestations liées à la grossesse, la franchise et la quote-part ne sont pas prélevées» ist zu allgemein."""
 
@@ -1462,6 +1541,185 @@ class Dialekt(unittest.TestCase):
         a = antwort.answer("Ma carte d'assuré est 756.1234.5678.97", [], "fr", "vs")
         self.assertNotIn("text_dialekt", a)
         self.chat.assert_not_called()
+
+
+class AntwortAufRueckfrage(unittest.TestCase):
+    """Nach einer Rückfrage kommen die Angaben oft einzeln («800 Franken», dann «Meine Franchise ist 2500») oder als
+    nackte Zahl. Der Router rechnete dann nicht, sondern erklärte allgemein oder fragte wieder nach."""
+
+    RUECKFRAGE = "Das hängt von Ihrer Franchise ab. Wie hoch ist die Rechnung, und welche Franchise haben Sie?"
+    LEER = {"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None}
+
+    def _route(self, typ="antwort", absicht="erklaerung", **zahlen):
+        from core import router
+
+        return router.Route(typ=typ, absicht=absicht, sprache="de", zahlen={**self.LEER, **zahlen})
+
+    def _verlauf(self, *nutzer, bot=None):
+        v = []
+        for t in nutzer:
+            v += [{"rolle": "nutzer", "text": t}, {"rolle": "bot", "text": bot or self.RUECKFRAGE}]
+        return v
+
+    def test_franchise_nachgereicht_rechnung_aus_verlauf(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", "rechnung", 800.0, 2500.0))
+
+    def test_nackte_zahlen_nacheinander(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+        r = router._plausibel(self._route(typ="uebergabe", absicht="ausserhalb"), "800", v)
+        self.assertEqual((r.typ, r.zahlen["rechnung"], r.zahlen["franchise"]), ("rueckfrage", 800.0, None))
+        v += [{"rolle": "nutzer", "text": "800"}, {"rolle": "bot", "text": self.RUECKFRAGE}]
+        # Der Router setzt die nackte Zahl teils ins falsche Feld.
+        r = router._plausibel(self._route(rechnung=2500.0), "2500", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", "rechnung", 800.0, 2500.0))
+
+    def test_zahlwort_als_antwort(self):
+        from core import router
+
+        v = self._verlauf("Ich habe eine Rechnung über 1000 Franken bekommen. Was zahle ich?")
+        r = router._plausibel(self._route(), "Dreihundert", v)
+        self.assertEqual((r.typ, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", 1000.0, 300.0))
+
+    def test_mehrdeutige_stufe_bleibt_beim_router(self):
+        from core import router
+
+        # 1000 ist eine Franchisestufe und ein möglicher Rechnungsbetrag: nicht raten.
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+        r = router._plausibel(self._route(typ="rueckfrage", absicht="rechnung"), "1000", v)
+        self.assertNotEqual(r.typ, "antwort")
+        self.assertIsNone(r.zahlen["franchise"])
+
+    def test_ohne_offene_rueckfrage_kein_uebertrag(self):
+        from core import router
+
+        # Nach einer fertigen Antwort (kein Fragezeichen am Schluss) werden alte Zahlen nicht weitergetragen.
+        v = self._verlauf("Die Rechnung ist 800 Franken.", bot="Zusammen zahlen Sie 800 Franken. Dies ist eine allgemeine Information.")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertIsNone(r.zahlen["rechnung"])
+
+    def test_themenwechsel_ohne_zahl_bleibt_erklaerung(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(), "Was ist eigentlich eine Franchise?", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"]), ("antwort", "erklaerung", None))
+
+    def test_aeusserung_mit_einer_zahl_ist_keine_nackte_antwort(self):
+        from core import router
+
+        # Review #118: Alter, Anzahl, Kind, Notfallnummer, Gruss/Dank mit Zahl sind keine Rechnung.
+        for text in ("Ich bin 45", "Mein Kind hat 100", "ich habe 2 Kinder", "144", "Danke 5", "Hallo, ich bin 30 Jahre alt",
+                     "100", "200", "Danke, 144"):
+            v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+            r = router._plausibel(self._route(), text, v)
+            self.assertIsNone(r.zahlen["rechnung"], text)
+            self.assertEqual(r.typ, "rueckfrage", text)
+            # Danach rechnet «Meine Franchise ist 2500» nicht mit einer falschen Rechnung.
+            v += [{"rolle": "nutzer", "text": text}, {"rolle": "bot", "text": self.RUECKFRAGE}]
+            r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+            self.assertIsNone(r.zahlen["rechnung"], text)
+            self.assertNotEqual(r.absicht, "rechnung", text)
+
+    def test_gueltige_rechnungsantwort_vom_modell_bleibt(self):
+        from core import router
+
+        # Review #118 (Head 67f85ad): Das Modell liefert die Zahl; Währung oder «Rechnung» im Text machen sie eindeutig.
+        for text in ("Meine Rechnung beträgt 120 Franken", "Die Rechnung ist 100 Franken", "Rechnung 120",
+                     "Ich habe 120 Franken bezahlt", "Sie beträgt 120 Franken", "La facture est de 120 francs",
+                     "La fattura è di 120 franchi"):
+            v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+            r = router._plausibel(self._route(rechnung=120.0 if "100" not in text else 100.0), text, v)
+            self.assertEqual(r.typ, "rueckfrage", text)
+            self.assertIsNotNone(r.zahlen["rechnung"], text)
+
+    def test_italienisch_mit_per_und_di_bleibt_italienisch(self):
+        from core import router
+
+        for frage in ("Quanto pago per la franchigia di 300?", "Qual è la differenza di costo per la franchigia di 300?",
+                      "Differenza di costo per visita di 300 franchi", "Pago di più per anno?"):
+            self.assertEqual(router._sprache(frage), "it", frage)
+
+    def test_nackte_zahl_mit_waehrung_und_fuellwort_gilt(self):
+        from core import router
+
+        for text, erwartet in (("800", 800.0), ("800 Franken", 800.0), ("CHF 800", 800.0), ("ca. 800 Franken", 800.0),
+                               ("Es sind 800 Franken", 800.0), ("1'200", 1200.0), ("Dreihundert", 300.0),
+                               ("100 Franken", 100.0)):
+            self.assertEqual(router._nackte_zahl(text), erwartet, text)
+        for text in ("Ich bin 45", "144", "100", "ich habe 2 Kinder", "Mein Kind hat 100", "Danke 5", "7"):
+            self.assertIsNone(router._nackte_zahl(text), text)
+
+    def test_unsichere_zahl_bleibt_nicht_im_verlauf_stehen(self):
+        from core import router
+
+        # «100» (Kinder-Franchise) wird nie als Rechnung eingeordnet; die spätere Franchise macht keine Rechnung daraus.
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "100", "200")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertIsNone(r.zahlen["rechnung"])
+        self.assertNotEqual(r.absicht, "rechnung")
+
+    def test_offene_rueckfrage_nur_bei_rueckfrage_des_bots(self):
+        from core import router
+
+        # Eine rhetorische Frage in einer fertigen Antwort ist keine offene Rückfrage.
+        v = [{"rolle": "nutzer", "text": "Die Rechnung ist 800 Franken. Franchise 300."},
+             {"rolle": "bot", "text": "Sie zahlen 380 Franken. Möchten Sie wissen, wie das gerechnet wird?"}]
+        self.assertEqual(router._offener_lauf(v), [])
+
+    def test_sonderfaelle_bleiben(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(typ="keine_empfehlung", absicht="franchise_wahl", franchise=2500.0),
+                              "Soll ich die Franchise 2500 nehmen?", v)
+        self.assertEqual(r.typ, "keine_empfehlung")
+
+
+class EnglischeFrage(unittest.TestCase):
+    """Der Router meldete für Englisch «fr»: Die Rechnung stimmte, kam aber auf Französisch. Englisch → Deutsch."""
+
+    def test_englisch_erkannt(self):
+        from core import router
+
+        for frage in ("My deductible is 300 francs and my bill is 1000 francs. How much do I pay?",
+                      "What is the difference between Franchise and Selbstbehalt?",
+                      "Can you explain how the deductible works, please?"):
+            self.assertTrue(router._englisch(frage), frage)
+
+    def test_englisch_mit_per_und_di(self):
+        from core import router
+
+        for frage in ("How much do I pay per year if my deductible is 300 francs?",
+                      "What is the difference per bill between my deductible and the co-pay, di you know?"):
+            self.assertTrue(router._englisch(frage), frage)
+
+    def test_andere_sprachen_nicht(self):
+        from core import router
+
+        for frage in ("Meine Franchise ist 300 Franken und die Rechnung 1000 Franken. Was zahle ich?",
+                      "Ma franchise est de 300 francs et ma facture de 1000 francs. Combien dois-je payer ?",
+                      "La mia franchigia è di 300 franchi e la fattura è di 1000 franchi. Quanto pago?",
+                      "Mini Franchise isch 300 Franke und d Rächnig 1000. Was muess i zahle?",
+                      "I ha my Rächnig übercho, was muess i zahle?", "800", "Hallo"):
+            self.assertFalse(router._englisch(frage), frage)
+
+    def test_route_antwortet_deutsch(self):
+        from unittest import mock
+
+        from core import llm, router
+
+        roh = '{"typ": "antwort", "absicht": "rechnung", "sprache": "fr", "zahlen": {"rechnung": 1000, "franchise": 300}}'
+        with mock.patch.object(llm, "konfiguriert", return_value=True), mock.patch.object(llm, "chat", return_value=roh):
+            r = router.route("My deductible is 300 francs and my bill is 1000 francs. How much do I pay?", [])
+            self.assertEqual(r.sprache, "de")
+            r = router.route("Ma franchise est de 300 francs et ma facture de 1000 francs. Combien dois-je payer ?", [])
+            self.assertEqual(r.sprache, "fr")
 
 
 if __name__ == "__main__":
