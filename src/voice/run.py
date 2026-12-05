@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import venv
@@ -33,6 +34,9 @@ def neue_umgebung(umgebung: Path):
 def uebergib(command):
     """Übergibt an den Befehl. Windows kennt kein echtes exec: dort als Unterprozess warten."""
     if WINDOWS:
+        # Ctrl+C erreicht auf Windows alle Prozesse der Konsole. Der Befehl endet selbst;
+        # hier nur auf ihn warten, sonst bricht run.py ihn ab und zeigt einen Traceback.
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
         sys.exit(subprocess.run(command).returncode)
     os.execv(command[0], command)
 
