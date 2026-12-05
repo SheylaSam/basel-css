@@ -89,5 +89,23 @@
     "zh": "Das isch en allgemeini Information, kei verbindlichi Beurteilig vo Ihrere Abrächnig.",
     "be": "Das isch en augemeini Information, ke verbindlechi Beurteilig vo Öiere Abrächnig.",
     "geprueft": ["bs", "zh"]
+  },
+  "jahresmax": {
+    "de": "Mit einer Franchise von {f} Franken zahlen Sie in einem Kalenderjahr höchstens {total} Franken selbst: zuerst die Franchise von {f} Franken, danach 10 Prozent Selbstbehalt, aber höchstens {sb} Franken.",
+    "bs": "Mit ere Franchise vo {f} Frangge zahle Si in eim Kaländerjoor hegschtens {total} Frangge sälber: zerscht d Franchise vo {f} Frangge, drnoo 10 Prozänt Selbstbehalt, aber hegschtens {sb} Frangge.",
+    "geprueft": [],
+    "vorschlag": "Nachtschicht 5.12.: Basler Entwurf, von Andrea zu prüfen; erst danach \"bs\" unter geprueft eintragen."
+  },
+  "jahresmax_rest": {
+    "de": "Darüber übernimmt die Versicherung die Kosten. Die Prämien sind darin nicht enthalten.",
+    "bs": "Was drüber goot, ibernimmt d Versicherig. D Prämie sin do nit drin.",
+    "geprueft": [],
+    "vorschlag": "Nachtschicht 5.12.: Basler Entwurf, von Andrea zu prüfen."
+  },
+  "fundort": {
+    "de": "Verbindlich sind das Krankenversicherungsgesetz, Artikel 64, und die Verordnung über die Krankenversicherung, Artikel 103, beide auf fedlex.admin.ch. Verständlich erklärt das Bundesamt für Gesundheit Franchise und Selbstbehalt auf bag.admin.ch, Franchisen vergleichen können Sie auf priminfo.admin.ch. Ihre eigenen Beträge zeigt die Leistungsabrechnung, bei der CSS auch in myCSS. Die Links stehen unten bei den Quellen.",
+    "bs": "Verbindlig sin s Krankeversicherigsgsetz, Artikel 64, und d Verordnig iber d Krankeversicherig, Artikel 103, baidi uff fedlex.admin.ch. Verständlig erklärt s Bundesamt für Gsundhait d Franchise und dr Selbstbehalt uff bag.admin.ch, Franchise verglyyche kenne Si uff priminfo.admin.ch. Ihri aigene Beträg zaigt d Laischtigsabrächnig, bi dr CSS au in myCSS. D Links stehn unte bi de Quelle.",
+    "geprueft": [],
+    "vorschlag": "Nachtschicht 5.12.: Basler Entwurf, von Andrea zu prüfen."
   }
 }
