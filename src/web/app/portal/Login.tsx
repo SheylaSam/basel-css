@@ -20,7 +20,7 @@ export function LoginScreen({ onLogin }: { onLogin: () => void }) {
     onLogin();
   }
   function demoOnly() {
-    setNote("Diese Funktion gibt es im Demo-Prototyp nicht. Klicke auf «Login», um den Demo-Workspace zu öffnen.");
+    setNote("Diese Funktion gibt es im Demo-Prototyp nicht. Klicken Sie auf «Login», um den Demo-Workspace zu öffnen.");
   }
 
   return (
