@@ -10,6 +10,13 @@
  },
  "verwendet": [
   {
+   "id": "E01",
+   "titel": "BAG – Franchise zuerst, dann 10 Prozent Selbstbehalt",
+   "typ": "erklaerung",
+   "url": "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+   "lizenz": "bund_web"
+  },
+  {
    "id": "E02",
    "titel": "BAG/Priminfo – Zuordnung zum Kalenderjahr und Jahreswechsel",
    "typ": "erklaerung",
@@ -31,11 +38,32 @@
    "lizenz": "bund_web"
   },
   {
+   "id": "E05",
+   "titel": "Priminfo – Höchstrabatt pro Jahr je Franchise",
+   "typ": "erklaerung",
+   "url": "https://www.priminfo.admin.ch/de/sparen/grundversicherung",
+   "lizenz": "bund_web"
+  },
+  {
    "id": "E06",
    "titel": "Priminfo – Franchisenrechner als nächster Schritt",
    "typ": "erklaerung",
    "url": "https://www.priminfo.admin.ch/de/sparen/franchisenrechner",
    "lizenz": "bund_web"
+  },
+  {
+   "id": "E07",
+   "titel": "CSS – Franchise ändern: Fristen und Meldewege",
+   "typ": "erklaerung",
+   "url": "https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen/versicherung-anpassen/franchise-aendern.html",
+   "lizenz": "css"
+  },
+  {
+   "id": "E09",
+   "titel": "CSS – Rechenbeispiel mit Franchise 300 Franken",
+   "typ": "erklaerung",
+   "url": "https://www.css.ch/content/dam/css/de/documents/privatkunden/richtig-versichert/96_d_berechnung_kostenbeteiligung.pdf",
+   "lizenz": "css"
   },
   {
    "id": "E10",
@@ -57,6 +85,13 @@
    "typ": "erklaerung",
    "url": "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html",
    "lizenz": "css"
+  },
+  {
+   "id": "E13",
+   "titel": "BAG – Höherer Selbstbehalt bei bestimmten Medikamenten",
+   "typ": "erklaerung",
+   "url": "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte",
+   "lizenz": "bund_web"
   },
   {
    "id": "E14",
@@ -115,6 +150,13 @@
    "lizenz": "bundesrecht"
   },
   {
+   "id": "Q04",
+   "titel": "KVV Art. 103 Abs. 3 – Das Behandlungsdatum ist massgebend",
+   "typ": "gesetz",
+   "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+   "lizenz": "bundesrecht"
+  },
+  {
    "id": "Q05",
    "titel": "KVV Art. 93 Abs. 1 und 2 – Wählbare Franchisen",
    "typ": "gesetz",
@@ -136,6 +178,13 @@
    "lizenz": "bundesrecht"
   },
   {
+   "id": "Q08",
+   "titel": "KVV Art. 95 Abs. 1bis und 2bis – Prämienreduktion bei höherer Franchise",
+   "typ": "gesetz",
+   "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_95",
+   "lizenz": "bundesrecht"
+  },
+  {
    "id": "Q09",
    "titel": "KVG Art. 64 Abs. 4 – Kostenbeteiligung für Kinder",
    "typ": "gesetz",
@@ -154,6 +203,20 @@
    "titel": "KVV Art. 104 Abs. 1 und 2 – Beitrag an die Kosten des Spitalaufenthalts",
    "typ": "gesetz",
    "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_104",
+   "lizenz": "bundesrecht"
+  },
+  {
+   "id": "Q12",
+   "titel": "KVV Art. 103 Abs. 4 – Wechsel des Versicherers während des Jahres",
+   "typ": "gesetz",
+   "url": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+   "lizenz": "bundesrecht"
+  },
+  {
+   "id": "Q13",
+   "titel": "KVG Art. 64 Abs. 6 – Abweichende Kostenbeteiligung für bestimmte Leistungen",
+   "typ": "gesetz",
+   "url": "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
    "lizenz": "bundesrecht"
   }
  ]

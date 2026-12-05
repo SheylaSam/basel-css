@@ -33,9 +33,9 @@ Neu bauen: `python3 src/training/css_dataset.py` (ohne Netz, deterministisch, Se
 
 ## Audio: lokal mit Piper statt ElevenLabs
 
-`src/voice/.venv/bin/python src/training/audio_piper.py` vertont alle 60 Fragen und Antworten (120 WAV, rund 44 MB) nach `build/css_audio/`, mit Manifest `audio_manifest_piper.jsonl`.
+`src/voice/.venv/bin/python src/training/audio_piper.py` vertont alle 500 Fragen und Antworten (1000 WAV, rund 333 MB) nach `build/css_audio/`, mit Manifest `audio_manifest_piper.jsonl`.
 
-- **Stimmen:** basel und aargau mit `d41k4n/piper-swissdial` (SwissDial v1.1, ETH, je eine weibliche Stimme), de mit `de_DE-thorsten-medium`. Andrea hat die Basler Stimme angehört: klingt nach Basel.
+- **Stimmen:** basel, aargau, bern und zuerich mit `d41k4n/piper-swissdial` (SwissDial v1.1, ETH, je eine weibliche Stimme), de mit `de_DE-thorsten-medium`. Andrea hat die Basler Stimme angehört: klingt nach Basel.
 - **Souverän:** läuft lokal, kein externer Dienst.
 - **Lizenz:** SwissDial-Stimmen CC BY-NC 4.0. Für das Hackathon-Training in Ordnung, für einen Betrieb bei CSS nicht. Die WAV-Dateien kommen darum nicht ins öffentliche Repo.
 - **Nur eine Stimme pro Dialekt:** Für `audio_dialect_classification` (Task F) ungeeignet, weil das Modell die Stimme lernen würde statt den Dialekt. Ein Split nach Sprecher ist nicht möglich. E, G und H sind brauchbar, F nicht trainieren.
@@ -46,3 +46,11 @@ Neu bauen: `python3 src/training/css_dataset.py` (ohne Netz, deterministisch, Se
 - **ElevenLabs:** keine Voice IDs, keine Audiodateien. Vorher klären: Darf die Ausgabe zum Training verwendet werden? Passt ein ausländischer Dienst zu den Regeln? `elevenlabs/voice_config.json` reserviert pro Dialekt eine Teststimme gegen Speaker Leakage.
 - **TTS-Text:** Zahlen sind hochdeutsch ausgeschrieben («dreihundert»), auch in der Mundart.
 - **Umfang:** Ausbau auf 100 Familien erst nach der Freigabe des Pilots.
+
+## Umfang v1 (Stand 5.12.2026)
+
+- 100 Fragenfamilien (css_0001–css_0100) × 5 Varianten: de, basel, aargau, bern, zuerich = 500 Dialoge.
+- Splits nach Familie (Seed 42): train 80, validation 10, test 10.
+- Alle 100 Familien bestehen die automatischen Prüfungen: Quellenbezug, Beträge nachgerechnet, keine Eval-Überschneidung (Jaccard < 0.35), keine hochdeutschen Formen, keine fremden Dialektmerkmale.
+- **Sprachlich geprüft:** nur Basel css_0001–css_0020 (Andrea). Offen: Basel css_0021–0100 (Andrea), Bern (Josip), Zürich (Sheyla), Aargau (niemand im Team).
+- **Fachlich geprüft:** noch nichts (`facts_verified: false`).

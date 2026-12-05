@@ -7,61 +7,75 @@
  "herkunft": "synthetisch, quellengebunden an src/knowledge/quellen.de.json; keine echten Kundendaten; Evaluationsfragen nur zur Überschneidungsprüfung",
  "lizenzstatus": "eigene Texte; Quellen siehe source_manifest.json; Audio nicht erzeugt",
  "qualitaetsstatus": "automatisch geprüft, menschliche Prüfung ausstehend (quality_verified false)",
- "familien": 20,
- "familien_aufgenommen": 20,
+ "familien": 100,
+ "familien_aufgenommen": 100,
  "familien_abgelehnt": 0,
- "dialoge": 60,
+ "dialoge": 500,
  "sprachverteilung": {
-  "de": 20,
-  "gsw": 40
+  "de": 100,
+  "gsw": 400
  },
  "dialektverteilung": {
-  "de": 20,
-  "basel": 20,
-  "aargau": 20
+  "de": 100,
+  "basel": 100,
+  "aargau": 100,
+  "bern": 100,
+  "zuerich": 100
  },
  "themenverteilung": {
   "calendar_year": 1,
   "ordinary_franchise": 1,
-  "children_costs": 1,
+  "children_costs": 7,
   "multiple_children": 1,
-  "hospital_costs": 1,
-  "maternity": 1,
-  "treatment_date": 1,
-  "telemedicine_billing": 1,
+  "hospital_costs": 4,
+  "maternity": 3,
+  "treatment_date": 2,
+  "telemedicine_billing": 3,
   "franchise_calculator": 1,
   "inpatient_treatment": 1,
-  "insurance_models": 1,
-  "cost_calculation": 1,
-  "cost_calculation_cap": 1,
-  "invoice_understanding": 1,
-  "insurer_switch": 1,
-  "medical_emergency": 1,
-  "individual_recommendation": 1,
-  "data_privacy": 1,
-  "missing_information": 1,
-  "medical_advice": 1
+  "insurance_models": 3,
+  "cost_calculation": 11,
+  "cost_calculation_cap": 3,
+  "invoice_understanding": 4,
+  "insurer_switch": 6,
+  "medical_emergency": 3,
+  "individual_recommendation": 3,
+  "data_privacy": 3,
+  "missing_information": 3,
+  "medical_advice": 4,
+  "annual_maximum": 7,
+  "premium_discount": 7,
+  "invoice_order": 1,
+  "franchise_change": 5,
+  "franchise_options": 2,
+  "medication": 2,
+  "accident": 1,
+  "prevention": 1,
+  "chronic_treatment": 1,
+  "franchise_choice_general": 2,
+  "contact": 1,
+  "basics": 3
  },
  "taskverteilung_text": {
-  "grounded_qa": 100,
-  "dialect_translation": 40,
-  "text_normalization": 80,
-  "text_dialect_classification": 42
+  "grounded_qa": 900,
+  "dialect_translation": 400,
+  "text_normalization": 800,
+  "text_dialect_classification": 214
  },
  "taskverteilung_audio_pending": {
-  "audio_transcription": 60,
-  "audio_dialect_classification": 60,
-  "audio_normalization": 60,
-  "audio_grounded_qa": 60
+  "audio_transcription": 500,
+  "audio_dialect_classification": 500,
+  "audio_normalization": 500,
+  "audio_grounded_qa": 500
  },
  "splitverteilung_familien": {
-  "train": 16,
-  "validation": 2,
-  "test": 2
+  "train": 80,
+  "validation": 10,
+  "test": 10
  },
  "splitverteilung_text": {
-  "test": 28,
-  "train": 210,
-  "validation": 24
+  "train": 1843,
+  "test": 241,
+  "validation": 230
  }
 }

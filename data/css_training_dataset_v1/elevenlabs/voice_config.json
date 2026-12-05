@@ -80,6 +80,58 @@
     "tempo": null,
     "verwendung": "test"
    }
+  ],
+  "bern": [
+   {
+    "slot": 1,
+    "voice_id": null,
+    "geschlecht": null,
+    "alter": null,
+    "tempo": null,
+    "verwendung": "train"
+   },
+   {
+    "slot": 2,
+    "voice_id": null,
+    "geschlecht": null,
+    "alter": null,
+    "tempo": null,
+    "verwendung": "train"
+   },
+   {
+    "slot": 3,
+    "voice_id": null,
+    "geschlecht": null,
+    "alter": null,
+    "tempo": null,
+    "verwendung": "test"
+   }
+  ],
+  "zuerich": [
+   {
+    "slot": 1,
+    "voice_id": null,
+    "geschlecht": null,
+    "alter": null,
+    "tempo": null,
+    "verwendung": "train"
+   },
+   {
+    "slot": 2,
+    "voice_id": null,
+    "geschlecht": null,
+    "alter": null,
+    "tempo": null,
+    "verwendung": "train"
+   },
+   {
+    "slot": 3,
+    "voice_id": null,
+    "geschlecht": null,
+    "alter": null,
+    "tempo": null,
+    "verwendung": "test"
+   }
   ]
  },
  "regel": "Slot 3 jedes Dialekts nur für Test-Audio, damit keine Stimme in Training und Test vorkommt (Speaker Leakage)."

@@ -1,6 +1,7 @@
 """Baut css_training_dataset_v1 (Weg A, LoRA-Feintuning Apertus) nach Josips Datensatz-Prompt.
 
-Variante 3 (Entscheid Andrea, Sa 5.12.2026): Hochdeutsch (de), Baseldeutsch (basel), Aargauerdeutsch (aargau).
+Variante 3 (Entscheid Andrea, Sa 5.12.2026): Hochdeutsch (de), Baseldeutsch (basel), Aargauerdeutsch (aargau),
+ergänzt um Berndeutsch (bern) und Zürichdeutsch (zuerich), die Josip und Sheyla prüfen können.
 Inhalt: src/training/familien_pilot.py (20 Fragenfamilien). Wissensbasis: src/knowledge/quellen.de.json.
 
     python3 src/training/css_dataset.py          # schreibt data/css_training_dataset_v1/
@@ -22,7 +23,23 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(Path(__file__).resolve().parent)]
 
 from core import berechne  # noqa: E402
-from familien_pilot import FAMILIEN  # noqa: E402
+from familien_pilot import FAMILIEN as _PILOT  # noqa: E402
+from familien_pilot_be_zh import ERGAENZUNG  # noqa: E402
+
+
+def _alle_familien() -> list[dict]:
+    """Pilot (mit Bern/Zürich ergänzt) plus alle Dateien familien_NN.py im selben Ordner."""
+    import importlib
+    aus = []
+    for f in _PILOT:
+        e = ERGAENZUNG.get(f["id"], {})
+        aus.append({**f, "frage": {**f["frage"], **e.get("frage", {})}, "antwort": {**f["antwort"], **e.get("antwort", {})}})
+    for p in sorted(Path(__file__).resolve().parent.glob("familien_[0-9]*.py")):
+        aus += importlib.import_module(p.stem).FAMILIEN
+    return aus
+
+
+FAMILIEN = _alle_familien()
 
 AUS = ROOT / "data" / "css_training_dataset_v1"
 VERSION = "1.0-pilot"
@@ -31,17 +48,25 @@ VARIANTEN = {
     "de": {"language": "de", "name": "Schweizer Hochdeutsch", "anrede": "Sie"},
     "basel": {"language": "gsw", "name": "Baseldeutsch", "anrede": "Si"},
     "aargau": {"language": "gsw", "name": "Aargauerdeutsch", "anrede": "Si"},
+    "bern": {"language": "gsw", "name": "Berndeutsch", "anrede": "Dir"},
+    "zuerich": {"language": "gsw", "name": "Zürichdeutsch", "anrede": "Si"},
 }
-# Formen, an denen sich die beiden Dialekte im Pilot unterscheiden (für Task C und die Prüfung).
+DIALEKTE = [v for v in VARIANTEN if v != "de"]
+# Formen, die nur in einem der Dialekte vorkommen (für Task C und die Prüfung «fremde Merkmale»).
 MERKMALE = {
-    "basel": re.compile(r"\b(Frangge|Joor|nit|kai|kaini|ibernimmt|kaa|hän|vyyl|iber|numme|kunnt|Kind|Kinder|nimm)\b"),
-    "aargau": re.compile(r"\b(Franke|Johr|ned|kei|übernimmt|cha|händ|vill|über|nume|chunnt|Chind|nümm|zahled)\b"),
+    "basel": re.compile(r"\b(Frangge|Joor|nit|kai|kaini|ibernimmt|kaa|hän|vyyl|iber|numme|kunnt|nimm|Kinder)\b"),
+    "aargau": re.compile(r"\b(Johr|ned|Kaländerjohr|Johreswächsel)\b"),
+    "bern": re.compile(r"\b(Dir|Öich|Öie|Öiere|nid|auso|viu|säuber|Ching|chöit|heit|sy|geit|jitz|Selbstbehaut|Spitau|zahlet)\b"),
+    "zuerich": re.compile(r"\b(nöd|dänn|wänn|gaht|staht|nüüt|Choste|Chöste|Chostebeteiligung)\b"),
 }
-# Hochdeutsche Formen, die in einer Mundart-Antwort nicht vorkommen sollten.
-HOCHDEUTSCH = re.compile(r"\b(nicht|einer|einen|keine|keinen|haben|zahlen Sie|Rechnung|Jahr|Franken|ich bin|Ihnen)\b")
+# Hochdeutsche Formen, die in einer Mundart-Antwort nicht vorkommen sollten («Jahr» ist in Bern und Zürich Mundart).
+_HD = r"nicht|einer|einen|keine|keinen|haben|zahlen Sie|Rechnung|Franken|ich bin|Ihnen"
+HOCHDEUTSCH = {d: re.compile(rf"\b({_HD}{'' if d in ('bern', 'zuerich') else '|Jahr'})\b") for d in ("basel", "aargau", "bern", "zuerich")}
+HOCHDEUTSCH["zuerich"] = re.compile(r"\b(nicht|einer|einen|keine|keinen|haben|zahlen Sie|Rechnung|Franken)\b")  # «ich bin» ist Zürichdeutsch
 # Dokumentierte muttersprachliche Freigaben (nur Sprache, nicht Fachinhalt).
 DIALEKT_FREIGABE = {
-    "basel": {"von": "Andrea (spricht Baseldeutsch)", "am": "2026-12-05", "umfang": "alle 20 Fragen und Antworten",
+    "basel": {"von": "Andrea (spricht Baseldeutsch)", "am": "2026-12-05", "umfang": "Pilot, 20 Fragen und Antworten",
+              "familien": [f"css_{i:04d}" for i in range(1, 21)],
               "korrekturen": ["css_0001 Frage: «wider» → «widr»"]},
 }
 SPLIT_ANTEILE = (("train", 0.8), ("validation", 0.1), ("test", 0.1))
@@ -106,8 +131,9 @@ def _zahlen(text: str) -> set[str]:
 def pruefe_familie(f: dict, q: dict) -> list[str]:
     fehler = [f"Quelle {i} fehlt im Korpus" for i in f["quellen"] if i not in q]
     erlaubt = set().union(*(_zahlen(q[i]["text"]) for i in f["quellen"] if i in q))
+    erlaubt |= {str(x) for x in f.get("abgeleitet", [])}  # aus Quellen gerechnet, z.B. 4 Tage × 15 Franken
     if r := f.get("rechnung"):
-        e = berechne(r["rechnung"], r["franchise"], r["bereits"], r["selbstbehalt_bereits"])
+        e = berechne(r["rechnung"], r["franchise"], r["bereits"], r["selbstbehalt_bereits"], kind=r.get("kind", False))
         for k, soll in r["erwartet"].items():
             if round(getattr(e, k)) != soll:
                 fehler.append(f"Rechnung: {k} ist {getattr(e, k)}, nicht {soll}")
@@ -122,13 +148,15 @@ def pruefe_familie(f: dict, q: dict) -> list[str]:
             fehler.append(f"{v}: Zahl ohne Beleg {sorted(fremd)}")
         if _zahlen(f["antwort"][v]) != _zahlen(f["antwort"]["de"]) and v != "de":
             fehler.append(f"{v}: andere Zahlen als Hochdeutsch")
-    for v in ("basel", "aargau"):
-        hd = HOCHDEUTSCH.findall(f["antwort"].get(v, ""))
+    for v in DIALEKTE:
+        text = f["antwort"].get(v, "")
+        hd = HOCHDEUTSCH[v].findall(text)
         if hd:
             fehler.append(f"{v}: hochdeutsche Formen {sorted(set(hd))}")
-        andere = "aargau" if v == "basel" else "basel"
-        if len(MERKMALE[andere].findall(f["antwort"].get(v, ""))) > len(MERKMALE[v].findall(f["antwort"].get(v, ""))):
-            fehler.append(f"{v}: mehr Merkmale von {andere} als vom eigenen Dialekt")
+        eigen = len(MERKMALE[v].findall(text))
+        for andere in DIALEKTE:
+            if andere != v and len(MERKMALE[andere].findall(text)) > eigen:
+                fehler.append(f"{v}: mehr Merkmale von {andere} als vom eigenen Dialekt")
     return fehler
 
 
@@ -189,7 +217,7 @@ def dialoge(familien, q, split) -> list[dict]:
                 "source_urls": [q[i].get("url") for i in f["quellen"] if q[i].get("url")],
                 "source_licenses": sorted({q[i].get("lizenz") for i in f["quellen"] if q[i].get("lizenz")}),
                 "voice_id": None, "audio_path": None, "speaking_style": "natural",
-                "dialect_verified": v in DIALEKT_FREIGABE, "facts_verified": False, "audio_verified": False, "quality_verified": False,
+                "dialect_verified": f["id"] in DIALEKT_FREIGABE.get(v, {}).get("familien", []), "facts_verified": False, "audio_verified": False, "quality_verified": False,
                 "split": split[f["id"]],
             })
     return zeilen
@@ -228,12 +256,12 @@ def sft_text(dlg: list[dict]) -> list[dict]:
         zeile(d, "text_normalization", "norm_a", f"Schreibe diesen schweizerdeutschen Text auf Hochdeutsch:\n{d['answer_text']}",
               hd[d["semantic_group_id"]]["answer_text"])
         # Task C: Dialektklassifikation, nur bei eindeutigen Merkmalen
-        andere = "aargau" if d["dialect"] == "basel" else "basel"
         for teil, text in (("q", d["question_text"]), ("a", d["answer_text"])):
-            eigen, fremd = len(MERKMALE[d["dialect"]].findall(text)), len(MERKMALE[andere].findall(text))
+            eigen = len(MERKMALE[d["dialect"]].findall(text))
+            fremd = sum(len(MERKMALE[a].findall(text)) for a in DIALEKTE if a != d["dialect"])
             if eigen >= 2 and fremd == 0:
                 zeile(d, "text_dialect_classification", f"classify_{teil}",
-                      f"Aus welcher Region stammt dieser schweizerdeutsche Text? Antworte nur mit dem Label (basel, aargau).\n{text}",
+                      f"Aus welcher Region stammt dieser schweizerdeutsche Text? Antworte nur mit dem Label ({', '.join(DIALEKTE)}).\n{text}",
                       d["dialect"])
     return aus
 
@@ -244,7 +272,7 @@ def audio_pending(dlg: list[dict]) -> list[dict]:
         pfad = f"datasets/audio/synthetic/{d['dialect']}/{d['id']}_v01.wav"
         for task, text, ziel in (
             ("audio_transcription", "Transkribiere die Aufnahme wörtlich.", d["transcript"]),
-            ("audio_dialect_classification", "Aus welcher Region stammt die Sprecherin oder der Sprecher? Antworte nur mit dem Label (de, basel, aargau).", d["dialect"]),
+            ("audio_dialect_classification", f"Aus welcher Region stammt die Sprecherin oder der Sprecher? Antworte nur mit dem Label ({', '.join(VARIANTEN)}).", d["dialect"]),
             ("audio_normalization", "Schreibe die gesprochene Frage auf Hochdeutsch auf.", d["normalized_text_de"]),
             ("audio_grounded_qa", f"Beantworte die gesprochene Kundenfrage in derselben Sprache bzw. demselben Dialekt. Verwende ausschliesslich den folgenden Quellenkontext:\n{d['source_context']}", d["answer_text"]),
         ):
@@ -316,8 +344,9 @@ def main() -> None:
     _jsonl(AUS / "quality/rejected_examples.jsonl", [{"semantic_group_id": f["id"], "gruende": befunde[f["id"]]} for f in abgelehnt])
     _jsonl(AUS / "quality/pending_review.jsonl",
            [{"id": d["id"], "dialect": d["dialect"],
-             "pruefen": ["fachlich"] + (["dialekt"] if d["dialect"] not in ("de", *DIALEKT_FREIGABE) else []),
-             "pruefer": {"de": "Sheyla oder Andrea", "basel": "Andrea", "aargau": "offen, niemand im Team"}[d["dialect"]],
+             "pruefen": ["fachlich"] + (["dialekt"] if d["dialect"] != "de" and not d["dialect_verified"] else []),
+             "pruefer": {"de": "Sheyla oder Andrea", "basel": "Andrea", "aargau": "offen, niemand im Team",
+                         "bern": "Josip", "zuerich": "Sheyla"}[d["dialect"]],
              "question_text": d["question_text"], "answer_text": d["answer_text"]} for d in dlg])
     (AUS / "quality/leakage_report.json").write_text(json.dumps({
         "eval_ueberschneidung": leak,
@@ -333,7 +362,7 @@ def main() -> None:
             "automatisch": "durchgeführt: Quellen-IDs, Rechnung nachgerechnet, Zahlen belegt, gleiche Zahlen in allen Varianten, "
                            "hochdeutsche Formen in Mundart, Dialektmerkmale, Duplikate, Split-Integrität, Überschneidung mit Eval",
             "ki_gestuetzt": "Inhalte von Claude geschrieben; keine unabhängige KI-Prüfung durchgeführt",
-            "menschlich": "Basel sprachlich freigegeben (siehe dialekt_freigabe); fachlich ausstehend (Sheyla oder Andrea); Aargau offen",
+            "menschlich": "Basel Pilot sprachlich freigegeben (siehe dialekt_freigabe); fachlich ausstehend (Sheyla oder Andrea); Bern (Josip), Zürich (Sheyla) ausstehend; Aargau offen",
         },
         "dialekt_freigabe": DIALEKT_FREIGABE,
         "gewichtung": {"fachliche_korrektheit": 0.30, "dialektauthentizitaet": 0.25, "natuerlichkeit": 0.15,
