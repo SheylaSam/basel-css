@@ -2230,6 +2230,34 @@ class NachreviewGruss(unittest.TestCase):
                      "Danke wie hoch ist die Franchise", "Bonjour combien je paie", "Ciao quanto pago"):
             self.assertIsNone(_nur_gruss(text), text)
 
+    def test_selbstauskunft_ohne_modell(self):
+        from unittest import mock
+
+        from core import antwort, llm
+
+        with mock.patch.object(llm, "chat") as chat:
+            for text, sprache in (("Was kannst du?", "de"), ("Wer bist du?", "de"), ("Hallo, was kannst du alles?", "de"),
+                                  ("Was chasch du?", "de"), ("Was machst du nicht?", "de"), ("Wie können Sie mir helfen?", "de"),
+                                  ("Qu'est-ce que tu sais faire ?", "fr"), ("Qui êtes-vous ?", "fr"),
+                                  ("Cosa sai fare?", "it"), ("Chi sei?", "it")):
+                a = antwort.answer(text, [], None)
+                self.assertEqual(a["grund"], "selbstauskunft", text)
+                self.assertEqual(a["sprache"], sprache, text)
+                self.assertEqual(a["typ"], "antwort", text)
+            chat.assert_not_called()
+        # Zuerst wer der Bot ist, dann was er nicht macht.
+        de = antwort.SELBST["de"]
+        self.assertTrue(de.startswith("Ich bin Ihr Sprachberater"))
+        self.assertLess(de.index("Ich erkläre"), de.index("Was ich nicht mache"))
+
+    def test_inhaltsfrage_ist_keine_selbstauskunft(self):
+        from core.antwort import _selbstauskunft
+
+        for text in ("Was kannst du mir zur Franchise sagen?", "Was ist eine Franchise?", "Wer bezahlt die Rechnung?",
+                     "Was kannst du bei einer Rechnung von 1000 Franken ausrechnen?", "Was machst du mit meinen Daten?",
+                     "Wie kannst du mir bei meiner Rechnung helfen?", "Qui paie la facture ?", "Cosa sai della franchigia?"):
+            self.assertIsNone(_selbstauskunft(text), text)
+
     def test_reiner_gruss_bleibt_gruss(self):
         from core.antwort import _nur_gruss
 

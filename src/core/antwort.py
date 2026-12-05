@@ -455,6 +455,12 @@ def _answer(text: str, verlauf: list[dict] | None, sprache: str | None, dialekt:
         # Nur der feste Antworttext geht ans Modell, nie der Text des Kunden.
         return _mit_dialekt(a, dialekt, s)
 
+    selbst = _selbstauskunft(text)
+    if selbst:
+        s = s or selbst
+        a = {"typ": "antwort", "text": SELBST[s], "quellen": [], "sprache": s, "grund": "selbstauskunft"}
+        return _mit_dialekt(a, dialekt, s)
+
     gruss = _nur_gruss(text)
     if gruss:
         s = s or _sprache_schnell(text)
@@ -547,6 +553,65 @@ mille molte tanti tutti buona giornata serata per lei molto gentile risposta""".
 
 # «Hilfe» allein ist ein Hilferuf, kein Dank; nur in der Wendung «für die Hilfe» höflich.
 _DANK_HILFE = re.compile(r"\b(für|pour|per)\s+(die|ihre|eure|votre|vos|l'|il vostro|la vostra)\s*(schnelle\s+)?(hilfe|aide|aiuto)\b", re.I)
+
+
+# «Was kannst du?», «Wer bist du?»: feste Selbstvorstellung statt Modellantwort. Vorher landete die Frage
+# beim Router als «nicht verlässlich beantwortbar» und bekam eine Übergabe mit dem Angebot erst am Schluss.
+# Nur die ganze Äusserung zählt (höchstens ein Gruss davor): «Was kannst du mir zur Franchise sagen?» ist Inhalt.
+_SELBST = re.compile(r"""^(?:(?:hallo|hoi|hey|grüezi|grüessech|guten\s+tag|salut|bonjour|ciao|buongiorno)\s+)?(?:
+    (?:was|wobei|wie)\s+(?:kannst|chasch|chasch|könnt|chönd|chönnt|können)\s+(?:du|dü|ihr|sie)
+        (?:\s+(?:mir|mer|mich|eigentlich|eigetlich|denn|überhaupt|alles|so|genau|nicht|nid|nöd|helfen|hälfe|mache|machen|tun))*
+  | wer\s+(?:bist|bisch|sind|sid)\s+(?:du|dü|sie|ihr)(?:\s+(?:eigentlich|eigetlich|denn|überhaupt|genau))*
+  | was\s+(?:bist|bisch|machst|machsch|macht|machen|mached)\s+(?:du|dü|sie|ihr)
+        (?:\s+(?:eigentlich|eigetlich|denn|überhaupt|genau|so|hier|da|nicht|nid|nöd|alles))*
+  | wofür\s+(?:bist|bisch|sind)\s+(?:du|dü|sie)(?:\s+(?:da|eigentlich|gut|zuständig))*
+  | was\s+kann\s+ich\s+(?:dich|di|sie|euch)\s+(?:alles\s+)?fragen
+  | stell\s+dich\s+(?:bitte\s+)?vor | stellen\s+sie\s+sich\s+(?:bitte\s+)?vor
+  | (?:qu\s?est\s?ce\s+que\s+)?(?:tu|vous)\s+(?:sais|savez|peux|pouvez)\s+faire(?:\s+quoi)?
+  | que\s+(?:sais|peux)\s?tu\s+faire | que\s+(?:savez|pouvez)\s?vous\s+faire
+  | qui\s+es\s?tu | qui\s+êtes\s?vous
+  | (?:che\s+)?cosa\s+(?:sai|puoi|può|sa)\s+fare | chi\s+sei(?:\s+tu)? | chi\s+è\s+lei
+)$""", re.X)
+
+
+_SELBST_FR = frozenset("qui es êtes tu vous sais savez peux pouvez qu est ce que faire quoi".split())
+_SELBST_IT = frozenset("chi sei è lei cosa che sai puoi può sa fare tu".split())
+
+
+def _selbstauskunft(text: str) -> str | None:
+    """Sprache der Frage nach dem Bot selbst («de», «fr», «it»), sonst None.
+
+    Die Sprache kommt aus dem Muster: Für «Qui êtes-vous ?» rät die schnelle Erkennung sonst Deutsch."""
+    if not text or re.search(r"\d", text):
+        return None
+    rein = " ".join(re.sub(r"[^\w\s]", " ", text.lower().replace("’", "'").replace("'", " ").replace("-", " ")).split())
+    if not _SELBST.match(rein):
+        return None
+    woerter = set(rein.split()) - {"hallo", "hoi", "hey", "grüezi", "grüessech", "guten", "tag", "salut", "bonjour",
+                                   "ciao", "buongiorno"}
+    if woerter <= _SELBST_FR:
+        return "fr"
+    if woerter <= _SELBST_IT:
+        return "it"
+    return "de"
+
+
+SELBST = {
+    "de": "Ich bin Ihr Sprachberater für allgemeine Fragen zur Krankenversicherung, eine KI. Ich erkläre Ihnen "
+          "Franchise, Selbstbehalt und die Jahresobergrenze, rechne eine Rechnung Schritt für Schritt durch und nenne "
+          "die offiziellen Quellen. Was ich nicht mache: Ich empfehle Ihnen keine Franchise und keine Versicherung, "
+          "gebe keinen medizinischen Rat und schaue keine persönliche Abrechnung oder Police nach. Dafür verweise ich "
+          "Sie an den Kundenservice. Was möchten Sie wissen?",
+    "fr": "Je suis votre conseiller vocal pour les questions générales sur l'assurance maladie, une IA. Je vous explique "
+          "la franchise, la quote-part et le plafond annuel, je calcule une facture étape par étape et je cite les "
+          "sources officielles. Ce que je ne fais pas : je ne vous recommande ni franchise ni assurance, je ne donne pas "
+          "de conseil médical et je ne consulte pas votre décompte ni votre police. Pour cela, je vous oriente vers le "
+          "service clientèle. Que souhaitez-vous savoir ?",
+    "it": "Sono il suo consulente vocale per domande generali sull'assicurazione malattie, un'IA. Le spiego franchigia, "
+          "aliquota percentuale e limite annuo, calcolo una fattura passo dopo passo e indico le fonti ufficiali. Cosa "
+          "non faccio: non le raccomando né una franchigia né un'assicurazione, non do consigli medici e non consulto il "
+          "suo conteggio o la sua polizza. Per questo la indirizzo al servizio clienti. Che cosa desidera sapere?",
+}
 
 
 def _nur_gruss(text: str) -> str | None:
