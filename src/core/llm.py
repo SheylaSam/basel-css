@@ -134,14 +134,14 @@ def chat(
             _messen(name, time.monotonic() - start, tokens if isinstance(tokens, int) else None, True, art)
             return _ohne_denken(inhalt)
         except urllib.error.HTTPError as e:
-            _messen(name, time.monotonic() - start, None, False, art)
             letzter_fehler = e
             detail = e.read().decode("utf-8", "replace")[:300]
-            # Gateway kennt response_format nicht: einmal ohne versuchen.
+            # Gateway kennt response_format nicht: einmal ohne versuchen (kein Ausfall, nicht mitzählen).
             if e.code == 400 and "response_format" in body and ("response_format" in detail or "json" in detail.lower()):
                 _json_modus_abgelehnt = True
                 body.pop("response_format")
                 continue
+            _messen(name, time.monotonic() - start, None, False, art)
             if e.code in (429, 500, 502, 503, 504) and versuch < versuche - 1:
                 warte = float(e.headers.get("Retry-After") or 1.5 * (versuch + 1))
                 time.sleep(max(0.0, min(warte, 10, _restzeit(timeout) - 1.0)))
@@ -149,7 +149,9 @@ def chat(
             raise LLMFehler(f"HTTP {e.code}: {detail}") from e
         except (urllib.error.URLError, http.client.HTTPException, OSError, KeyError, IndexError,
                 TypeError, UnicodeDecodeError, json.JSONDecodeError) as e:
-            _messen(name, time.monotonic() - start, None, False, art)
+            # Zeitüberschreitung, weil frist() nur wenig Restbudget liess: Fehler des Aufrufers, nicht von Apertus.
+            if not (rest < timeout and _ist_timeout(e)):
+                _messen(name, time.monotonic() - start, None, False, art)
             letzter_fehler = e
             if versuch < versuche - 1:
                 time.sleep(max(0.0, min(1.0 * (versuch + 1), _restzeit(timeout) - 1.0)))
@@ -164,6 +166,10 @@ _MESSUNGEN: collections.deque = collections.deque(maxlen=300)
 
 def _messen(modell: str, sekunden: float, tokens: int | None, ok: bool, art: str = "anfrage") -> None:
     _MESSUNGEN.append({"t": time.time(), "modell": modell, "s": round(sekunden, 2), "tokens": tokens, "ok": ok, "art": art})
+
+
+def _ist_timeout(e: BaseException) -> bool:
+    return isinstance(e, TimeoutError) or (isinstance(e, urllib.error.URLError) and isinstance(e.reason, TimeoutError))
 
 
 def _kurzname(modell: str) -> str:
@@ -199,8 +205,11 @@ def auslastung(fenster: float = 300.0) -> dict:
 _SCHWELLEN = {"8B": (2.0, 5.0), "70B": (4.0, 10.0), "hört mit": (5.0, 10.0)}
 
 
+_MIN_ANFRAGEN = 3
+
+
 def stufe(modell: str, median_s: float | None, anfragen: int, fehler: int) -> str:
-    if anfragen and fehler / anfragen >= 0.5:
+    if anfragen >= _MIN_ANFRAGEN and fehler / anfragen >= 0.5:  # ein einzelner Fehler macht nicht rot
         return "überlastet"
     if median_s is None:
         return "unbekannt"
