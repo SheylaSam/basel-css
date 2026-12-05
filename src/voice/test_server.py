@@ -1,7 +1,10 @@
+import time
 import unittest
+from unittest import mock
 
 from aiohttp.test_utils import TestClient, TestServer
 
+from voice import server as server_module
 from voice.server import create_app
 
 
@@ -134,6 +137,78 @@ class DialectTest(unittest.IsolatedAsyncioTestCase):
         events = await self.query(self.ws, 1, dialect="../x")
         self.assertEqual(events[-1]["type"], "conversation.error")
         self.assertEqual(self.calls, [])
+
+
+class VerstehenTest(unittest.IsolatedAsyncioTestCase):
+    """Apertus hört mit: das Ergebnis von verstehen() geht an answer(), Whisper bleibt Rückfall."""
+
+    async def start(self, understand):
+        self.calls = []
+
+        def fake_answer(text, verlauf, sprache=None, dialekt=None):
+            self.calls.append(text)
+            return {"typ": "antwort", "text": "ok", "quellen": []}
+
+        app = create_app(asr=FakeASR(), answer=fake_answer, source_loader=lambda s: [],
+                         understand=understand, to_wav=lambda a: b"RIFF" + a)
+        self.client = TestClient(TestServer(app))
+        await self.client.start_server()
+        self.ws = await self.client.ws_connect("/voice/ws")
+
+    async def asyncTearDown(self):
+        await self.ws.close()
+        await self.client.close()
+
+    async def turn(self):
+        await self.ws.send_json({"type": "audio.start", "turn": 1, "mimeType": "audio/webm", "speak": False})
+        await self.ws.send_bytes(b"\x00")
+        await self.ws.send_json({"type": "audio.end", "turn": 1})
+        events = []
+        while True:
+            event = (await self.ws.receive_json(timeout=5))["event"]
+            events.append(event)
+            if event["type"] in {"turn.complete", "conversation.error"}:
+                return events
+
+    async def test_apertus_fassung_geht_an_answer(self):
+        seen = {}
+
+        def understand(wav, whisper, sprache=None):
+            seen.update(wav=wav, whisper=whisper, sprache=sprache)
+            return {"text": "Korrigierte Frage", "quelle": "apertus", "grund": None}
+
+        await self.start(understand)
+        events = await self.turn()
+        self.assertEqual(self.calls, ["Korrigierte Frage"])
+        self.assertEqual(seen, {"wav": b"RIFF\x00", "whisper": "Frage", "sprache": "de"})
+        self.assertEqual(next(e for e in events if e["type"] == "transcript.final")["text"], "Korrigierte Frage")
+
+    async def test_whisper_bei_fehler(self):
+        def understand(wav, whisper, sprache=None):
+            raise RuntimeError("Gateway weg")
+
+        await self.start(understand)
+        events = await self.turn()
+        self.assertEqual(self.calls, ["Frage"])
+        self.assertEqual(events[-1]["type"], "turn.complete")
+
+    async def test_whisper_bei_langsamem_apertus(self):
+        def understand(wav, whisper, sprache=None):
+            time.sleep(0.6)
+            return {"text": "Zu spät", "quelle": "apertus"}
+
+        with mock.patch.object(server_module, "HEAR_BUDGET", 0.1):
+            await self.start(understand)
+            started = time.monotonic()
+            events = await self.turn()
+        self.assertLess(time.monotonic() - started, 0.5)
+        self.assertEqual(self.calls, ["Frage"])
+        self.assertEqual(events[-1]["type"], "turn.complete")
+
+    async def test_whisper_bei_leerem_ergebnis(self):
+        await self.start(lambda wav, whisper, sprache=None: {"text": "  ", "quelle": "apertus"})
+        await self.turn()
+        self.assertEqual(self.calls, ["Frage"])
 
 
 if __name__ == "__main__":
