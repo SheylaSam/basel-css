@@ -26,6 +26,9 @@ def fuers_sprechen(text: str) -> str:
     text = re.sub(r"\bCHF\s*(\d{1,3}(?:['’.]\d{3})+|\d+)(?:[.,](\d{1,2})(?!\d))?", chf, text)
     text = re.sub(r"(?<=\d)['’](?=\d{3})", "", text)  # 1'000 -> 1000
     text = re.sub(r"(\d)\s*%", r"\1 Prozent", text)
+    # Webadressen wie man sie sagt: «fedlex.admin.ch» -> «fedlex Punkt admin Punkt ch»
+    text = re.sub(r"\b(?:[a-z0-9-]+\.)+(?:ch|com|org|swiss)\b",
+                  lambda m: m.group(0).replace(".", " Punkt "), text, flags=re.I)
     return text
 
 

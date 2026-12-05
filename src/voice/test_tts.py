@@ -29,3 +29,12 @@ class FuersSprechenTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WebadressenTest(unittest.TestCase):
+    def test_domain_mit_punkt(self):
+        from voice.tts import fuers_sprechen
+
+        self.assertEqual(fuers_sprechen("Mehr auf fedlex.admin.ch und priminfo.admin.ch."),
+                         "Mehr auf fedlex Punkt admin Punkt ch und priminfo Punkt admin Punkt ch.")
+        self.assertEqual(fuers_sprechen("Die Franchise ist 2.500 Franken."), "Die Franchise ist 2.500 Franken.")
