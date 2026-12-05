@@ -1,16 +1,5 @@
 # Technical report — ClearCover, 404 Sleep Not Found
 
-<!--
-Status: 5 Dec 2026. The numbers do not come from one commit, see «State of the measurements» in section 1.
-Open before export to 404SleepNotFound_Report.pdf (decisions by Sheyla / Andrea / Josip, nothing invented here):
-  1. Demo video link (header)
-  2. Target architecture c) vs a), confirm in team (section 2)
-  3. Licence of the Meshy 3D model (section 3, Josip)
-  4. Exact commit hash of the submission (section 6)
-  5. Fix the statements on dialect review once Zurich is reviewed or the JSON is corrected
-Also check the length at 404SleepNotFound_Report.pdf: max. 6 pages without references.
--->
-
 - **Challenge partner:** CSS
 - **Challenge:** Voicebot for Swiss Health Insurance Customers
 - **Event:** On-site Basel
