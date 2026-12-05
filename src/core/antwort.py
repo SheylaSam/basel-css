@@ -526,6 +526,7 @@ def _rechnung_antwort(r: Route, ergebnis) -> dict:
             "rechnung": {**ergebnis.als_dict(), "schritte": rechenweg(ergebnis, s), "annahmen": ANNAHMEN[s]}}
 
 
+# Wer hier den deutschen Text ändert, zieht dialekt_saetze.json mit, sonst schreibt wieder Apertus um.
 JAHRESMAX = {
     "de": "Mit einer Franchise von {f} Franken zahlen Sie in einem Kalenderjahr höchstens {total} Franken selbst: "
           "zuerst die Franchise von {f} Franken, danach 10 Prozent Selbstbehalt, aber höchstens {sb} Franken. "
@@ -547,6 +548,7 @@ FUNDORT_FRAGE = re.compile(
     r"\bdove\b.{0,60}\b(ufficial\w*|legge|legal\w*|regole)\b|\b(informazioni|fonti) ufficial\w*.{0,30}\bdove\b",
     re.I,
 )
+# Wer hier den deutschen Text ändert, zieht dialekt_saetze.json mit, sonst schreibt wieder Apertus um.
 FUNDORT = {
     "de": "Verbindlich sind das Krankenversicherungsgesetz, Artikel 64, und die Verordnung über die Krankenversicherung, "
           "Artikel 103, beide auf fedlex.admin.ch. Verständlich erklärt das Bundesamt für Gesundheit Franchise und "
