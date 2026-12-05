@@ -360,6 +360,11 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         andere = {r.zahlen.get(k) for k in ("franchise", "franchise_bereits", "selbstbehalt_bereits")} | {700.0, 350.0}
         if wert is not None and wert not in andere:
             r.zahlen["rechnung"] = wert
+    # Mehrere Posten genannt: gerechnet wird mit der Summe, nicht mit dem ersten Posten.
+    werte = posten(text)
+    if len(werte) >= 2 and rechnungsbetrag(text) is None and (
+            r.zahlen.get("rechnung") is None or r.zahlen["rechnung"] in werte):
+        r.zahlen["rechnung"] = round(sum(werte), 2)
     hat_rechnung = r.zahlen.get("rechnung") is not None
     # Kinder: ohne genannte Franchise gilt keine (KVG Art. 64 Abs. 4, Q09).
     if r.kind and hat_rechnung and r.zahlen.get("franchise") is None and not r.franchise_ausgeschoepft:
@@ -367,6 +372,15 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
         r.fehlt = [f for f in r.fehlt if f not in ("franchise", "franchise_bereits")]
     _frueher_angerechnet(r, text, verlauf)
     hat_franchise = r.zahlen.get("franchise") is not None or bool(r.franchise_ausgeschoepft)
+    # Höchstbetrag pro Jahr bei bekannter Franchise: rechnet der Code (Franchise + Jahresobergrenze Selbstbehalt).
+    if (not sonderfall and not hat_rechnung and r.zahlen.get("franchise") is not None
+            and _JAHRESMAX.search(text) and (_JAHR.search(text) or _KOSTEN.search(text))
+            and not _RE["empfehlung"].search(text) and not _EMPFEHLUNG_FRANCHISE.search(text)
+            and not re.search(r"wählen|wechseln|choisir|changer|scegliere|cambiare|"
+                              r"prämie|rabatt|spar|prime|rabais|économ|premi|sconto|risparm", text, re.I)):
+        r.typ, r.absicht = "antwort", "jahresmaximum"
+        r.fehlt = []
+        return r
     # Rechnung mit allen nötigen Zahlen ist eine Antwort, keine Rückfrage.
     if not sonderfall and hat_rechnung and hat_franchise:
         r.typ, r.absicht = "antwort", "rechnung"
@@ -409,6 +423,49 @@ def rechnungsbetrag(text: str) -> float | None:
             ganz = re.sub(r"\D", "", m.group("ganz"))
             return float(ganz + ("." + m.group("dez") if m.group("dez") else ""))
     return None
+
+
+# Einzelne Posten einer Leistungsabrechnung (Musterrechnung: Konsultation 180, Labor 420, Röntgen 600).
+_POSTEN = re.compile(
+    r"\b(?:konsultation\w*|arztbesuch\w*|labor\w*|röntgen\w*|roentgen\w*|medikament\w*|physio\w*|ultraschall\w*|mrt|"
+    r"untersuchung\w*|behandlung\w*|apotheke\w*|notfall\w*|"
+    r"consultations?|analyses?|radiographies?|médicaments?|physiothérapie|"
+    r"visit[ae]|consult[ao]|analisi|radiografi[ae]|farmac[io]|fisioterapia)\b\W{0,3}"
+    r"(?:(?:über|von|für|de|du|di|da|per)\s*)?"
+    rf"(?:{_WAEHRUNG}\s*)?"
+    r"(?P<ganz>\d{1,3}(?:[ '’.\u202f\u00a0]\d{3})+(?!\d)|\d+)(?:[.,](?P<dez>\d{1,2})(?!\d))?",
+    re.I,
+)
+
+
+def posten(text: str) -> list[float]:
+    """Beträge direkt nach einer Leistung («Konsultation 180, Labor 420»). Erst ab zwei Posten aussagekräftig."""
+    werte = []
+    for m in _POSTEN.finditer(tausender(_datumsfrei(text))):
+        ganz = re.sub(r"\D", "", m.group("ganz"))
+        werte.append(float(ganz + ("." + m.group("dez") if m.group("dez") else "")))
+    return werte
+
+
+def postensumme(text: str) -> float | None:
+    werte = posten(text)
+    return round(sum(werte), 2) if len(werte) >= 2 else None
+
+
+def _rechnung_im_text(text: str) -> float | None:
+    """Rechnungsbetrag oder Summe der genannten Posten."""
+    wert = rechnungsbetrag(text)
+    return wert if wert is not None else postensumme(text)
+
+
+# Frage nach dem Höchstbetrag pro Jahr (Franchise plus höchstens 700 Franken Selbstbehalt).
+_JAHRESMAX = re.compile(
+    r"höchstbetrag|maximal\w*|höchstens|maximum|schlimmsten fall|am meisten|obergrenze.{0,40}\b(insgesamt|total|zusammen)|"
+    r"(insgesamt|total|zusammen)\b.{0,40}\b(obergrenze|höchst)|"
+    r"montant maximal|au maximum|au plus|au pire|importo massimo|al massimo|massimo|nel peggiore dei casi",
+    re.I,
+)
+_JAHR = re.compile(r"\b(jahr\w*|jährlich|kalenderjahr|année|par an|annuel\w*|anno|annu[ao]|all'anno)\b", re.I)
 
 
 def _norm(z: str) -> str:
@@ -486,12 +543,12 @@ def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
     z = r.zahlen
     if (z.get("rechnung") is None or z.get("franchise") is None or r.franchise_ausgeschoepft
             or z.get("franchise_bereits") is not None or z.get("selbstbehalt_bereits") is not None
-            or not _WEITERE_RECHNUNG.search(text) or rechnungsbetrag(text) is None):
+            or not _WEITERE_RECHNUNG.search(text) or _rechnung_im_text(text) is None):
         return
     frueher = []
     for n in verlauf:
         if n.get("rolle") == "nutzer":
-            wert = rechnungsbetrag(n.get("text", ""))
+            wert = _rechnung_im_text(n.get("text", ""))
             if wert is not None:
                 frueher.append(wert)
     if not frueher:
