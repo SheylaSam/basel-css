@@ -40,6 +40,10 @@ def main():
     parser.add_argument("--basel-stimme", action="store_true",
                         help="Lädt die lokale Basler Stimme (SwissDial, CC BY-NC 4.0) für «Im Dialekt sprechen»")
     parser.add_argument("--port", default="8765")
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="Bindungsadresse des Sprachservers (Entwicklung: 0.0.0.0 für physische Geräte)")
+    parser.add_argument("--allow-host", action="append", default=[], metavar="HOST",
+                        help="Zusätzlich erlaubter Host ohne Port (10.0.2.2 für Android-Emulator, LAN-IP für physische Geräte)")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
         parser.error("Python 3.11 oder neuer wird benötigt. Starten Sie mit python3.11 oder python3.12.")
@@ -92,7 +96,10 @@ def main():
         return
     subprocess.run([npm, "run", "build"], cwd=WEB, check=True)
     command = [str(python), "-m", "voice.server", "--asr-model", args.asr_model,
-               "--tts-model", str(voice), "--web-dist", str(WEB / "dist"), "--port", args.port]
+               "--tts-model", str(voice), "--web-dist", str(WEB / "dist"), "--port", args.port,
+               "--host", args.host]
+    for allowed_host in args.allow_host:
+        command += ["--allow-host", allowed_host]
     command += ["--core", args.core] if args.core else ["--demo"]
     if args.sources:
         command += ["--sources", args.sources]
