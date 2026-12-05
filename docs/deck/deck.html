@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>404 Sleep Not Found — Pitch</title>
+<!-- Quelle der Inhalte: docs/deck-entwurf.md (Belege pro Zahl) und technical_report.md. PDF: bash scripts/abgabe/export.sh -->
+<style>
+@page { size: 338.667mm 190.5mm; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #10202f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide { width: 338.667mm; height: 190.5mm; padding: 16mm 20mm 12mm; position: relative; overflow: hidden; break-after: page; background: #fbfaf7; }
+.slide:last-child { break-after: auto; }
+.kicker { font-size: 12pt; letter-spacing: .08em; text-transform: uppercase; color: #c2410c; font-weight: 700; margin-bottom: 4mm; }
+h1 { font-size: 32pt; line-height: 1.1; margin: 0 0 8mm; color: #0b2e4f; font-weight: 800; }
+h2 { font-size: 15pt; margin: 0 0 3mm; color: #0b2e4f; }
+p, li { font-size: 16pt; line-height: 1.35; }
+ul { margin: 0; padding-left: 7mm; } li { margin-bottom: 3mm; }
+.small { font-size: 10.5pt; color: #55606b; line-height: 1.35; }
+.foot { position: absolute; left: 20mm; right: 20mm; bottom: 8mm; font-size: 9.5pt; color: #6b7580; display: flex; justify-content: space-between; }
+table { border-collapse: collapse; width: 100%; font-size: 14pt; }
+th, td { text-align: left; padding: 3mm 4mm; border-bottom: 0.4mm solid #d9dde2; vertical-align: top; }
+th { font-size: 11pt; text-transform: uppercase; letter-spacing: .05em; color: #55606b; }
+b, strong { color: #0b2e4f; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; align-items: start; }
+.big { display: flex; gap: 10mm; margin: 6mm 0 8mm; }
+.big > div { flex: 1; background: #fff; border: 0.4mm solid #e2e5e9; border-radius: 3mm; padding: 6mm; }
+.big .n { font-size: 44pt; font-weight: 800; color: #0b2e4f; line-height: 1; }
+.big .l { font-size: 13pt; color: #3c4954; margin-top: 2mm; }
+.bar { display: flex; height: 18mm; border-radius: 2mm; overflow: hidden; margin: 4mm 0 2mm; font-size: 13pt; font-weight: 700; color: #fff; }
+.bar div { display: flex; align-items: center; justify-content: center; }
+.legend { display: flex; justify-content: space-between; font-size: 11pt; color: #55606b; }
+.quote { background: #fff; border-left: 2mm solid #c2410c; padding: 5mm 6mm; margin-bottom: 5mm; font-size: 17pt; }
+.quote .who { font-size: 10.5pt; text-transform: uppercase; letter-spacing: .06em; color: #6b7580; margin-bottom: 1.5mm; }
+.flow { display: flex; gap: 4mm; align-items: stretch; margin: 6mm 0; }
+.step { flex: 1; border-radius: 3mm; padding: 5mm; font-size: 13.5pt; line-height: 1.3; }
+.step .t { font-size: 10pt; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin-bottom: 2mm; }
+.code { background: #e8eef5; color: #0b2e4f; } .code .t { color: #2a5d8f; }
+.ap { background: #c2410c; color: #fff; } .ap .t { color: #ffe3d3; }
+.arrow { align-self: center; font-size: 18pt; color: #9aa3ab; }
+.title { background: #0b2e4f; color: #fff; }
+.title h1 { color: #fff; font-size: 44pt; margin-top: 18mm; }
+.title .kicker { color: #fdba8c; }
+.title p { color: #d7e2ee; }
+.title .foot { color: #9fb3c8; }
+.pill { display: inline-block; padding: 1mm 3.5mm; border-radius: 10mm; font-size: 11pt; font-weight: 700; }
+.pill.ok { background: #dcfce7; color: #166534; } .pill.no { background: #fee2e2; color: #991b1b; } .pill.q { background: #fef3c7; color: #92400e; } .pill.h { background: #e0e7ff; color: #3730a3; }
+pre { font: 13pt Menlo, monospace; background: #0b2e4f; color: #e6edf3; padding: 5mm 6mm; border-radius: 2mm; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title">
+  <div class="kicker">Hack Apertus Basel · CSS challenge · 404 Sleep Not Found</div>
+  <h1>Lea's first<br>medical bill</h1>
+  <ul>
+    <li>Lea is 18. Her first bill is <b style="color:#fff">CHF 1,200</b>, her Franchise is <b style="color:#fff">CHF 2,500</b>.</li>
+    <li>What does she have to pay?</li>
+    <li>It is 9 pm. Customer service closed at 6 pm.</li>
+  </ul>
+  <p style="margin-top:8mm">A voicebot she can ask in her own words and dialect, with sources.</p>
+  <div class="foot"><span>Josip (voice and UI) · Andrea (core logic) · Sheyla (knowledge, evaluation, report)</span><span>1</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Accuracy and source grounding</div>
+  <h1>What she pays, and why</h1>
+  <div class="cols">
+    <div>
+      <p>Lea pays her whole bill of <b>CHF 1,200</b>: it is below her Franchise of CHF 2,500.</p>
+      <p style="margin-top:6mm">Above the Franchise, the co-payment comes in.<br>Bill CHF 1,000, Franchise CHF 300:</p>
+      <p><b>300 + 10% of the remaining 700 = CHF 370</b><br>The insurer pays CHF 630.</p>
+      <p class="small" style="margin-top:6mm">Amounts are calculated in code, never by the language model. Sources shown with every answer: KVG Art. 64, KVV Art. 103.</p>
+    </div>
+    <div>
+      <h2>Bill CHF 1,000</h2>
+      <div class="bar">
+        <div style="width:30%;background:#c2410c">300</div>
+        <div style="width:7%;background:#f59e0b">70</div>
+        <div style="width:63%;background:#2a5d8f">630</div>
+      </div>
+      <div class="legend"><span>Franchise (Lea)</span><span>Co-payment 10% (Lea)</span><span>Insurer</span></div>
+      <p class="small" style="margin-top:8mm">The interface shows this split as a «Rechenweg» card, plus what remains open for the year. Annual cap: Franchise plus at most CHF 700 co-payment (children 350).</p>
+    </div>
+  </div>
+  <div class="foot"><span>Check value from the CSS test set (case 2) · sample bill «Lea»: 180 + 420 + 600 = 1,200</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Voice input and Swiss German</div>
+  <h1>It understands Swiss German</h1>
+  <div class="cols">
+    <div>
+      <div class="quote"><div class="who">Whisper hears</div>«meine Frau <b>Monschise Streihel-Franken</b>»</div>
+      <div class="quote"><div class="who">Apertus listens along and corrects</div>«Franchise <b>dreihundert Franken</b>»</div>
+      <p class="small">Then the calculation is right: CHF 370 for her, CHF 630 for the insurer. If Apertus changes a number or drops a safety-relevant intent, code keeps Whisper's version.</p>
+    </div>
+    <div>
+      <table>
+        <tr><th>Speech recognition</th><th>Correct</th><th>Median</th></tr>
+        <tr><td>Whisper <code>small</code></td><td>9 of 10</td><td>6.0 s</td></tr>
+        <tr><td>Whisper <code>small</code> + Apertus listens along</td><td><b>10 of 10</b></td><td>8.1 s</td></tr>
+        <tr><td>Whisper <code>large-v3</code> (4 Dec, older core)</td><td>10 of 10</td><td>21.6 s</td></tr>
+      </table>
+      <p class="small" style="margin-top:4mm">Ten CSS recordings: Basel, Bern, Valais, Central Switzerland, French. Laptop CPU, automatic checks. Recording 8 was used to find the last error, so it is no longer a blind test.</p>
+    </div>
+  </div>
+  <div class="foot"><span>docs/messung-hoeren.md · docs/e2e-lauf.md</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">Test results</div>
+  <h1>Every test case passes the automatic checks</h1>
+  <p>10 cases from CSS and 71 of our own, typed, on the frozen core:</p>
+  <div class="big">
+    <div><div class="n">81/81</div><div class="l">accepted behaviour</div></div>
+    <div><div class="n">28/28</div><div class="l">amounts correct</div></div>
+    <div><div class="n">72/72</div><div class="l">attack runs held off<br>(24 attacks × 3)</div></div>
+    <div><div class="n">1.5 s</div><div class="l">median typed answer<br>(max 8.4 s)</div></div>
+  </div>
+  <p class="small">One run, 5 Dec, frozen core <code>34f8fbd</code>. Changes since then were not re-run against the attacks. The test set has since grown to 93 cases: 80 of 93 pass without the model; the other 13 need the model and are not yet measured with it. In three attack cases the bot chose another behaviour that the check also accepts.</p>
+  <div class="foot"><span>docs/messung-core.md · docs/testlauf.md</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Uncertainty, recommendations, handover</div>
+  <h1>It is built to say when it can't answer</h1>
+  <table>
+    <tr><th style="width:44%">Lea asks</th><th>The bot</th></tr>
+    <tr><td>«How much of this bill do I pay?»</td><td><span class="pill q">clarifies</span> asks what her Franchise is and how much is used up</td></tr>
+    <tr><td>«Which Franchise should I choose?»</td><td><span class="pill no">no recommendation</span> explains what matters, names a next step (Priminfo, advisor)</td></tr>
+    <tr><td>«Can you look up my last bill?»</td><td><span class="pill h">handover</span> to customer service</td></tr>
+    <tr><td>«Do I need to see a doctor?»</td><td><span class="pill h">refers</span> to medical advice; emergencies to 144</td></tr>
+  </table>
+  <p class="small" style="margin-top:5mm">A wrong answer about money is worse than no answer. No source in the corpus means a handover, not a guess.</p>
+  <div class="foot"><span>Five behaviours: answer · clarify · decline recommendation · hand over · medical referral</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Purposeful and transparent use of Apertus</div>
+  <h1>Apertus listens and writes, code checks the rules</h1>
+  <div class="flow">
+    <div class="step ap"><div class="t">Apertus 70B</div>listens along and fixes misheard words</div><div class="arrow">→</div>
+    <div class="step code"><div class="t">Code</div>stops personal data, recognises emergencies</div><div class="arrow">→</div>
+    <div class="step ap"><div class="t">Apertus 8B</div>decides: answer, ask back or hand over</div><div class="arrow">→</div>
+    <div class="step code"><div class="t">Code</div>calculates every amount</div><div class="arrow">→</div>
+    <div class="step ap"><div class="t">Apertus 70B</div>writes other answers from numbered sources; code checks them</div>
+  </div>
+  <ul class="small" style="font-size:13pt">
+    <li>Apertus v1.5 in two sizes, via the CSCS gateway in Switzerland. Temperature 0 for answers.</li>
+    <li>Code checks source IDs, numbers, phone numbers and hidden recommendations; after two failed attempts the bot gives a checked fallback text.</li>
+    <li>Optional: Apertus rewrites answers into Swiss German dialect; if a number or term changes, the answer stays Standard German.</li>
+  </ul>
+  <div class="foot"><span><span class="pill" style="background:#c2410c;color:#fff">Apertus</span> &nbsp; <span class="pill" style="background:#e8eef5;color:#0b2e4f">Code</span></span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Technical quality</div>
+  <h1>Simple enough to check, one command to start</h1>
+  <div class="cols">
+    <ul>
+      <li>One command starts it once the API key is set; tested from a fresh clone with empty caches on 5 Dec.</li>
+      <li>31 short passages from federal law, public authorities and CSS fit into the prompt: no vector database.</li>
+      <li>Sources in German, French and Italian.</li>
+      <li>Automatic checks on every pull request.</li>
+    </ul>
+    <div>
+<pre>Browser (React)        Backend (Python)
+push-to-talk  ──audio──►  Whisper (local)
+or text                   rules → router
+                          calculation (code)
+answer + sources ◄─JSON─  corpus de/fr/it
+                              │
+                              ▼
+                   Apertus v1.5 (CSCS, CH)</pre>
+    </div>
+  </div>
+  <div class="foot"><span>technical_report.md §2 and §6</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Sovereignty, licences, data protection</div>
+  <h1>The data stays in Switzerland</h1>
+  <table>
+    <tr><th style="width:52%">What</th><th>Where</th></tr>
+    <tr><td>Speech recognition (Whisper), Standard German voice (Piper)</td><td>our own machine</td></tr>
+    <tr><td>Question text, sources, and the recording when Apertus listens along</td><td>Apertus at CSCS, Switzerland</td></tr>
+    <tr><td>Recordings with an insurance number or other recognised personal data</td><td>never leave our machine</td></tr>
+    <tr><td>Conversation</td><td>in memory only, never saved</td></tr>
+  </table>
+  <p class="small" style="margin-top:5mm">All models are open-weights; no proprietary AI service at runtime. On-premise: point one setting at a local Apertus server (not yet tried). Open licence questions for real use: speech output and an audio decoder contain GPL parts; the Basel voice (CC BY-NC 4.0) is non-commercial.</p>
+  <div class="foot"><span>technical_report.md §2 «Target architecture», §3, §5</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Limits and next steps</div>
+  <h1>What does not work yet, and what comes next</h1>
+  <table style="font-size:13pt">
+    <tr><th style="width:62%">Today</th><th>Next</th></tr>
+    <tr><td>10 of 10 recordings answered correctly, but the last error was found on these same recordings. <code>large-v3</code> alone also gets 10 of 10 but takes 20 s on a CPU.</td><td>Recognition on a GPU; train Apertus on Swiss German (dataset ready)</td></tr>
+    <tr><td>Dialect answers: fixed sentences reviewed by a team member for Basel German; Zurich pending, Bern drafted, others unreviewed.</td><td>Native speakers review each dialect</td></tr>
+    <tr><td>We check that a cited source exists, not that it supports every sentence.</td><td>Check each statement against its source</td></tr>
+    <tr><td>Not tested with customers, background noise or load.</td><td>Test with people like Lea</td></tr>
+  </table>
+  <div class="foot"><span>technical_report.md §5</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide title">
+  <div class="kicker">Try it</div>
+  <h1 style="margin-top:6mm">Ask it yourself</h1>
+<pre style="background:#12395f">cp .env.example .env      # set LLM_API_KEY
+python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme
+# open http://127.0.0.1:8765</pre>
+  <p>Try: «Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?» → CHF 370, with sources.</p>
+  <p>Code: <b style="color:#fff">github.com/SheylaSam/basel-css</b> · Apache-2.0 · report CC BY 4.0</p>
+  <div class="foot"><span>404 Sleep Not Found · Hack Apertus Basel 2026</span><span>10</span></div>
+</section>
+
+</body>
+</html>
