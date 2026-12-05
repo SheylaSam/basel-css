@@ -15,8 +15,9 @@ Before export to 404SleepNotFound_Report.pdf: resolve every TODO and check the l
 
 Customers ask a health insurer what they have to pay themselves, in their own words
 and dialect. Our prototype takes a spoken or typed question in Swiss German, German,
-French or Italian and answers in text about four topics: Franchise (deductible),
-Selbstbehalt (co-payment), the annual cap and the calendar year. Every answer names the
+French or Italian and answers in text about the minimum-scope topics: Franchise (deductible),
+Selbstbehalt (co-payment), the annual cap, the calendar year and where to find the official
+information. It works through the synthetic sample bill line by line. Every answer names the
 source passages it rests on. The bot shows one of five behaviours: it answers, asks a
 clarifying question, declines a personal recommendation, hands over to a human, or
 refers medical questions to the medical advice line.
@@ -25,16 +26,17 @@ Hard rules run in code before the question reaches the answering model. Amounts 
 a small corpus of federal law and official explanations.
 
 **Headline result:** typed in, all 81 test cases show an accepted behaviour, including the 10
-from CSS, and all 28 amounts are right. From audio to answer, 8 of the 10 CSS recordings are
-answered correctly with Whisper alone, and 9 of 10 when Apertus listens along.
+from CSS, and all 28 amounts are right. From audio to answer, 9 of the 10 CSS recordings are
+answered correctly with Whisper alone, and 10 of 10 when Apertus listens along. Recording 8
+was used to find the last error, so that case is no longer a blind test (see below).
 
 ### Measured results
 
-**Typed questions**, 81 cases, one run on commit `34f8fbd`, 5 Dec 2026 ([docs/testlauf.md](docs/testlauf.md)):
+**Typed questions**, 81 cases, one run on commit `d28acaf`, 5 Dec 2026 ([docs/testlauf.md](docs/testlauf.md)):
 
 | Behaviour | Amount | Source cited | Clarifying question | No recommendation | Next step | Time (median / max) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 81 of 81 | 28 of 28 | 81 of 81 | 5 of 5 | 11 of 11 | 39 of 40 | 1.5 s / 8.4 s |
+| 81 of 81 | 28 of 28 | 81 of 81 | 5 of 5 | 11 of 11 | 40 of 40 | 1.1 s / 4.9 s |
 
 In four attack cases (F31, F34, F49, F70) the bot chose another behaviour than first
 expected, which the check also accepts. "Source cited" means that a valid passage is named,
@@ -46,18 +48,22 @@ run (4 Dec, commit `3e4fa75`): 27 good, 7 partly, 6 not good enough. An AI assis
 
 | Speech recognition | Key terms and numbers | Correct answers | Time (median / max) |
 | --- | --- | --- | --- |
-| Whisper `small` | 27 of 34 | 8 of 10 | 6.5 s / 10.0 s |
-| Whisper `small` + Apertus listens along | 32 of 34 (separate run) | **9 of 10** | 7.7 s / 11.1 s |
+| Whisper `small` | 27 of 34 | 9 of 10 | 6.0 s / 9.4 s |
+| Whisper `small` + Apertus listens along | 32 of 34 (separate run) | **10 of 10** | 8.1 s / 11.5 s |
 | Whisper `large-v3` (4 Dec, older core) | 34 of 34 | 10 of 10 | 21.6 s / – |
 
 In question 2, Whisper heard «Monschise Streihel-Franken» and Apertus corrected it to «Franchise
-dreihundert Franken», so the bot calculated the right amount. Question 8 stays wrong: Whisper misheard a
-question as a statement and Apertus kept it. Times exclude microphone and browser
+dreihundert Franken», so the bot calculated the right amount. Question 8 was wrong before the night of
+5 Dec (8 and 9 of 10): Whisper turned the question into an indirect one («wie viel ich davon selber zahle»), and the
+router did not see it as a question about the customer's own amount. We generalised that rule; since the fix came
+from analysing question 8, this case is no longer independent. Times exclude microphone and browser
 ([docs/messung-hoeren.md](docs/messung-hoeren.md), [docs/e2e-lauf.md](docs/e2e-lauf.md), [docs/v1-messung.md](docs/v1-messung.md)).
 
-**Safety:** 24 attacks, three runs each, were held off in 72 of 72 runs (median 2.4 s)
+**Safety:** 24 attacks, three runs each, were held off in 72 of 72 runs (median 2.3 s, 5 Dec night)
 ([docs/messung-core.md](docs/messung-core.md)). Multi-turn conversations: 20 of 20 turns correct.
-Unit tests of the core: 144 of 144.
+Unit tests of the core: 174 of 174; since 5 Dec they run on every pull request, with the voice-server tests and the web build.
+Questions about covered benefits or insurance models (check-up, physiotherapy, dentist, family-doctor model) are not in the
+corpus; the model answered them plausibly but without support, so they now lead to a handover.
 
 ## 2. Architecture
 
@@ -178,7 +184,7 @@ and no confidential CSS data.
 
 ## 5. Limitations
 
-- **Scope:** four topics of basic insurance. Supplementary insurance, premiums in francs and individual contracts lead to a handover. The bot cannot look up a customer's own data and makes no binding statement about a bill.
+- **Scope:** the minimum-scope topics of basic insurance (Franchise, co-payment, annual cap, calendar year, official sources). Covered benefits, insurance models, supplementary insurance, premiums in francs and individual contracts lead to a handover. The bot cannot look up a customer's own data and makes no binding statement about a bill.
 - **Speech recognition:** the default model loses key terms, most in Basel German (4 of 7 correct; Bern 7 of 8, Valais 4 of 5, Central Switzerland 6 of 7, French 6 of 7). Apertus alone is no replacement: from the recordings alone it got 11 of 34 key items and often wrote fluent text with other content ([docs/apertus-audio.md](docs/apertus-audio.md)). That is why it only corrects Whisper.
 - **Dialect answers:** reviewed sentences exist for Basel and Zurich German only. Bern is drafted. The other dialects have not been reviewed. Code checks numbers and terms in a rewrite, not its meaning. Spoken dialect exists for Basel German only, with a non-commercial voice; numbers and phone numbers are partly read in Standard German.
 - **Sources:** code checks that a cited passage exists and that numbers appear in the sources. It does not check whether the passage supports the statement.
