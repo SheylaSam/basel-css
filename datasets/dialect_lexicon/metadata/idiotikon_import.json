@@ -1,0 +1,821 @@
+{
+  "count_available": 162031,
+  "pages": [
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0000000.json",
+      "sha256": "567c8721fded56914a5b685d98f6f06f4638ad40cd6755f5cb8cc8c4b54b3bf0",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0001000.json",
+      "sha256": "4a5efcd15bf3d7bcd89f06b2c0ecb7524e5630f08f8990f6b008828e2cd94a9b",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0002000.json",
+      "sha256": "49a9dbc09ffbe1ea2057a3b77bb492303d15a63d76c7caedf30ab130d5da224a",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0003000.json",
+      "sha256": "fd0ac40ac4e76ed0e84b466d964ca65a9dda9256356f4c395aa4e3898b286430",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0004000.json",
+      "sha256": "f68cf320a09c27a700e9acd26802a05072bff5aef2b6e69fb051c12ba0af6a0c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0005000.json",
+      "sha256": "e1a84bf2bc6755b6dadf8815d0def9455bcf40b2343358bc938278d725e01fb8",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0006000.json",
+      "sha256": "d8593833b044ba367f1f79725c246204047f015b0416083d3a155abe82aeb12d",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0007000.json",
+      "sha256": "d663ae0ad44e8159b091fffc1ef2c4343fb204ad7ff0501894268a30ff24575a",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0008000.json",
+      "sha256": "bf53d7a86d56efa7d035da60bdc1888287ee52baa28502857bd1a6dd813841b2",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0009000.json",
+      "sha256": "b2714fcfa03ce52bbbea5ddbbb376800bb309a06d4e31dc2e3b33acef74512b9",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0010000.json",
+      "sha256": "1f607f6bbd6484116268372d5c21d363e73e21c31961e59943c022bdfbdde981",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0011000.json",
+      "sha256": "25b96e41eae38e1a71522ffb3fbbe523663da20feb2202be28a900bbff1e8628",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0012000.json",
+      "sha256": "adb44433979b0fcf3aa424d28c98cf910b45305a0f0f9af48dfcbcbcbc54edc0",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0013000.json",
+      "sha256": "a001b3640d02c0b1bbe58eace4b6a1c607bd1ac55e0426925e2e1786a7e9e637",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0014000.json",
+      "sha256": "b0fcb795f6dda1b2295197b4a2d5d0ef6709f2926e97d9049fd55bbcf6e2a885",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0015000.json",
+      "sha256": "4f810bf8bc6c0e1c320092b8f58c46f87021941df07cc0496fec974d425fa1c4",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0016000.json",
+      "sha256": "85a60f5e9313dee30d0b6d486d9a34eb2216451f3f035a7e5de650ade591f628",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0017000.json",
+      "sha256": "49250e9386fc6caec9e209fbd157056930f89ae44940f77af3ba6f1ac91fa71d",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0018000.json",
+      "sha256": "fa830807689a363304960e70af2f2364667fe25759500b01f57a2642b810c764",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0019000.json",
+      "sha256": "0f2493f023f43947512882c438285a7d67f6c28b64cceed15994bbbb96b6ce58",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0020000.json",
+      "sha256": "a94de56ea9e8eeb15df86e118e292706d3432e7e8979e10d5ef8ef1b907e0409",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0021000.json",
+      "sha256": "6173f323fa3246ac29a15cdc2009db1938d043f3697a4079f3ddaa7fda7babcf",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0022000.json",
+      "sha256": "8177cbf23351a1a5c03c6f054adbf51a8e5ab0421ad222f5600e85747bbc2481",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0023000.json",
+      "sha256": "5eb248055c434d1d0bb8523806467b8a2ccfeb1518e79c0362b4bd17fc687dcd",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0024000.json",
+      "sha256": "f40298bf5fd880d518d7f5b61eb6461340886f3401f9be8d971041ccf8d998fd",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0025000.json",
+      "sha256": "c9bbb2125e490ad489e40d10ece8430fb17495a3d73c3d77cb754ec7e73d9110",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0026000.json",
+      "sha256": "7e48649295842ac349ac43bcd51ade8057eb2c2609641bb60f305ff04cc045db",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0027000.json",
+      "sha256": "3ba8e8246463f1f7a755490905fbc8acb8a583ec8d70263ba3610ff2720674c5",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0028000.json",
+      "sha256": "f075b2f53ac56a78b459eb86477ec24a9d218cb4e2e78982bd31dbda27248fba",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0029000.json",
+      "sha256": "00b3c3fe3d697114574ac4f11fcb37ee0e168115b9349806ea06519eaf5e0da4",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0030000.json",
+      "sha256": "94ca8b8f21533b1567a46ded6bbf535896e5d5e068206690a7a798ec1597077f",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0031000.json",
+      "sha256": "89aa45c13daae621f6c7a50b6f14ccf8c6d72aa449ca19178fad725d063930e2",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0032000.json",
+      "sha256": "f14d422d3f573440a9e5512d68e3f6ac206f574f7afa1a46fe5f8025b6982365",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0033000.json",
+      "sha256": "735655bc0cafd504ef191d28311c85ba983a78d3e821ae1cb7e41c604249fab2",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0034000.json",
+      "sha256": "4ebc6a79a9d8c87e08e1572d8e6ceb6958d051b85876bd4c314808e1b403d515",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0035000.json",
+      "sha256": "61212b907fa75be06c85de7fd868982c6c943571a4e84a573b38d09fca9eddd7",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0036000.json",
+      "sha256": "c76f1e296f34c1859641d24ef8288299d7c47d8c0c51a1d1010c7473c1a26168",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0037000.json",
+      "sha256": "a9d61850cbd4bf104f3d168f4659b0d5854f6b92bdb92e65807416d075e3e73b",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0038000.json",
+      "sha256": "9d7fcf3406187328d577d15f851a98583fe32a15f1dbf578a02cd223101c0cca",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0039000.json",
+      "sha256": "cc195fd6479438f0c80430b8b630210ea464ed8dc14809fff783040b64f54b0c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0040000.json",
+      "sha256": "03ad33861b846fd228d5db9c99c33d6c6aa7fb1e6b97c1dfe28c46ff00dd7dd0",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0041000.json",
+      "sha256": "f4a816edd811616d455a3e22a9d0171152de8b3c279cd0d4341e4a3953b330b7",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0042000.json",
+      "sha256": "4731299af49583b0e4619befa739ba31644e516319918c802f22025c1b9ee5e8",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0043000.json",
+      "sha256": "375b86784d73f5e65cb4b3028752dedef150f6430a25cb388c53e69221c66ba1",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0044000.json",
+      "sha256": "79dfc3dc5dc7cde42ac59cda3ccc830ed2b262539f7e94d8bb4832fbdcb031a4",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0045000.json",
+      "sha256": "5cf77473ebde80f9e22349e0c75219d27c0196b74a411266e48ed64099abcc35",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0046000.json",
+      "sha256": "62f8aa6c69f5fc9617756afd3b55716b64f85a6a946518a4c98e3196006d7e40",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0047000.json",
+      "sha256": "395cbd39a4746e080cf36e929d06722b432661eb4de6ec81b030ea828e623d19",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0048000.json",
+      "sha256": "1ba7a101a2b9b21ea21878281ccbbd048bda3e3050eac3d7d72b240e9634c621",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0049000.json",
+      "sha256": "be739e6e61ad5458f70d9d3a043abb03a956c4fee9429d486400cd09a340bec8",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0050000.json",
+      "sha256": "ba1df87b9e2c48fd392aedd6952921f874ccfdd11c0b1ef9e29694e68cb0202c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0051000.json",
+      "sha256": "4795e69e0e7b451d5937417099a2643829d0f1be4575b32f95233e3a238e006b",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0052000.json",
+      "sha256": "a6ac40f30f51b3192d6d1b2a8c3ffa943826f4456162c63ef09c4be1fe8109f7",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0053000.json",
+      "sha256": "b7701af07c00a7f2e1fd499afbffb51c1122cb26ff99c409883c5ea53b558ecd",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0054000.json",
+      "sha256": "f07b3a51923514ab695b92b10e7328e1466630368a60eb0904a249e0dad9db04",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0055000.json",
+      "sha256": "b56eac26320f779f9e526aeacbd6063182cfdb832f21af6ea3bd322cd59c1f0b",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0056000.json",
+      "sha256": "8dba33ad2b240a4134fe37728661046c15931d8ebffe7a1950c4c5bcd7beed02",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0057000.json",
+      "sha256": "58c7a73f3e338065d41d498449f18962043214af9f068756010ad9f8512bf1bc",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0058000.json",
+      "sha256": "9eb48f217f35aba8f0826789b49a8a4c70172335ee0eecb05cf12b7c8177d975",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0059000.json",
+      "sha256": "4888ab5d4c9b3c82ae75537b7b0f75a7749c95ae21b1a21b6b152e0205fbe8e2",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0060000.json",
+      "sha256": "34ff67d4447e8454468bf0b895dd09ad399ad8f5be8241bffdcf9896f2ecac07",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0061000.json",
+      "sha256": "8caaadc57c1f8fbaf720d785752bb3af6fe04c2ccea5ea7cf933f4e4cbe06a5f",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0062000.json",
+      "sha256": "14a43981127d392b19409d750b62d9701737de569b6fa21ff235e76e0fdfb94d",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0063000.json",
+      "sha256": "c6f4f2793bfab9bf739f559a6fadc2b0c8aaec5ace055154229af1fc903003eb",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0064000.json",
+      "sha256": "8a35515473dacb696ea05af01c53565c6895955dbc5e66031725925bbdcdc90c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0065000.json",
+      "sha256": "34a2c917185ca86c657ddc8e08dc465ec31d2be755d85c8f63d261e6b18a6027",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0066000.json",
+      "sha256": "726ae4e598c9f9b8f3e986c7d2510517cbf3de9bfb84360ebaa6dac099ea1a4e",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0067000.json",
+      "sha256": "f9ccaed8a235c7b252ee6f144c99248e2d4fdd8948b1e5bbb2574c13a8b3a491",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0068000.json",
+      "sha256": "c5381854e5dfadfbfcf2a9aa6f995c7fe18337481b8c993d15da47632845d615",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0069000.json",
+      "sha256": "efb68203810406d45ee8f286338c36d9bec92f6edc1e90bfcc991ecbc0c44d34",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0070000.json",
+      "sha256": "3303c3cc9b8d20fe12191f5f8b87c0a2352140b28abf96cd5f4df2439c4551be",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0071000.json",
+      "sha256": "ed2318b7b0abbc58b549e20d882ee8a1a567e980c74d271766af617d6916f36d",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0072000.json",
+      "sha256": "8325b3203dfca3b94a9e36a66063cc64739c1116a9f012c5c6bfce02ae4535d7",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0073000.json",
+      "sha256": "baf3a607408333eaaa1496b017da01db438735557e6369e0f51308ccf0c2f0ba",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0074000.json",
+      "sha256": "106b020fe767d25e836f459aa55438df0d01d5fee301d462d2ba595ad30a294b",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0075000.json",
+      "sha256": "311a4978f0417c12ce2ac7656865d883dcffbeeccfabf17ac34172803a86d61c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0076000.json",
+      "sha256": "3c7db093c5e1afaaba4f00cb6b57e842200fcc6e85c778b5d9c3becaa7694b61",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0077000.json",
+      "sha256": "e58ac0c5e7812f2d39cc409cc88e4426f283d0ba75515c22b7f760f7ab291aea",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0078000.json",
+      "sha256": "583615c92f717c5968c2148e6ab4ec3fcd46a81a96f259ba70faf8d33aad58bb",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0079000.json",
+      "sha256": "3485cc730eff58674296df6cf8cd1f1b1984caf22eebb9b995092b9d9c70d3ce",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0080000.json",
+      "sha256": "128f7d93cc8fec517b949006c36a7a3f4751e3574726fc104af34bbc37b23267",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0081000.json",
+      "sha256": "9d0b58cd1a712ab8fb6a41b6558e3f6491deb315677ff74fee0412bd4613470c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0082000.json",
+      "sha256": "bb76130acaf0c8083f214d00850147216c723bc9747d239c4207677d9b12bf3c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0083000.json",
+      "sha256": "f1ded63dc19ca6329ea0f411fdc213c33d4557262c8b16efea8efced32c1512a",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0084000.json",
+      "sha256": "8e25d5deb4e967ea8d1a9ac69cc7fea07c0f7f19df26401704928528a09e3551",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0085000.json",
+      "sha256": "c0137d87935d31a990fecc8ffa623bc0231cccf358ef71042b41de7cad9c2fea",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0086000.json",
+      "sha256": "5940288212ff758c205146109428114296acf5a21f2a31e90e174bc5119659d2",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0087000.json",
+      "sha256": "ebf6a6250971b5c93c5c77c617b2578cfdb1411f3ed004393628541b929ed061",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0088000.json",
+      "sha256": "86c2457a53c879f69b8f9f73ab6a0e85c4816ff59f1a7202e4e5c717b78bf024",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0089000.json",
+      "sha256": "6f4d429e2e4f213dff53c88ca946cd55e81e5ba19f632f70350cdf064c1dc408",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0090000.json",
+      "sha256": "610a91666bb73b707733eeff28f59e75a9fdc7c63bade56885a926fab0cfeb04",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0091000.json",
+      "sha256": "da1de9eace70879739de88ab2325e44640410b53d6d0c7fddbc9b2b4297c381c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0092000.json",
+      "sha256": "0420af199bcc65066ba7b072ae99bef6cf0e753720201b4971d882a1e47c0eaa",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0093000.json",
+      "sha256": "0794074df046ad5a7b6dcba4cae1d5e33f5e5abc94dab1113eb1a2f193763351",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0094000.json",
+      "sha256": "d4e3c7ab7f67569a55505ed0ae3047fc0ed4a5bb0f40f442b81254d9b8dffdba",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0095000.json",
+      "sha256": "a2463e7413e7318f30c9fc0a27d0a76c407c6decd48308d8a17b2e78d6f215dd",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0096000.json",
+      "sha256": "cdb371afd7ea3bc5b44341493b7c9eafb55dd11815dd5c47e01232108420f513",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0097000.json",
+      "sha256": "880ad559d7be50d3d69c557373524e4519ecca2ebf4a8c02aa19b228c79874a5",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0098000.json",
+      "sha256": "9c39ef732045d9b975ce363f93276a0086a7ff20c3e61036924392e0e6413420",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0099000.json",
+      "sha256": "1391f31509d68a879eaa6d1d00c4a6f9a5ca13a187529d4e1c112a67dcc58d5a",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0100000.json",
+      "sha256": "4cf3719b5c6970441cafcaf254d8633d0cce776741f7e3168ad8b0bfc8d8cd53",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0101000.json",
+      "sha256": "1525b5dc99434c63c77c55dc588dad85fbef83fcef4457debfcd0212d61b88f9",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0102000.json",
+      "sha256": "986ec32ffc0269807ffe4a43f54cc3d18162f67d84b9cef8832928b1f3f4924f",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0103000.json",
+      "sha256": "c56999ebbd85fb2e9a51c1996871479ec4232f1b5b7b04ef26fc151ed829e56d",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0104000.json",
+      "sha256": "771416dc27ce73bb3977c4ce6930108ef4422e3c9a21c56accab5959278fe2c2",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0105000.json",
+      "sha256": "b350183f23278e1a337a94d16b2b100ab2293b68f7369759661d06d3511cd5e3",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0106000.json",
+      "sha256": "e71e9d018ca53401454260c4de5b75068da113df90916819d70ff7b52d7e8b51",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0107000.json",
+      "sha256": "db6727f2be540e0472e052849578ed5135ab04e685cf243de7df490de0507c55",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0108000.json",
+      "sha256": "22af386dceb7418eb775ae51144207f9778fbfd5a10931b446f36a7f28b0f536",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0109000.json",
+      "sha256": "9f1938dfbe3083c1b7282e96f91f77efb1da4324f2198b08c007af0100eb03ea",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0110000.json",
+      "sha256": "26900e9ecfa46da911576de673d13891774802b1af2a5a65b259b9d6e788d964",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0111000.json",
+      "sha256": "bc4ef70af4f1a305c075d52a225da827d31d97c6ab1913aa8990617586a48c99",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0112000.json",
+      "sha256": "e02808c5f622b0fd7b68381601c2c9a6b0f551b77313d17b017c002135e50b0d",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0113000.json",
+      "sha256": "d9fe838195c4ce68321087692e6b49e8e5260c7a5497445c4e7709b7eee84cd9",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0114000.json",
+      "sha256": "7aaf0c451a1b63fc1dcc55508bf7219126134dc528c7a3ac7f453a8ab0cbb44c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0115000.json",
+      "sha256": "6a841773aca363a45627ebaf300608aa1916936ef2760a37d9c8370f689a9549",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0116000.json",
+      "sha256": "917cec12292c2237ff468ebf0abcd5dff8d50decc1c24dd573538b97fb9dbd9a",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0117000.json",
+      "sha256": "6af8cf198c48c1e318c7c302614d02b3e4075db0de9446aecca261da2f743462",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0118000.json",
+      "sha256": "935fb120f6967731617fbab03dd8d07085c252270d22be27b405057d779dba3b",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0119000.json",
+      "sha256": "8d0947df237d4ea729332146858590f739617f7480c445f566a1b72457e5f5d2",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0120000.json",
+      "sha256": "c101aff218086fda68654ed82a00086adecf04900b9903cb5b559cf96ef8b2f4",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0121000.json",
+      "sha256": "f92112755bbae89aaee4d5d2a8ce03223d9ce164432d6dce4ce307c94cdfc0b8",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0122000.json",
+      "sha256": "3cdfcce01fb461a50293f08b85981cf73b70c67fdd0e6330cd9b74a46a23783b",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0123000.json",
+      "sha256": "dbbb9bf5f468e46f52c3f04611db8e48e12a1b35a7db34dca1b7f85a351ff058",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0124000.json",
+      "sha256": "e6c4b5b61c290a10e1c475cb611a55299214948f7fb8f84ac01042f28d95f3e7",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0125000.json",
+      "sha256": "01562a2da4a71ba05e6bcc55254c6fbfe6579a8708cded8d60ace821a50d2b5b",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0126000.json",
+      "sha256": "2c7c99acc60763f24be07fb508472c30eeb48eb9fa3e6ce9f58514f3b24f4387",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0127000.json",
+      "sha256": "063aed790fd15e773a40e0c4f4cbf5330efb586e3bc8b407520c90e1bca9ee6c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0128000.json",
+      "sha256": "fb80bc87c537f2995f53a4c4db8154204f26ce4692c36b09f336e1d240bf8e3e",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0129000.json",
+      "sha256": "12e4aab05f6eeeec23e1d077300394295699c0e5a2278fd193e9baacf7c936a6",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0130000.json",
+      "sha256": "1092acbfacb09d7b9dea5e687938555def7ae91807cf50af80abe2cdc551ae06",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0131000.json",
+      "sha256": "c0798f7d0238aa143e2cd6d0fe63d70cefbc051f6101bd7f3b09aa1fc38632b0",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0132000.json",
+      "sha256": "42446ea63878f69eefde4f18c949876c94259295ba17ae95986d516d0bfdc7f6",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0133000.json",
+      "sha256": "d180ea96c143008260f96ebd9bd334274e36d3dc658848b4768ddb71d02e6754",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0134000.json",
+      "sha256": "9b591436d0519ea334e9fe7f53c10705d95624125e215c5a6a1bd3b082e8eaf4",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0135000.json",
+      "sha256": "a7930cca0b1790f7e9f20be23b40251eee013791019c87c70fb8283da9abde14",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0136000.json",
+      "sha256": "5b886b1e8cb1ab9a441e91894d1103f9267f91dd2f6cc353fe4c0c9b8a00abe3",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0137000.json",
+      "sha256": "77bc0426bb2c60ee42101fa891c89a3eb6ab704f83ae6b30806205d0a7c515ce",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0138000.json",
+      "sha256": "180daf901f1f790f667e71f06b74ef3a505bfe2bb9eee4390bef1528aea2b9ae",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0139000.json",
+      "sha256": "157a3192be9ed5cfc2abf9a1c1c974725f818744aa40d36b1c863465eedb8cf8",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0140000.json",
+      "sha256": "d570c7dc692367ee05ead97f28223eda6e80bb84ecb055c38097a98d7223b92d",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0141000.json",
+      "sha256": "4de8025658af275048156b1da5229f426fc6f74a994057e2068a57946473d058",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0142000.json",
+      "sha256": "d776a74d93c49c1cee0776509491e043159d3d491f383b818e8532fb26864c6d",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0143000.json",
+      "sha256": "44bf6a585695a862902dc8e8f5660aeb30f4908e59839ec01c7dab881fdb6534",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0144000.json",
+      "sha256": "46a2ea166cf61f62a44d88f6b4275a91a6e82b12a3c75290c3105d8411ffa530",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0145000.json",
+      "sha256": "19dcff66c99719b15680d284c7ff532bdfd2f4546ccb03354681f18e4e11f9ba",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0146000.json",
+      "sha256": "5926bbac5113d51219552b8d4a52b6c034008f683f6e06a3ac9137bfeaee3de3",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0147000.json",
+      "sha256": "133a6d607aaba5bf1abac42567a83fd88335c7983e2d17cfe223b5557504b969",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0148000.json",
+      "sha256": "c32d186f5035d6437d9ba5f144fc7f22ad404a0d9e5f0249b37b3e522dbaf7c9",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0149000.json",
+      "sha256": "bc30c99b46297eb9e1a82825cc9b9d2057ce6fa76882204cb5e79059eac7c129",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0150000.json",
+      "sha256": "807d986da75283c6e659d25b6de91330c60101d5925ac3a37d37c7091fde07c7",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0151000.json",
+      "sha256": "d9db61faacc4e15bf633eb3e2d4afd4fa1caadbb41694a2daec5f2296a75479e",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0152000.json",
+      "sha256": "528955c7b7f1558f8406bf8e330587aa8a9601085f3d95d23654be8facdd87f7",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0153000.json",
+      "sha256": "f7b012d5515c7921c91bd06d0c9e588f868641c02b02cf4bcfe72d7ce40d9360",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0154000.json",
+      "sha256": "3da0c980f7d86888c8a887f6145420b13933f7114815fe2623fe8245a0a4c084",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0155000.json",
+      "sha256": "74965a818ac5d34f8169b5ae5bae1448952499af4425ce3d7a3ab042ca1b7027",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0156000.json",
+      "sha256": "3cca21e21bf524a712992d5a14f5e6a0f2efd3fa11a7208f0db925a31e63bc76",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0157000.json",
+      "sha256": "d9f269c0da9521ab2a4ef05c98b91014c1a453e0100927a9df09373270f60451",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0158000.json",
+      "sha256": "514c29d9e1c62fadccde7a5290431b519030379c25cb413c58bf53d76b1034fc",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0159000.json",
+      "sha256": "4a35677fd6b47e964df0bae1d87ef286a55452f6adb32f88c847b7978d7aa2a1",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0160000.json",
+      "sha256": "e6b58c6271a04890344007b8cbfd587997c6c736f8842cf243b46b728a67df8c",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0161000.json",
+      "sha256": "97738da66ff221e5efe0631e3a0581ebfcaa909c709464e758a087e0c8527bd3",
+      "records": 1000
+    },
+    {
+      "file": "raw/idiotikon/lemmata_e3b0c442_1000_0162000.json",
+      "sha256": "9f93f8ad52770129aa8cdb69ff3fee7787a9b70a2525ce94e6707ddbce45729b",
+      "records": 31
+    }
+  ],
+  "complete": true
+}

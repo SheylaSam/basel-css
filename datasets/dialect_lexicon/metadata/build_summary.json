@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "bern": 180223,
+    "wallis": 55007,
+    "innerschweiz": 129278,
+    "zuerich": 99774,
+    "aargau": 92794,
+    "basel": 39540
+  },
+  "total": 596616,
+  "note": "SDS symbol labels are unverified historical map legend labels, not guaranteed everyday variants."
+}
