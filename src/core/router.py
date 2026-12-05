@@ -431,7 +431,8 @@ def _plausibel(r: Route, text: str, verlauf: list[dict]) -> Route:
 _WAEHRUNG = r"(?:CHF|Fr\.|Franken|francs?|franchi|franco)"
 # Wortanfang: «Berechnung», «Kostenrechnung» treffen nicht; «Errechnung» (Whisper für «eine Rechnung») und «Arztrechnung» schon.
 _RECHNUNG_ZAHL = re.compile(
-    r"(?:\b(?:er|arzt|spital|zahnarzt|apotheken|physio|labor)?rechnung(?:en)?|\bfactures?|\bfattur[ae])\b\W{0,3}"
+    r"(?:\b(?:er|arzt|spital|zahnarzt|apotheken|physio|labor|leistungsab|ab)?rechnung(?:en)?|\bfactures?|\bfattur[ae]|"
+    r"\bdécomptes?(?: de prestations)?|\bconteggi[oi](?: delle prestazioni)?)\b\W{0,3}"
     r"(?:(?:über|von|vom|de|d'|di|da|du|of)\s*)?"
     rf"(?P<w1>{_WAEHRUNG}\s*)?"
     r"(?P<ganz>\d{1,3}(?:[ '’.\u202f\u00a0]\d{3})+(?!\d)|\d+)(?:[.,](?P<dez>\d{1,2})(?!\d))?"
