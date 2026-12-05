@@ -33,7 +33,7 @@ class MockV2:
 
     def __init__(self):
         self.dialect_label = "basel"
-        self.normalized = "Meine Franchise beträgt 300 Franken und die Rechnung 650 Franken. Was bezahle ich?"
+        self.normalized = "Meine Franchise ist 300 Franken und die Rechnung 650 Franken. Was zahle ich?"
         self.translations = {}
         self.calls = []
         self.headers = []
@@ -194,8 +194,13 @@ class HelpersTest(unittest.TestCase):
                 pruefe_url(bad)
 
     def test_amount_conflict(self):
-        self.assertEqual(pipe.betragskonflikt("Franchise 300, Rechnig 650", "Franchise 1300, Rechnung 650"),
+        self.assertEqual(pipe.betragskonflikt("Meine Franchise ist 300 Franken, die Rechnung 650 Franken.",
+                                              "Meine Franchise ist 1300 Franken, die Rechnung 650 Franken."),
                          (["300"], ["1300"]))
+        # V2 erfindet daneben Inhalt: keine Rückfrage, Whisper gilt (Live-Test, Aufnahme 09).
+        self.assertIsNone(pipe.betragskonflikt(
+            "Wenn ich eine Rechnung über 1000 Fr. habe und meine Franchise 300 Fr. ist, was zahle ich zuerst?",
+            "Wenn ich eine Verrechnung oder die Pflegefranken habe und meine Franchise zu 100 Franken ist, kann das Zahnarzt zuerst 100 Franken nehmen?"))
         self.assertIsNone(pipe.betragskonflikt("Franchise 1'000", "Franchise 1000"))
         self.assertIsNone(pipe.betragskonflikt("Was ist die Franchise?", "Was ist die Franchise?"))
         text = pipe.rueckfrage_betraege(["300"], ["1300"])
@@ -210,6 +215,27 @@ class HelpersTest(unittest.TestCase):
         self.assertEqual(pipe.dialektfassung_pruefen("Ihre Franchise ist 300 Franken.", "Ihri Franchise isch 300 Franke."), None)
         self.assertEqual(pipe.dialektfassung_pruefen("Ihre Franchise ist 300 Franken.", "Ihre Fraschiise isch 300 Franke."),
                          "Fachbegriff fehlt")
+
+    def test_normalization_only_fixes_small_errors(self):
+        # Fälle aus dem Live-Test gegen Clariden (5.12.2026): alle müssen bei Whisper bleiben.
+        whisper = "Meine Franschüsse beträgt 300 Franken. Ich habe eine Arztrechnung über 650 Franken. Wie viel muss ich selber bezahlen?"
+        self.assertIn("franchise", pipe.normalisierung_pruefen(whisper, whisper.replace("Franschüsse", "Versicherung")))
+        self.assertIsNone(pipe.normalisierung_pruefen(whisper, whisper.replace("Franschüsse", "Franchise")))
+        self.assertEqual(pipe.normalisierung_pruefen(
+            "Meine Franchise habe ich ja schon erreicht. Jetzt habe ich noch einmal eine Rechnung vor Arztpraxis bekommen.",
+            "Meine Franchise habe ich im Jahr vorweg. Jetzt habe ich eine neue unfallrechtliche Franchise bekommen. Rechnung."),
+            "neuer Begriff: unfall")
+        self.assertEqual(pipe.normalisierung_pruefen(
+            "Können Sie mir bitte einfach erklären, was der Unterschied zwischen Franschisen und Selbstbehalt ist?",
+            "Ich will da wirklich das Jahrgangszeugnis haben. Können Sie mir einfach erklären, was Franchise und Selbstbehalt ist?"),
+            "zu viel umgeschrieben")
+
+    def test_spelled_numbers_match_digits(self):
+        text = "Vom Rest zahlen Sie zehn Prozent Selbstbehalt, das sind 35 Franken."
+        self.assertIsNone(pipe.dialektfassung_pruefen(text, "Vom Rescht zahle Si 10 Prozänt Selbstbehalt, das sin 35 Franke."))
+        self.assertIsNone(pipe.dialektfassung_pruefen(text, "Vom Rest zahled Si zeh Prozänt Selbstbehalt, das sind 35 Franke."))
+        self.assertEqual(pipe.dialektfassung_pruefen(text, "Vom Rescht zahle Si 20 Prozänt Selbstbehalt, das sin 35 Franke."),
+                         "Zahlen geändert")
 
     def test_protected_audio_stays_local(self):
         self.assertTrue(pipe.audio_bleibt_lokal("Meine Versichertennummer ist 756.1234.5678.97"))
@@ -238,7 +264,7 @@ class CalculatorTest(unittest.TestCase):
 
 class FakeASR:
     def __init__(self):
-        self.text = "Mini Franchise isch 300 Franke und d Rechnig 650 Franke. Was zahl ich?"
+        self.text = "Meine Franschise ist 300 Franken und die Rechnung 650 Franken. Was zahle ich?"
         self.sprache = "de"
 
     def transcribe_bytes(self, audio):
@@ -333,7 +359,7 @@ class ServerTest(V2Case):
         self.assertEqual(self.find(events, "assistant.text")["dialectSource"], "apertus")
 
     async def test_amount_conflict_asks_back(self):
-        self.mock.normalized = "Meine Franchise beträgt 1300 Franken und die Rechnung 650 Franken. Was bezahle ich?"
+        self.mock.normalized = "Meine Franchise ist 1300 Franken und die Rechnung 650 Franken. Was zahle ich?"
         events = await self.turn(1)
         text = self.find(events, "assistant.text")
         self.assertEqual(text["behavior"], "rueckfrage")
@@ -344,6 +370,25 @@ class ServerTest(V2Case):
         self.asr.text = "Chönd Si mini Versichertenummer nachschauen?"
         events = await self.turn(1, dialect="auto")
         self.assertEqual(self.mock.calls, [])
+        self.assertEqual(self.find(events, "assistant.text")["v2"]["status"], "skipped")
+
+    async def test_hearing_can_be_switched_off(self):
+        app = create_app(asr=self.asr, answer=lambda *a, **k: {"typ": "antwort", "text": "Sie zahlen 5 Franken.", "quellen": []},
+                         source_loader=lambda s: [], to_wav=lambda audio: WAV, v2=self.v2, hear_with_v2=False)
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        try:
+            ws = await client.ws_connect("/voice/ws")
+            await ws.send_json({"type": "audio.start", "turn": 1, "mimeType": "audio/webm", "dialect": "be"})
+            await ws.send_bytes(b"\x00")
+            await ws.send_json({"type": "audio.end", "turn": 1})
+            events = []
+            while not events or events[-1]["type"] not in {"turn.complete", "conversation.error"}:
+                events.append((await ws.receive_json(timeout=5))["event"])
+            await ws.close()
+        finally:
+            await client.close()
+        self.assertEqual([c[0] for c in self.mock.calls], ["/translate"])
         self.assertEqual(self.find(events, "assistant.text")["v2"]["status"], "skipped")
 
     async def test_unreachable_v2_fails_controlled(self):
