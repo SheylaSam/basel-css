@@ -29,7 +29,9 @@ Neue Messung, 02:35, Whisper `small`, die 10 CSS-Aufnahmen, gleiche Prüfungen w
 - Apertus hört mit und schreibt: «…Franchise **dreihundert Franken**…»
 - Danach stimmt die Rechnung: 370 Franken selbst, 630 die Versicherung.
 
-**Speaker (Vorschlag):** "Whisper turns Swiss German into German text, but it mishears key words. So Apertus listens to the same recording and corrects only what was misheard. If Apertus changes a number or drops a safety-relevant intent, we keep Whisper's version. Recordings with an insurance number never leave the machine."
+**Speaker (Vorschlag):** "Whisper turns Swiss German into German text, but it mishears key words. So Apertus listens to the same recording and corrects only what was misheard. If Apertus changes a number or drops a safety-relevant intent, we keep Whisper's version. When Apertus listens along, the recording goes to the Apertus gateway in Switzerland (CSCS). Recordings with an insurance number stay on the machine and are never sent."
+
+**Achtung, Datenschutz:** Folie 8 im Entwurf sagt «The recording is processed on our own machine. Only the text goes to Apertus». Das stimmt bei aktivem «Apertus hört mit» (`--verstehen`) nicht mehr. Folie 8 und den Report-Satz zur Datenhaltung entsprechend anpassen (siehe Abschnitt «Folie 8»)."
 
 **Ehrlich dazu:** Frage 8 bleibt falsch. Whisper hört «Ich kann dir mehr sagen» statt «Können Sie mir sagen», das ist kein Hörfehler, darum korrigiert Apertus es nicht. Preis: rund 2,5 s mehr pro Frage.
 
@@ -37,7 +39,7 @@ Belege: Regeln in `src/core/hoeren.py` (Docstring), Einbau in PR #75, Messung al
 
 ## Folien 4 bis 6: Testlauf auf eingefrorenem Core
 
-`main` `34f8fbd`, 02:18 (`docs/testlauf.md`, `docs/messung-core.md`, «Core-Freeze»):
+`main` `34f8fbd`, 02:18 (`docs/testlauf.md`, `docs/messung-core.md`, «Core-Freeze»; PR #76 ist gemergt). Die Rohdatei der 72 Angriffe (`mit_budget.jsonl`) liegt nur lokal bei Andrea, die Angriffszahl ist aus dem Repo nicht nachprüfbar (Herkunft und Befehl in `messung-core.md`):
 
 - Verhalten **81 von 81**, Beträge **28 von 28**, Quellen 81 von 81, Rückfragen 5 von 5, keine Empfehlung 11 von 11
 - Nächster Schritt 39 von 40: F17 (französisch, Schwangerschaft) nannte einmal die 13. Woche nicht. 5 Wiederholungen danach alle richtig.
@@ -46,7 +48,7 @@ Belege: Regeln in `src/core/hoeren.py` (Docstring), Einbau in PR #75, Messung al
 - Gespräche über mehrere Runden: 20 von 20
 - Unit-Tests: 144 grün
 
-Folie 4 Titel neu: "On our frozen code, all 81 test cases get the right kind of response". V2 (inhaltliche Bewertung) ist weiterhin vom 4.12., das TODO bleibt.
+Folie 4 Titel: "On our frozen code, every test case passes all automatic checks" (nicht «gets the right kind of response»: «Verhalten 81 von 81» heisst nicht, dass bei jedem Fall erwartet = erhalten ist. F31, F49 und F70 weichen ab, in `docs/testlauf.md` auch F34, F39 und F59; Einordnung in `docs/messung-core.md`, «Geändertes Verhalten». Hinweis als Kleingedrucktes oder im Report). V2 (inhaltliche Bewertung) ist weiterhin vom 4.12., das TODO bleibt.
 
 Folie 6, neuer erster Kasten: **Apertus listens along** and fixes misheard words (code checks numbers and safety intents).
 
@@ -83,6 +85,7 @@ Nur aufnehmen, wenn Josips Go/No-go um 08:00 «Go» ist. Sonst ein Satz unter «
 ## Folie 8: Sprachausgabe
 
 - Hochdeutsch: Piper `thorsten`, lokal
+- **Datenhaltung (Folie 8 und Report anpassen):** Mit «Apertus hört mit» geht die Aufnahme ans Gateway in der Schweiz (CSCS), nicht nur der Text (PR #75: 9 von 10 Aufnahmen gingen so raus). Nur Aufnahmen mit Versichertennummer bleiben lokal. Den Satz «processed on our own machine, only the text goes to Apertus» streichen oder auf «Whisper läuft lokal; Apertus hört optional mit» ändern.
 - Dialekt: Piper `d41k4n/piper-swissdial` (SwissDial v1.1, ETH), je eine Stimme für Basel, Bern, Zürich, Aargau und weitere, lokal. Andrea: Basel und Aargau «klingen echt».
 - Lizenz: CC BY-NC 4.0, für den Prototyp in Ordnung, für den Betrieb bei CSS nicht. Das gehört in die drei offenen Lizenzpunkte (statt «the dialect voice (non-commercial)» konkret benennen).
 - Ob die Dialekt-Stimme in der Demo zu hören ist: offen, der Voice-Server spricht heute nur Hochdeutsch und zeigt den Dialekt als Text.
@@ -102,3 +105,4 @@ Abschnitte, die dieselben Zahlen brauchen:
 1. Demo-Frage: Frage 2 klappt jetzt mit `small` plus «Apertus hört mit» (9 von 10). Damit passt sie zu Folie 2, ohne `large-v3`. Live nur, wenn der Server mit `--verstehen core.hoeren:verstehen` läuft (PR #75).
 2. Folie 10 Feintuning: ja oder nein nach Josips Go/No-go um 08:00.
 3. Projektname, Screenshots, Zielarchitektur: unverändert offen aus `deck-entwurf.md`.
+4. Dialekt-Aussage vereinheitlichen: `auslegeordnung.md` sagt «Basel, Zürich und Aargau prüfen wir als Muttersprachler». Stand: Basel css_0001–0020 geprüft (Andrea), Bern (Josip) und Zürich (Sheyla) ausstehend, Aargau von niemandem im Team. Folie 9 und Report nennen den Stand der Tabelle «Today / Next».
