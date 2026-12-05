@@ -74,10 +74,13 @@ log = logging.getLogger("voice.server")
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
-               understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None):
+               understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None, language_tts=None):
     # dialect_tts: {Dialektcode: PiperTTS}; spricht die Dialektfassung, wenn der Client «dialectVoice» wünscht.
     # Ohne Core (Demo) wird nie im Dialekt gesprochen: dann auch keine Stimme melden.
     dialect_tts = (dialect_tts or {}) if answer else {}
+    # language_tts: {Sprache: Stimme}, z.B. OmniVoice für de/fr/it; hat Vorrang vor tts.
+    # Eine Stimme mit saetze() wird Satz für Satz gesprochen.
+    language_tts = language_tts or {}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
@@ -285,12 +288,44 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                                 log.warning("dialektstimme %s: bis zum Neustart gesperrt", dialect)
                     else:
                         log.info("dialektstimme: Rueckfall auf Standardstimme (Zeit)")
-                if wav is None and speak and tts and response_language in {"de", "de-CH"}:
-                    wav = await offload(tts.synthesize, text, _wait=remaining())
                 if wav is not None:
                     if current_turn != turn:
                         return
                     await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
+                elif speak:
+                    spoken = None
+                    if response_language in language_tts and not getattr(language_tts[response_language], "ausgefallen", False):
+                        spoken = (language_tts[response_language], text)
+                    elif tts and response_language in {"de", "de-CH"}:
+                        spoken = (tts, text)
+                    if spoken and hasattr(spoken[0], "saetze"):
+                        # Satz für Satz: der erste Satz spielt, während der nächste entsteht.
+                        # Fällt die Stimme aus (auch im ersten Satz), spricht Piper den Rest (nur de);
+                        # sonst bleibt die Textantwort. Kein Fehler für die Person.
+                        stimme = spoken[0]
+                        ersatz = tts if tts and response_language in {"de", "de-CH"} else None
+                        for part in stimme.saetze(spoken[1]):
+                            wav = None
+                            while wav is None:
+                                try:
+                                    wav = await offload(stimme.synthesize, part, _wait=remaining())
+                                except asyncio.CancelledError:
+                                    raise
+                                except Exception as error:
+                                    log.info("sprachausgabe fiel aus: %s", type(error).__name__)
+                                    if ersatz is None or stimme is ersatz:
+                                        break
+                                    stimme = ersatz
+                            if wav is None:
+                                break
+                            if current_turn != turn:
+                                return
+                            await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
+                    elif spoken:
+                        wav = await offload(spoken[0].synthesize, spoken[1], _wait=remaining())
+                        if current_turn != turn:
+                            return
+                        await emit({"type": "assistant.audio", "base64": base64.b64encode(wav).decode("ascii"), "format": "audio/wav"}, current_turn)
                 await emit({"type": "turn.complete"}, current_turn)
             except asyncio.CancelledError:
                 pass
@@ -468,6 +503,20 @@ def dialect_voices(angaben):
     return stimmen
 
 
+def language_voices(python, schritte):
+    if not python:
+        return {}
+    from .omni_tts import omnivoice_stimmen
+    print("Lade OmniVoice (Stimmen für de, fr, it) …", flush=True)
+    try:
+        stimmen = omnivoice_stimmen(python, schritte)
+    except Exception as error:
+        print(f"OmniVoice startet nicht ({type(error).__name__}); es spricht Piper, fr/it nur als Text.", flush=True)
+        return {}
+    print(f"OmniVoice bereit: {', '.join(sorted(stimmen))}", flush=True)
+    return stimmen
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -482,6 +531,8 @@ def main():
     parser.add_argument("--dialekt-stimme", action="append", default=[], metavar="CODE=PFAD",
                         help="Lokale Piper-Stimme für eine Dialektfassung, z.B. bs=build/piper-swissdial/bs_de_CH-swissdial_bs-medium.onnx")
     parser.add_argument("--verstehen", help="Apertus hört mit, z.B. core.hoeren:verstehen (Whisper bleibt Sicherheitsnetz)")
+    parser.add_argument("--omnivoice-python", help="Python der OmniVoice-Umgebung: liest de/fr/it Satz für Satz mit OmniVoice vor (CC-BY-NC)")
+    parser.add_argument("--omnivoice-schritte", type=int, default=8, help="OmniVoice-Diffusionsschritte (8 schnell, 16 genauer)")
     args = parser.parse_args()
     if args.core and not args.asr_model:
         parser.error("--core benötigt --asr-model")
@@ -501,7 +552,8 @@ def main():
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
                      understand=load_callable(args.verstehen) if args.verstehen else None,
-                     dialect_tts=dialect_voices(args.dialekt_stimme), load_monitor=monitor)
+                     dialect_tts=dialect_voices(args.dialekt_stimme), load_monitor=monitor,
+                     language_tts=language_voices(args.omnivoice_python, args.omnivoice_schritte))
     web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
 
 

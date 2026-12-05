@@ -178,6 +178,7 @@ recalculated in code, and an automatic check found no overlap with our test ques
 | Whisper `small` | `Systran/faster-whisper-small` | Speech-to-text | runtime | MIT | 27 of 34 key terms and numbers correct |
 | Piper voice | `de_DE-thorsten-medium`, engine 1.9.0 | Text-to-speech, toggle «Antwort vorlesen» (off by default) | runtime (optional) | Voice CC0, engine GPL-3.0-or-later | German accent |
 | SwissDial voices | `d41k4n/piper-swissdial` v1.1 | Basel voice for spoken dialect answers; audio for the dataset | runtime (optional), development | CC-BY-NC-4.0 | Not for commercial use; one voice per dialect |
+| OmniVoice | `k2-fsa/OmniVoice`, package 0.2.1 | Text-to-speech for German, French and Italian, sentence by sentence (`run.py --omnivoice`) | runtime (optional) | Code Apache-2.0, weights CC-BY-NC, audio tokenizer Boson Higgs Audio 2 Community License (based on Meta Llama 3; attribution required, extra licence above 100,000 annual users) | Not for commercial use; separate environment with PyTorch, model 3.3 GB; first sentence 3.4–4.4 s after the text on an M4 ([docs/messung-omnivoice.md](docs/messung-omnivoice.md)); reference voices are synthetic ([origin](src/voice/stimmen/omnivoice/HERKUNFT.md)) |
 | Claude (Anthropic) | – | Coding, reviews, text of the dataset | development | proprietary | Not part of the running system |
 | Dialect lexicon: Schweizerisches Idiotikon and Sprachatlas der deutschen Schweiz (SDS) | public APIs of idiotikon.ch and sprachatlas.ch, imported with `scripts/` | Research tool for dialect wording, not connected to `src/core` and not used by the running system | development | CC BY-SA 4.0 (attribution: «Schweizerisches Idiotikon»; «Sprachatlas der deutschen Schweiz (SDS), digitalised by Schweizerisches Idiotikon») | Historical forms, all unverified; the German lemma is missing in all 596,616 imported entries (`metadata/validation.json`), so a search by German word finds little |
 | SQLite with FTS5 full-text search | Python standard library `sqlite3` | Local search index over the lexicon above | development | public domain | See the note on rule 6 below |
@@ -185,7 +186,7 @@ recalculated in code, and an automatic check found no overlap with our test ques
 | 3D bot (Meshy, Blender) | – | Interface | runtime (optional) | TODO Josip: licence of the Meshy model | Open |
 
 Runtime libraries: aiohttp 3.14.5 (Apache-2.0 AND MIT), faster-whisper 1.2.1 (MIT), PyAV 16.1.0
-(BSD-3-Clause; wheels bundle FFmpeg with GPL parts), piper-tts 1.9.0 (GPL-3.0-or-later), react and
+(BSD-3-Clause; wheels bundle FFmpeg with GPL parts), piper-tts 1.9.0 (GPL-3.0-or-later), with `--omnivoice` in its own environment: torch and torchaudio 2.8.0 (BSD-3-Clause), omnivoice 0.2.1 (Apache-2.0), soundfile 0.14.0 (BSD-3-Clause), num2words 0.5.14 (LGPL-2.1), pulled in by omnivoice: transformers, huggingface_hub, accelerate, safetensors, tokenizers and gradio (Apache-2.0), webdataset (BSD-3-Clause), numpy (BSD-3-Clause with bundled MIT, 0BSD and Zlib parts), librosa (ISC), pydub and tensorboardX (MIT); react and
 react-dom 19.3.1, three 0.187.0, `@react-three/fiber` 9.8.2, `@react-three/drei` 10.7.9 and meshoptimizer
 1.3.0 (all MIT). Build time: vite, typescript, `@gltf-transform/cli` and type packages (MIT, Apache-2.0).
 The 3D bot was made with Meshy and Blender; its licence is open (see table).
@@ -219,7 +220,7 @@ and no confidential CSS data.
 - **Sources:** code checks that a cited passage exists and that numbers appear in the sources. It does not check whether the passage supports the statement.
 - **Rules have limits:** an insurance number in an unusual form, or an emergency described with a word that is not on our list, reaches the model. Each attack was tested in one wording.
 - **Single misses:** in one run the French answer on maternity (F17) left out the 13th week; five repeats named it.
-- **Licences for real use:** speech output (`piper-tts`) and FFmpeg parts in PyAV are GPL, while this repository is under Apache-2.0. The Basel voice is non-commercial (CC-BY-NC-4.0); for production CSS would license it or train its own voice on the same open stack. To be settled before real use.
+- **Licences for real use:** speech output (`piper-tts`) and FFmpeg parts in PyAV are GPL, while this repository is under Apache-2.0. The Basel voice (CC-BY-NC-4.0) and the OmniVoice weights (CC-BY-NC) are non-commercial, and the OmniVoice audio tokenizer needs the Boson attribution; for production CSS would license it or train its own voice on the same open stack. To be settled before real use.
 - **Licences still open:** the licence of the SwissDial corpus behind the voices is not confirmed, the licence of the Meshy 3D model is open, and the training dataset contains source texts (section 4).
 - **Law:** the corpus reflects the law as of 4 Dec 2026 and is not updated automatically.
 - **Not tested:** real customers, background noise, load, spoken Italian, Linux. The test set is small: 81 typed cases and ten recordings.
