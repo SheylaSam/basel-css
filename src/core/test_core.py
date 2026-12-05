@@ -1464,6 +1464,116 @@ class Dialekt(unittest.TestCase):
         self.chat.assert_not_called()
 
 
+class AntwortAufRueckfrage(unittest.TestCase):
+    """Nach einer Rückfrage kommen die Angaben oft einzeln («800 Franken», dann «Meine Franchise ist 2500») oder als
+    nackte Zahl. Der Router rechnete dann nicht, sondern erklärte allgemein oder fragte wieder nach."""
+
+    RUECKFRAGE = "Das hängt von Ihrer Franchise ab. Wie hoch ist die Rechnung, und welche Franchise haben Sie?"
+    LEER = {"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None}
+
+    def _route(self, typ="antwort", absicht="erklaerung", **zahlen):
+        from core import router
+
+        return router.Route(typ=typ, absicht=absicht, sprache="de", zahlen={**self.LEER, **zahlen})
+
+    def _verlauf(self, *nutzer, bot=None):
+        v = []
+        for t in nutzer:
+            v += [{"rolle": "nutzer", "text": t}, {"rolle": "bot", "text": bot or self.RUECKFRAGE}]
+        return v
+
+    def test_franchise_nachgereicht_rechnung_aus_verlauf(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", "rechnung", 800.0, 2500.0))
+
+    def test_nackte_zahlen_nacheinander(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+        r = router._plausibel(self._route(typ="uebergabe", absicht="ausserhalb"), "800", v)
+        self.assertEqual((r.typ, r.zahlen["rechnung"], r.zahlen["franchise"]), ("rueckfrage", 800.0, None))
+        v += [{"rolle": "nutzer", "text": "800"}, {"rolle": "bot", "text": self.RUECKFRAGE}]
+        # Der Router setzt die nackte Zahl teils ins falsche Feld.
+        r = router._plausibel(self._route(rechnung=2500.0), "2500", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", "rechnung", 800.0, 2500.0))
+
+    def test_zahlwort_als_antwort(self):
+        from core import router
+
+        v = self._verlauf("Ich habe eine Rechnung über 1000 Franken bekommen. Was zahle ich?")
+        r = router._plausibel(self._route(), "Dreihundert", v)
+        self.assertEqual((r.typ, r.zahlen["rechnung"], r.zahlen["franchise"]), ("antwort", 1000.0, 300.0))
+
+    def test_mehrdeutige_stufe_bleibt_beim_router(self):
+        from core import router
+
+        # 1000 ist eine Franchisestufe und ein möglicher Rechnungsbetrag: nicht raten.
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?")
+        r = router._plausibel(self._route(typ="rueckfrage", absicht="rechnung"), "1000", v)
+        self.assertNotEqual(r.typ, "antwort")
+        self.assertIsNone(r.zahlen["franchise"])
+
+    def test_ohne_offene_rueckfrage_kein_uebertrag(self):
+        from core import router
+
+        # Nach einer fertigen Antwort (kein Fragezeichen am Schluss) werden alte Zahlen nicht weitergetragen.
+        v = self._verlauf("Die Rechnung ist 800 Franken.", bot="Zusammen zahlen Sie 800 Franken. Dies ist eine allgemeine Information.")
+        r = router._plausibel(self._route(franchise=2500.0), "Meine Franchise ist 2500", v)
+        self.assertIsNone(r.zahlen["rechnung"])
+
+    def test_themenwechsel_ohne_zahl_bleibt_erklaerung(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(), "Was ist eigentlich eine Franchise?", v)
+        self.assertEqual((r.typ, r.absicht, r.zahlen["rechnung"]), ("antwort", "erklaerung", None))
+
+    def test_sonderfaelle_bleiben(self):
+        from core import router
+
+        v = self._verlauf("Was muss ich von meiner Rechnung zahlen?", "800 Franken")
+        r = router._plausibel(self._route(typ="keine_empfehlung", absicht="franchise_wahl", franchise=2500.0),
+                              "Soll ich die Franchise 2500 nehmen?", v)
+        self.assertEqual(r.typ, "keine_empfehlung")
+
+
+class EnglischeFrage(unittest.TestCase):
+    """Der Router meldete für Englisch «fr»: Die Rechnung stimmte, kam aber auf Französisch. Englisch → Deutsch."""
+
+    def test_englisch_erkannt(self):
+        from core import router
+
+        for frage in ("My deductible is 300 francs and my bill is 1000 francs. How much do I pay?",
+                      "What is the difference between Franchise and Selbstbehalt?",
+                      "Can you explain how the deductible works, please?"):
+            self.assertTrue(router._englisch(frage), frage)
+
+    def test_andere_sprachen_nicht(self):
+        from core import router
+
+        for frage in ("Meine Franchise ist 300 Franken und die Rechnung 1000 Franken. Was zahle ich?",
+                      "Ma franchise est de 300 francs et ma facture de 1000 francs. Combien dois-je payer ?",
+                      "La mia franchigia è di 300 franchi e la fattura è di 1000 franchi. Quanto pago?",
+                      "Mini Franchise isch 300 Franke und d Rächnig 1000. Was muess i zahle?",
+                      "I ha my Rächnig übercho, was muess i zahle?", "800", "Hallo"):
+            self.assertFalse(router._englisch(frage), frage)
+
+    def test_route_antwortet_deutsch(self):
+        from unittest import mock
+
+        from core import llm, router
+
+        roh = '{"typ": "antwort", "absicht": "rechnung", "sprache": "fr", "zahlen": {"rechnung": 1000, "franchise": 300}}'
+        with mock.patch.object(llm, "konfiguriert", return_value=True), mock.patch.object(llm, "chat", return_value=roh):
+            r = router.route("My deductible is 300 francs and my bill is 1000 francs. How much do I pay?", [])
+            self.assertEqual(r.sprache, "de")
+            r = router.route("Ma franchise est de 300 francs et ma facture de 1000 francs. Combien dois-je payer ?", [])
+            self.assertEqual(r.sprache, "fr")
+
+
 if __name__ == "__main__":
     unittest.main()
 
