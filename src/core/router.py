@@ -569,6 +569,9 @@ def _frueher_angerechnet(r: Route, text: str, verlauf: list[dict]) -> None:
 _LEISTUNG = re.compile(
     r"\b(zahlt|übernimmt|bezahlt|deckt|vergütet|zahlen)\b.{0,40}\b(grundversicherung|krankenkasse|krankenversicherung|kasse)\b.{0,10}\b(etwas |auch |die kosten )?(an|für)\b|"
     r"\b(grundversicherung|krankenkasse|krankenversicherung)\b.{0,15}\b(zahlt|übernimmt|bezahlt|deckt|vergütet)\b.{0,10}\b(etwas |auch )?(an|für)\b|"
+    r"\b(zahlt|übernimmt|bezahlt|deckt|vergütet)\b.{0,15}\b(die |meine )?(grundversicherung|krankenkasse|krankenversicherung|kasse)\b|"
+    r"\bmuss ich\b.{0,30}\bselbst (be)?zahlen\b|\bzahn\w*|\bbrille|kontaktlinsen|alternativmedizin|komplementärmedizin|"
+    r"\bprämie\w*\b.{0,50}\b(kanton\w*|genf|zürich|zug|basel|bern|tessin|wallis|region\w*|höher als|tiefer als|teurer als)|"
     r"\b(welche|was für) leistungen\b|\bleistungskatalog|\bcheck-?up|\bvorsorgeuntersuchung|"
     r"\bhausarztmodell|\btelmed\b|\bhmo\b|\bversicherungsmodell|\bmanaged care|"
     r"\b(rembourse|prend en charge|paie)\b.{0,30}\b(assurance|caisse)\b.{0,15}\b(pour|les)\b|\bquelles prestations\b|médecin de famille|"

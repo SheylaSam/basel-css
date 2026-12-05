@@ -192,7 +192,9 @@ class Leistungsfragen(unittest.TestCase):
 
         for frage in ("Was zahlt die Grundversicherung an einen Check-up?", "Zahlt die Grundversicherung etwas an Physiotherapie?",
                       "Welche Leistungen zahlt die Grundversicherung?", "Wie funktioniert das Hausarztmodell?",
-                      "Quelles prestations sont remboursées par l'assurance de base ?"):
+                      "Quelles prestations sont remboursées par l'assurance de base ?",
+                      "Zahlt die Krankenkasse den Zahnarzt?", "Muss ich eine Brille selbst bezahlen?",
+                      "Warum sind die Prämien in Genf höher als in Zug?"):
             self.assertEqual(router._plausibel(self._route(), frage, []).typ, "uebergabe", frage)
 
     def test_korpusthemen_und_rechnungen_bleiben(self):
