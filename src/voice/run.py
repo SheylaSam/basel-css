@@ -22,6 +22,10 @@ def main():
     parser.add_argument("--core", help="Später: vorhandene Core-Funktion, z.B. core:answer")
     parser.add_argument("--sources", help="Alternativer Quellenloader (Standard: knowledge:lade_quellen)")
     parser.add_argument("--asr-model", default="small")
+    parser.add_argument("--mithoeren", action="store_true",
+                        help="Apertus hört mit und korrigiert Hörfehler von Whisper (core.hoeren:verstehen)")
+    parser.add_argument("--basel-stimme", action="store_true",
+                        help="Lädt die lokale Basler Stimme (SwissDial, CC BY-NC 4.0) für «Im Dialekt sprechen»")
     parser.add_argument("--port", default="8765")
     args = parser.parse_args()
     if sys.version_info < (3, 11):
@@ -56,6 +60,13 @@ def main():
     if not voice.exists() or not Path(str(voice) + ".json").exists():
         print("Lade deutsche Piper-Stimme (einmalig) …", flush=True)
         subprocess.run([str(python), "-m", "piper.download_voices", "--data-dir", str(models), "de_DE-thorsten-medium"], check=True)
+    basel = ROOT / "build" / "piper-swissdial" / "bs_de_CH-swissdial_bs-medium.onnx"
+    if args.basel_stimme and not (basel.exists() and Path(str(basel) + ".json").exists()):
+        print("Lade Basler Stimme d41k4n/piper-swissdial (einmalig, CC BY-NC 4.0, nur nicht-kommerziell) …", flush=True)
+        basel.parent.mkdir(parents=True, exist_ok=True)
+        quelle = "https://huggingface.co/d41k4n/piper-swissdial/resolve/main/de/de_CH/swissdial_bs/medium/"
+        for name in ("de_CH-swissdial_bs-medium.onnx", "de_CH-swissdial_bs-medium.onnx.json", "MODEL_CARD"):
+            subprocess.run(["curl", "-fsSL", "-o", str(basel.parent / f"bs_{name}"), quelle + name], check=True)
     if args.setup_only:
         return
     subprocess.run([npm, "run", "build"], cwd=WEB, check=True)
@@ -64,6 +75,10 @@ def main():
     command += ["--core", args.core] if args.core else ["--demo"]
     if args.sources:
         command += ["--sources", args.sources]
+    if args.mithoeren and args.core:
+        command += ["--verstehen", "core.hoeren:verstehen"]
+    if args.basel_stimme:
+        command += ["--dialekt-stimme", f"bs={basel}"]
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     os.environ["PYTHONPATH"] = str(ROOT / "src")
     os.chdir(ROOT)
