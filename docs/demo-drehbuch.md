@@ -7,7 +7,14 @@ Das Drehbuch ergibt ein Demo-Video von etwa 3½ Minuten mit Ton.
 
 Der Server läuft auf **Andreas Mac**. Der Windows-Laptop erreicht ihn über einen SSH-Tunnel, für Chrome ist das `localhost`. Damit bleiben Mikrofon und WebSocket erlaubt, und es braucht keine zweite Installation und keine zweite `.env`.
 
-Teil A wurde am 5.12.2026 zweimal in **einem** Gespräch durchgespielt: um 11:10 auf `5b2c433` und um 11:40 auf `5ef369b` (mit #109 und #110). Alle 8 Fragen lieferten jedes Mal das erwartete Ergebnis. Sieben antworteten in 0,0 bis 1,2 s; Szene 4 («Welche Franchise passt zu mir?») braucht den 70B und dauerte 5,3 s bzw. 12,2 s (Badge «langsam»).
+Teil A hat sieben Fragen (Szenen 2–8). Ein Lauf dieses Drehbuchs mit Ergebnissen und Antwortzeiten ist im Repo nicht dokumentiert; Antwortzeiten sind deshalb hier nicht angegeben. Vor der Aufnahme das Drehbuch einmal ohne Aufnahme durchspielen (Vorbereitung 9).
+
+## Voraussetzungen
+
+- **Stand:** `main` ab dem Merge von #110 (Badge und Panel «Apertus-Auslastung»). Weitere PRs sind für das Drehbuch nicht nötig.
+- **`.env` auf dem Mac:** im Repo-Ordner `.env` aus `.env.example` anlegen und den Gateway-Zugang eintragen (die drei `LLM_`-Variablen, Schlüssel vom Team, nie ins Repo und nie in den Chat). Ohne `.env` beantwortet der Server nur, was ohne Modell geht (siehe «Plan B»).
+- **Start** wie im README: `python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme`. Der erste Start lädt Whisper und die Stimmen (einige Minuten).
+- **Ohne `--apertus-v2`:** Apertus CSS V2 (Clariden, #120) ist ein Opt-in und nicht Teil dieser Aufnahme. Dialektantworten kommen hier aus festen, geprüften Sätzen oder als Umschrift durch Apertus über das Gateway.
 
 ## Prompt für Claude (auf dem Windows-Laptop, Session mit Claude in Chrome und Computer Use)
 
@@ -35,8 +42,9 @@ Teil A wurde am 5.12.2026 zweimal in **einem** Gespräch durchgespielt: um 11:10
 8. **Auslastung prüfen:** Assistent öffnen, Badge **«Apertus: …»** anklicken und das Panel offen lassen, bis Werte für 8B und 70B erscheinen (bis 20 s; Messanfragen laufen nur bei offenem Panel). Danach innert 5 Minuten mit der Aufnahme beginnen, sonst zeigt das Badge in Szene 1 wieder «wird gemessen …».
    - **grün (normal):** ganzes Drehbuch.
    - **orange (langsam):** nur Teil A aufnehmen; Teil B zeigt ihr live, wenn es wieder grün ist.
-   - **rot (überlastet) oder «wird gemessen …» länger als 1 Minute:** nicht aufnehmen. 5 Minuten warten, erneut prüfen.
-9. **Sauberer Start:** Seite neu laden. Der Verlauf ist dann leer, der Login bleibt. Den Assistenten geschlossen lassen.
+   - **rot (überlastet) oder «wird gemessen …» länger als 1 Minute:** nicht aufnehmen. 5 Minuten warten, erneut prüfen. Bleibt es rot: «Plan B» unten.
+9. **Generalprobe:** Teil A und Teil B einmal ohne Aufnahme durchspielen. Für Teil B das Ergebnis unten bei Teil B eintragen.
+10. **Sauberer Start:** Seite neu laden. Der Verlauf ist dann leer, der Login bleibt. Den Assistenten geschlossen lassen.
 
 ## Aufnahme starten (Computer Use)
 
@@ -52,7 +60,7 @@ Haltezeit = so lange bleibt das Bild nach dem Ergebnis stehen, damit man es lese
 
 | # | Aktion (Claude in Chrome) | Warten bis | Prüfen | Halten | Sprechtext |
 |---|---|---|---|---|---|
-| 0 | nichts, Startseite zeigen | – | «Grüezi Maria Muster», Kachel «Assistent fragen» | 3 s | «Maria ist bei der CSS versichert und hat eine Frage zu ihrer Rechnung.» |
+| 0 | nichts, Startseite zeigen | – | «Grüezi Maria Muster», Kachel «Assistent fragen» | 3 s | «Eine Versicherte hat eine Frage zu ihrer Rechnung.» |
 | 1 | runden Assistenten-Knopf unten rechts klicken (aria-label «CSS Voice öffnen»), dann **«Im Vollfenster öffnen»** | Panel offen | Kopf «CSS Voice», Badge «Apertus: normal» | 2 s | «Der Assistent sitzt direkt im Kundenportal.» |
 | 1b | Badge **«Apertus: …»** klicken; danach daneben klicken, um es zu schliessen | Panel «Apertus-Auslastung» | Zeilen 8B / 70B | 3 s | «Er läuft auf Apertus, dem Schweizer Sprachmodell. Wir messen live, wie schnell es gerade ist.» |
 | 2 | Beispiel-Knopf **«Konsultation 180, Labor 420, Röntgen 600 Franken. Franchise 2500. Was zahle ich?»** klicken | Antwort und Karte «Rechenweg» | Text enthält **1'200**; Karte: Versicherung 0 | 6 s, zur Karte scrollen | «Drei Posten. Gerechnet wird im Code, nicht im Sprachmodell: 1200 Franken zahlt sie selbst, die Franchise von 2500 ist noch nicht erreicht.» |
@@ -65,17 +73,21 @@ Haltezeit = so lange bleibt das Bild nach dem Ergebnis stehen, damit man es lese
 
 ## Teil B: «One more thing» mit Basler Stimme (Mensch spricht, Claude stellt ein)
 
-Nur bei grünem Badge. Der Assistent im Portal liest nicht vor; vorgelesen wird nur auf der Seite `#assistent` und nur bei **gesprochenen** Fragen.
+Nur bei grünem Badge. **Nicht gemessen, live zu prüfen:** Ob Whisper `small` eine gesprochene Mundart-Frage so erkennt, dass die Rechnung (Karte 370) kommt, ist nicht belegt. `docs/messung-hoeren.md` misst nur Aufnahmen auf Hochdeutsch und Französisch. Deshalb in der Generalprobe einmal real sprechen und das Ergebnis hier eintragen:
+
+> Generalprobe Teil B (Datum, Variante Mundart/Hochdeutsch, Ergebnis): _noch offen_
+
+Der Assistent im Portal liest nicht vor; vorgelesen wird nur auf der Seite `#assistent` und nur bei **gesprochenen** Fragen.
 
 | # | Wer | Aktion | Warten bis / Prüfen | Halten |
 |---|---|---|---|---|
 | 9 | Claude | Adresse `http://127.0.0.1:8765/#assistent` öffnen | Seite «Hoi, ich bin din virtuelle Assistent …», Knopf «Gespräch beginnen» | 2 s |
 | 10 | Claude | **«Dialekt der Antwort»** → «Baseldeutsch»; Häkchen **«Antwort vorlesen»** setzen; dann Häkchen **«Im Dialekt sprechen (lokale Computerstimme, Prototyp)»** setzen | beide Häkchen gesetzt | 2 s |
 | 11 | Claude | im Chat melden: «Teil B bereit. Bitte jetzt sprechen.» Danach **nichts klicken** und bis zu 90 s auf eine neue Antwort mit Karte «Rechenweg» warten | – | – |
-| 12 | Mensch | **«Gespräch beginnen»** klicken und deutlich sagen: *«Mini Franchise isch drüühundert Frangge, und ich ha e Rächnig vo tuusig Frangge. Was zahl ich sälber?»* Dann **«Aufnahme senden»** klicken. Danach Hände weg. | Transkript erscheint; nach etwa 10 s Basler Text, Karte **370**, Hinweis «Feste Sätze, von Muttersprachlern geprüft»; die **Basler Stimme** spricht | bis die Stimme fertig ist, dann 3 s |
-| 13 | Claude | prüfen, ob Karte 370 und Basler Text da sind | – | – |
+| 12 | Mensch | **«Gespräch beginnen»** klicken und deutlich sagen: *«Mini Franchise isch drüühundert Frangge, und ich ha e Rächnig vo tuusig Frangge. Was zahl ich sälber?»* Dann **«Aufnahme senden»** klicken. Danach Hände weg. | Transkript erscheint; erwartet (nicht gemessen): Basler Text, Karte **370**, Hinweis «Feste Sätze, von Muttersprachlern geprüft»; die **Basler Stimme** spricht | bis die Stimme fertig ist, dann 3 s |
+| 13 | Claude | prüfen, ob Karte 370 und Basler Text da sind, und das Ergebnis melden | – | – |
 
-Sprechtext zu Teil B: «One more thing. Lea fragt auf Baseldeutsch, und unser Bot antwortet jetzt auch auf Baseldeutsch, mit einer Stimme, die lokal auf diesem Laptop läuft, ohne Cloud.»
+Sprechtext zu Teil B (passt zu beiden Varianten von Szene 12): «One more thing. Wer die Frage stellt, bekommt die Antwort jetzt auch auf Baseldeutsch vorgelesen, mit einer Stimme, die lokal auf unserem Rechner läuft, ohne Cloud.»
 
 ## Aufnahme stoppen (Computer Use)
 
@@ -89,12 +101,23 @@ Sprechtext zu Teil B: «One more thing. Lea fragt auf Baseldeutsch, und unser Bo
 | Problem | Vorgehen |
 |---|---|
 | Seite lädt nicht oder «Nicht verbunden» | Tunnel prüfen (PowerShell-Fenster offen? Mac wach?), Seite neu laden |
-| Eine Antwort dauert länger als 20 s oder «Verbindung unterbrochen» (Szene 4 braucht bei «langsam» bis 12 s; das ist normal) | Aufnahme stoppen, Video verwerfen, Badge prüfen (Vorbereitung 8), neu beginnen |
+| Eine Antwort dauert länger als 20 s oder «Verbindung unterbrochen» | Aufnahme stoppen, Video verwerfen, Badge prüfen (Vorbereitung 8), neu beginnen |
 | Eine Prüfung schlägt fehl (andere Zahl, Deutsch statt Französisch) | weiterlaufen lassen und die Szene **einmal** wiederholen. Klappt es wieder nicht: stoppen und Szene und Antwort melden |
 | Teil B: Rückfrage statt 370 | Das Transkript hat die Zahlen nicht erkannt. Szene 12 einmal wiederholen, langsamer, oder auf Hochdeutsch: *«Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich selbst?»* (Die Antwort kommt trotzdem auf Baseldeutsch.) Klappt es wieder nicht, Teil B weglassen; Teil A reicht |
 | Teil B: Stimme spricht Hochdeutsch | Häkchen «Im Dialekt sprechen» fehlt, oder die Basler Stimme ist auf dem Mac nicht geladen (`/voice/health`). Teil B wiederholen |
 | Vertippt | Feld leeren (`Ctrl+A`, Löschen) und neu tippen; das gehört ins Video |
 | Game Bar nimmt nicht auf («Spielfunktionen nicht verfügbar») | Snipping Tool öffnen → Video → Bereich auf Chrome ziehen → Start. Ob es Systemton mitnimmt, hängt von der Version ab; vorher kurz testen |
+
+## Plan B: Gateway fällt aus
+
+Was die App dann tut, steht im Code (`src/core/antwort.py`, `src/core/router.py`, `src/core/llm.py`); als Aufnahme ist es nicht erprobt:
+- **Rechnungen** rechnet der Code ohne Modell; die Zahlen erkennt dann ein Stichwort-Router statt Apertus. Ergebnis und Karte «Rechenweg» kommen aus demselben Code wie sonst.
+- **Notfall** (Szene 8) ist eine feste Regel vor jedem Modell: 144 kommt immer.
+- **Franchise-Empfehlung** (Szene 4): fester Text «Eine persönliche Empfehlung darf ich nicht geben» plus Quellentext.
+- **Andere Fragen** (z. B. Szenen 5 und 6) bekommen den festen Text «Entschuldigung, ich bin gerade nicht erreichbar. Bitte versuchen Sie es in einem Moment nochmals oder wenden Sie sich direkt an:» mit Kontaktweg (auf Französisch die französische Fassung).
+- **Dialekt:** Fehlt ein fester Satz, bleibt die Antwort Hochdeutsch.
+
+Vorgehen: Dauert der Ausfall bis kurz vor der Abgabe, in der Generalprobe prüfen, welche Szenen wie erwartet laufen, und nur diese aufnehmen (voraussichtlich 0, 2, 3, 8). Teil B weglassen. Im Sprechtext nichts behaupten, was in der Aufnahme nicht zu sehen ist.
 
 ## Alternative: Aufnahme auf dem Mac
 
