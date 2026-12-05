@@ -1,13 +1,13 @@
-"""Tests für die Dialekt-Datenbank, ohne Modell und ohne Netz.
+"""Tests für die festen Dialektsätze, ohne Modell und ohne Netz.
 
-    cd src && python -m unittest core.test_dialekt_datenbank -v
+    cd src && python -m unittest core.test_dialekt_saetze -v
 """
 
 import unittest
 from unittest import mock
 
-from core import antwort, llm
-from core import dialekt_datenbank as db
+from core import antwort, dialekt, llm
+from core import dialekt_saetze as db
 from core.rechnung import berechne
 from core.router import Route
 
@@ -80,6 +80,19 @@ class Datei(unittest.TestCase):
                     self.assertEqual(db.luecken(satz[code]), db.luecken(satz["de"]))
 
 
+    def test_echte_saetze_behalten_alle_betraege(self):
+        r = Route(typ="antwort", absicht="rechnung", sprache="de", zahlen={}, franchise_ausgeschoepft=None,
+                  fehlt=[], frage_kurz="", kind=False, themen=[], quelle="test")
+        text = antwort._rechnung_antwort(r, berechne(1000, 300))["text"]
+        freigegeben = {name: {**satz, "geprueft": ["bs", "zh", "be"]} for name, satz in db.SAETZE.items()}
+        with mock.patch.object(db, "SAETZE", freigegeben):
+            for code in ("bs", "zh", "be"):
+                with self.subTest(code):
+                    zahlen = dialekt._zahlen(db.nachschlagen(text, code))
+                    self.assertLessEqual({"370", "630"}, set(zahlen))
+                    self.assertLessEqual(set(dialekt._zahlen(text)), set(zahlen))
+
+
 class ImBot(unittest.TestCase):
     def test_datenbank_kommt_vor_dem_modell(self):
         with mock.patch.object(db, "SAETZE", SATZ), mock.patch.object(llm, "konfiguriert", return_value=True), \
@@ -93,6 +106,24 @@ class ImBot(unittest.TestCase):
                 mock.patch.object(llm, "chat", return_value="Das stoht niene."):
             a = antwort._mit_dialekt({"text": "Das steht nirgends."}, "bs", "de")
         self.assertEqual(a["text_dialekt"], "Das stoht niene.")
+
+    def test_fehler_beim_nachschlagen_schaltet_apertus_nicht_ab(self):
+        with mock.patch.object(db, "nachschlagen", side_effect=KeyError("p")), \
+                mock.patch.object(dialekt, "umschreiben", return_value="Vo Apertus."):
+            a = antwort._mit_dialekt({"text": "Das ist ein Hinweis."}, "bs", "de")
+        self.assertEqual(a["text_dialekt"], "Vo Apertus.")
+
+    def test_ohne_dialektfassung_bleibt_hochdeutsch(self):
+        with mock.patch.object(dialekt, "umschreiben", return_value=None):
+            a = antwort._mit_dialekt({"text": "Das steht nirgends."}, "bs", "de")
+        self.assertEqual(a, {"text": "Das steht nirgends."})
+
+
+class Freigabe(unittest.TestCase):
+    def test_nur_geprueftes_ist_freigegeben(self):
+        # Bern erst eintragen, wenn Josip es gegengelesen hat (docs/stand.md).
+        for name, satz in db.SAETZE.items():
+            self.assertEqual(satz['geprueft'], ['bs', 'zh'], name)
 
 
 if __name__ == "__main__":

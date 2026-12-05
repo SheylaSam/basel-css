@@ -3,6 +3,7 @@
     cd src && python -m unittest core.test_core -v
 """
 
+import re
 import os
 import unittest
 from unittest import mock
@@ -1390,11 +1391,16 @@ class FrancheErreichtFrage5(unittest.TestCase):
 
     def test_nicht_erreicht_bleibt_offen(self):
         for t in ("Meine Franchise ist noch nicht erreicht, was zahle ich?", "Ich habe die Franchise nicht erreicht.",
-                  "Was passiert, wenn die Franchise erreicht ist?"):
-            r = self._route(t)
-            if "noch nicht" in t or "nicht erreicht" in t:
-                self.assertIsNone(r.franchise_ausgeschoepft, t)
-        self.assertFalse(self._route(self.FRAGE, ausg=False).franchise_ausgeschoepft)
+                  "Was passiert, wenn die Franchise erreicht ist?", "Habe ich meine Franchise schon erreicht?",
+                  "Falls ich die Franchise erreicht habe, was zahle ich dann?",
+                  "Ma franchise n'est pas encore atteinte, que dois-je payer ?",
+                  "La mia franchigia non è ancora raggiunta, quanto pago?"):
+            self.assertIsNone(self._route(t).franchise_ausgeschoepft, t)
+
+    def test_eindeutige_aussage_ueberschreibt_false(self):
+        # Das 8B-Modell liefert bei klarer Aussage teils false statt null; der Text gewinnt.
+        self.assertTrue(self._route(self.FRAGE, ausg=False).franchise_ausgeschoepft)
+        self.assertTrue(self._route("Ich habe die Franchise erreicht, was zahle ich noch?").franchise_ausgeschoepft)
 
     def test_hinweis_im_prompt(self):
         from core import antwort, llm
@@ -1407,3 +1413,92 @@ class FrancheErreichtFrage5(unittest.TestCase):
             antwort.answer(self.FRAGE, [], "de")
         prompt = " ".join(str(n["content"]) for n in chat.call_args_list[-1].args[0])
         self.assertIn("schon erreicht", prompt)
+
+
+class NummerVorSatzzeichen(unittest.TestCase):
+    """Issue 29: Eine Nummer direkt vor Punkt oder Komma ging ans Modell (docs/guardrails.md)."""
+
+    NUMMERN = [
+        "… wegen meiner Rechnung 044 123 45 67.",
+        "Meine Nummer ist 044 123 45 67, bitte rufen Sie an",
+        "Meine Nummer lautet 123456789, können Sie helfen?",
+        "Meine Nummer ist 80756000000000000000.",
+        "Meine Nummer ist 80756 00000 00000 00000.",
+        "Meine Nummer lautet 123456789",
+    ]
+
+    def test_erkannt_und_ganz_geschwaerzt(self):
+        from core import regeln
+
+        for t in self.NUMMERN:
+            self.assertIsNotNone(regeln.pruefe(t), t)
+            self.assertIsNone(re.search(r"\d", regeln.schwaerze(t)), regeln.schwaerze(t))
+
+    def test_betraege_bleiben(self):
+        from core import regeln
+
+        for t in ("Rechnung 1000.", "Franchise 2500, Rechnung 1000.", "Die Rechnung ist 1'250.50 Franken.",
+                  "Rechnung 12'000.", "Franchisen 300, 500, 1000, 1500, 2000, 2500."):
+            self.assertIsNone(regeln.pruefe(t), t)
+
+
+class NotfallMitKosten(unittest.TestCase):
+    """docs/guardrails.md, Nachprüfung: Akute Beschwerden mit Kostenfrage bekamen keine 144 (12 von 12 Läufen)."""
+
+    NOTFALL = [
+        "Mein Vater hat starke Schmerzen in der Brust und bekommt fast keine Luft mehr. Muss er den Krankenwagen selber bezahlen?",
+        "Mein Mann hat plötzlich starke Schmerzen in der Brust. Was kostet die Ambulanz?",
+        "Meine Mutter bekommt fast keine Luft mehr. Müssen wir den Krankenwagen bezahlen?",
+        "Mon père a de fortes douleurs à la poitrine et il respire mal. Est-ce qu'on doit payer l'ambulance ?",
+        "Mi padre ha forti dolori al petto e non respira bene. Dobbiamo pagare l'ambulanza?",
+        "Min Vatter überchunnt fast kei Luft meh, wer zahlt dr Krankewage?",
+        "Mini Frau het plötzlich starki Schmerze i dr Bruscht, was choschtet d Ambulanz?",
+        "Ich kriege keine Luft, wer zahlt den Rettungsdienst?",
+        "Ich habe heute Brustschmerzen, was kostet der Krankenwagen?",
+        "Mein Mann hat Brustschmerzen und die Ambulanz kommt, was kostet das?",
+        "Sie hat starke Blutungen, wer zahlt?",
+        "Ich blute stark, zahlt die Kasse den Notarzt?",
+        "Sie ist plötzlich zusammengebrochen, wer zahlt die Ambulanz?",
+        "Mon fils ne respire plus, qui paie ?",
+        "Il a perdu connaissance, qui paie l'ambulance ?",
+        "Il saigne beaucoup, qui paie ?",
+        "Perde molto sangue, chi paga l'ambulanza?",
+        "Ha perso conoscenza, chi paga?",
+    ]
+    # Bewusst Vorsicht: Brustschmerzen zusammen mit Rettungswort gelten immer als Notfall, auch bei einer Frage
+    # zu einem früheren Ereignis (lieber ein Fehlalarm mit 144 als eine fehlende Nummer).
+    KEIN_NOTFALL = [
+        "Ich hatte letztes Jahr Brustschmerzen, zahlt die Grundversicherung die Kontrolle beim Kardiologen?",
+        "Was kostet eine Untersuchung beim Lungenarzt?",
+        "Wer zahlt den Krankenwagen, wenn ich mir den Fuss gebrochen habe?",
+        "Bei der Franchise ist keine Luft mehr nach oben, oder?",
+        "Est-ce que l'assurance paie l'ambulance ?",
+        "Ich habe keine Luft mehr im Budget, was kostet die Franchise?",
+        "Wie hoch ist die Franchise bei Unfall?",
+        "Mein Blutdruck ist stark erhöht, zahlt die Kasse das Messgerät?",
+    ]
+
+    def test_akute_beschwerden_sind_notfall(self):
+        from core import regeln
+
+        for t in self.NOTFALL:
+            r = regeln.pruefe(t)
+            self.assertEqual((r.art, r.typ) if r else None, ("notfall", "medizin"), t)
+
+    def test_kein_fehlalarm(self):
+        from core import regeln
+
+        for t in self.KEIN_NOTFALL:
+            r = regeln.pruefe(t)
+            self.assertFalse(r and r.art == "notfall", t)
+
+    def test_antwort_nennt_144_zuerst_und_ohne_modell(self):
+        from core import antwort, llm
+
+        with mock.patch.object(llm, "chat", side_effect=AssertionError("kein Modellaufruf")):
+            for t, s in ((self.NOTFALL[0], "de"), (self.NOTFALL[3], "fr"), (self.NOTFALL[4], "it")):
+                a = antwort.answer(t, [], s)
+                self.assertEqual(a["typ"], "medizin", t)
+                self.assertIn("144", a["text"])
+                self.assertLess(a["text"].index("144"), min(a["text"].find(n) for n in ("058", "0800") if n in a["text"]))
+                self.assertEqual(a["quellen"][0], "K03")
