@@ -25,7 +25,28 @@ Zur Vorbereitung von Pitch und Demo (Sheyla, Andrea). Idee: Die Demo läuft zuer
 - Nur Basel ist eingeschaltet, weil Andrea Baseldeutsch spricht und Text und Stimme beurteilt hat («klingt echt»). Weitere Stimmen (Bern, Zürich, Aargau) gibt es, sie sind nicht gezeigt.
 - Zahlen und Telefonnummern liest die Stimme teils hochdeutsch («tausend», «null acht vier vier»).
 
+## Demo-Fragen (geprüft in der Nacht auf den 5.12.)
+
+Getippt oder gesprochen, Hochdeutsch; Antwortzeit je rund 1 s. Im Portal ist die erste Frage ein Beispiel-Chip.
+
+| Frage | Erwartet | Zeigt |
+| --- | --- | --- |
+| «Konsultation 180, Labor 420, Röntgen 600 Franken. Franchise 2500. Was zahle ich?» | 1'200 selbst, Versicherung 0 | Musterrechnung Lea, Karte «Rechenweg» |
+| «Und wenn noch eine Rechnung über 2000 Franken dazukommt?» | 1'370 (1'300 Franchise + 70 Selbstbehalt) | Gespräch mit Gedächtnis |
+| «Wie viel muss ich maximal pro Jahr selber zahlen mit Franchise 2500?» | 3'200 | Jahresobergrenze |
+| «Welche Franchise soll ich nehmen?» | keine Empfehlung, Faktoren, Priminfo | Grenze |
+| «Meine Rechnung ist da. Was zahle ich selbst?» | Rückfrage | Rückfrage |
+| «Où trouver les informations officielles sur la quote-part ?» | fedlex, BAG, Priminfo, myCSS | mehrsprachig |
+
 ## Start für die Demo
+
+Ein Befehl (lädt beim ersten Mal die Basler Stimme):
+
+```bash
+python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme
+```
+
+Oder von Hand:
 
 ```bash
 PYTHONPATH=src src/voice/.venv/bin/python -m voice.server --core core:answer \
