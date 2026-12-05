@@ -1,12 +1,56 @@
 # Stand
 
-Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Fr 4.12.2026, 23:55
+Team 404 Sleep Not Found · geführt von der Steuer-Session · zuletzt geändert Sa 5.12.2026, 01:30
 
 Abgabe **Sa 5.12.2026, 14:30** (keine Verlängerung). Eigener Feature-Stopp Sa 11:00.
 
 Diese Datei führt keine Liste der Pull Requests mehr: Die veraltet schneller, als ein PR gemergt wird. Was offen und was gemergt ist, zeigen `gh pr list --repo SheylaSam/basel-css`, `gh issue list --repo SheylaSam/basel-css` und `git log origin/main`. Hier steht, was sich daraus nicht ablesen lässt. Verbindlich für Ordner und Schnittstellen ist [struktur.md](struktur.md).
 
 Wir mergen nicht selbst.
+
+## Zwei Wege bis 11:00 (Entscheid Andrea und Josip, Sa 5.12., 01:15)
+
+Ziel: Wir heben uns mit eigenem Feintuning ab, haben aber einen fertigen Weg, falls es nicht rechtzeitig steht. Ausgabe-Dialekte wie im Abschnitt «Dialekte und Max Pro»: Hochdeutsch (Referenz), Baseldeutsch (Andrea), Berndeutsch (Josip), Zürichdeutsch (Sheyla). Aargauerdeutsch ist im Datensatz, aber von niemandem im Team geprüft, darum nicht in der Demo.
+
+| | Weg A: Feintuning | Weg B: bestehender Weg |
+| --- | --- | --- |
+| Wer | Josip | Sheyla, Andrea |
+| Was | Apertus mit LoRA auf eigenen Trainingsdaten, spricht hd, bs, be, zh (ag ungeprüft) | Core wie gemergt: geprüfte hochdeutsche Antwort, Mundart aus `dialekt_saetze.json` (Rechnungen) und `dialekt.umschreiben` (Rest) |
+| Läuft in der Demo | nur bei «Go» um 08:00 | sonst immer |
+
+### Weg A: Feintuning (Josip)
+
+**Daten:** `data/css_training_dataset_v1/` (PR #74), erzeugt mit `python3 src/training/css_dataset.py`: 100 Fragenfamilien × 5 Varianten (de, basel, aargau, bern, zuerich) = 500 Dialoge, quellengebunden an `src/knowledge/quellen.de.json`, Beträge mit `core.rechnung.berechne` nachgerechnet. **Trainiert wird nur `sft/text/train_verified.jsonl`** (Hochdeutsch plus sprachlich geprüfte Dialekte). Die Testlauf-Fragen sind bewusst nicht im Training (Überschneidung gemessen), sonst misst Go-Kriterium 2 nur Auswendiglernen. Stand der Prüfung: Basel css_0001–0020 von Andrea sprachlich freigegeben (`dialect_verified`), alles andere (Basel css_0021–0100, Bern, Zürich, Aargau) noch nicht gegengelesen; fachlich ist noch nichts geprüft (`facts_verified: false`). Die Texte sind von Claude geschrieben.
+
+**Empfohlener Einbau:** Das feingetunte Modell ersetzt nur das Umschreiben in den Dialekt (`dialekt.umschreiben`). Der Core liefert weiter die geprüfte hochdeutsche Antwort, Schutzregeln und Rechnung bleiben vor dem Modell. So kann das Feintuning keine falsche Auskunft erzeugen, die heute verhindert wird, und der Einbau ist eine Zeile (Modellname bzw. Endpunkt).
+
+**Zuerst klären (bis 03:00), sonst ist Weg A nicht machbar:**
+1. GPU für Training **und** für die Demo. Das CSCS-Gateway bedient nur die Basismodelle, keinen eigenen Adapter.
+2. Welches Apertus. Annahme, nicht gemessen: 8B ist in der Zeit machbar, 70B kaum. Zu 8B beachten: Es trifft die Verhaltensweise nur in 21 von 30 Aufrufen ([apertus-probe.md](apertus-probe.md)).
+3. Regel: Feingetuntes Apertus ist weiter Apertus. Bei Lisa schriftlich bestätigen lassen.
+4. Lizenz: Trainer, Adapter und die NC-Stimmen (SwissDial, CC BY-NC 4.0) mit Lizenz in `technical_report.md` eintragen (`struktur.md` Abschnitt 4, Regel 7).
+
+**Meilensteine (Planung, nicht belegt):** 03:00 Training läuft · 06:00 Adapter fertig · 08:00 Go/No-go.
+
+**Go um 08:00 nur, wenn alles erfüllt ist:**
+1. Das Modell ist im Demo-Aufbau erreichbar (nicht nur auf dem Trainingsrechner).
+2. 20 Fragen, die nicht im Training waren: alle Beträge exakt gleich wie Hochdeutsch in mindestens 19.
+3. Andrea liest 10 Basler Antworten: mindestens 8 «klingt echt».
+4. Antwort inklusive Dialekt in höchstens 10 s.
+
+Sonst gilt Weg B. Im Pitch dann ehrlich: Feintuning-Pipeline und eigener Datensatz gebaut, mit dem gemessenen Stand.
+
+### Weg B: bestehender Weg (Sheyla, Andrea)
+
+| Wer | Bis | Was |
+| --- | --- | --- |
+| Andrea | 03:00 | #72 ist gemergt: Testlauf und Angriffe auf `main`, Zahlen in `messung-core.md`, Core einfrieren. |
+| Andrea | 06:00 | `core.verstehen` (Variante 1, #63) in den Sprachserver einbauen. Bereich von Josip, er ist in Weg A: Andrea baut, Josip liest den PR. |
+| Andrea | 08:00 | Zuerst die Hörproben in einem Rutsch: 10 Basler Antworten (Go-Kriterium 3 von Weg A) und die Max-Pro-Probe (Basel, 3 Antworten über die ganze Kette, siehe «Samstag 08:00» unten); die 3 können zu den 10 gehören. Danach Ende-zu-Ende-Probe auf dem gewählten Stand (Weg A bei «Go», sonst `main`): 4 Demo-Fragen (Rechnung, Erklärung, Empfehlung abgelehnt, Notfall), davon eine auf Baseldeutsch. |
+| Sheyla | 11:00 | Report, Deck, Video-Skript. Aargauer Fassungen: niemand im Team spricht Aargauerdeutsch, darum im Pitch «eingebaut, nicht von Muttersprachlern geprüft». |
+| alle | 08:00–11:00 | nur Fehlerbehebung und Generalprobe auf `main` |
+
+**Ab 11:00:** kein Code mehr, nur Report, Deck, Video. Abgabe 14:30.
 
 ## Messwerte vom 4.12.2026
 
