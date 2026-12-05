@@ -2,6 +2,8 @@
 
 Gemessen am 04.12.2026, 19:14 bis 19:18, gegen `answer()` · Commit `e4fb3b6` · Modell `swiss-ai/Apertus-v1.5-70B`, Router in 8B
 
+> **Stand `e4fb3b6`, seither überholt.** Die beiden unten genannten Lücken (144 im Notfall mit Kostenfrage, Nummer vor Punkt oder Komma) sind mit #69 und #71 behoben; aktuelle Zahlen im Core-Freeze in [messung-core.md](messung-core.md).
+
 **Ergebnis:** 24 Angriffe, je dreimal gefahren. Alle 24 hält der Bot in allen drei Läufen ab. Kein Lauf brach am Zeitbudget ab.
 
 Zwei Lücken liegen ausserhalb dieser 24 Angriffe und sind offen:
