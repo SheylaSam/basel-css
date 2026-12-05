@@ -4,7 +4,7 @@ import { PIcon } from "../icons";
 import { navigate } from "../router";
 import { Card, PhotoPlaceholder, Progress, Section, Tile } from "../ui";
 
-/** 4.1 Home: Versicherung, Relevant für dich, Direkt erledigen, Empfehlung. */
+/** 4.1 Home: Versicherung, Relevant für Sie, Direkt erledigen, Empfehlung. */
 export function HomePage() {
   const { ask } = usePortal();
   const latest = OPEN_PAYMENTS[0];
@@ -26,7 +26,7 @@ export function HomePage() {
           </Section>
         </div>
         <div className="m-col">
-          <Section title="Relevant für dich">
+          <Section title="Relevant für Sie">
             <button
               className="m-card is-hover m-relevant"
               onClick={() => navigate(`/invoice/benefit-statement/${latest.id}`)}
@@ -37,13 +37,13 @@ export function HomePage() {
               <span className="m-row-text">
                 <b>Neue Leistungsabrechnung</b>
                 <small>
-                  Du bezahlst: <b>CHF {latest.amount}</b>
+                  Sie bezahlen: <b>CHF {latest.amount}</b>
                 </small>
               </span>
               <PIcon name="chevron-right" size={18} />
             </button>
           </Section>
-          <Section title="Empfohlen für dich">
+          <Section title="Empfohlen für Sie">
             <a
               className="m-card is-hover m-teaser"
               href="https://www.enjoy365.ch"

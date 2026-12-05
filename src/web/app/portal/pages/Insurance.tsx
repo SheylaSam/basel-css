@@ -72,7 +72,7 @@ export function InsurancePage({ tab }: { tab: "health" | "other" }) {
             </Section>
           </div>
           <div className="m-col">
-            <Section title="Deine Beratung">
+            <Section title="Ihre Beratung">
               <Card>
                 <AdvisorCard name={ADVISOR.name} agency={ADVISOR.agency} />
               </Card>
@@ -226,7 +226,7 @@ export function BenefitCheckPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="m-modal-title">
-              Was interessiert dich genau? <span>«{picker}»</span>
+              Was interessiert Sie genau? <span>«{picker}»</span>
             </h2>
             <div className="m-list is-compact">
               {(SEARCH_DETAILS[picker] ?? []).map((detail) => (
@@ -281,7 +281,7 @@ export function AccidentReportPage() {
   return (
     <div className="m-page is-narrow">
       <PageHead title="Unfall melden" back="/notifications" />
-      <p className="m-lead">War es ein Unfall? Dann kannst du ihn online melden. Wir führen dich Schritt für Schritt durch die Meldung.</p>
+      <p className="m-lead">War es ein Unfall? Dann können Sie ihn online melden. Wir führen Sie Schritt für Schritt durch die Meldung.</p>
       <div className="m-list">
         <ListRow icon="warning" title="Unfall melden" onClick={demo} />
         <ListRow icon="calendar" title="Nachbehandlung melden" onClick={demo} />
@@ -296,7 +296,7 @@ export function AccidentReportPage() {
           </button>
         }
       >
-        Spar Zeit und reiche deine ausgefüllte Unfallmeldung direkt ein.
+        Sparen Sie Zeit und reichen Sie Ihre ausgefüllte Unfallmeldung direkt ein.
       </Notice>
     </div>
   );

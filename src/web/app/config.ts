@@ -17,5 +17,5 @@ export const APP_CONFIG = {
   projectLabel: "404 Sleep Not Found × Hack Apertus Basel",
   /** Hinweistext, der nie persönliche Daten anfordert. */
   privacyHint:
-    "Du sprichst mit einer KI. Bitte keine Versichertennummern, persönlichen Rechnungsdaten oder Gesundheitsangaben nennen. Keine medizinische Beratung.",
+    "Sie sprechen mit einer KI. Bitte keine Versichertennummern, persönlichen Rechnungsdaten oder Gesundheitsangaben nennen. Keine medizinische Beratung.",
 } as const;
