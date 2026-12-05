@@ -25,6 +25,8 @@ export type ApertusV2Status = {
   reachable: boolean | null;
   model: string | null;
   error: string | null;
+  /** false: V2 nur für die Dialektfassung, keine Erkennung (--apertus-v2-ohne-hoeren). */
+  hearing?: boolean;
 };
 /** V2-Schritte eines Zugs: Status, Grund (z.B. warum Whisper gilt) und Latenzen in Sekunden. */
 export type V2TurnInfo = {

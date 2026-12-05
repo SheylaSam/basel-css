@@ -36,9 +36,16 @@ def zahlen(text: str) -> set[str]:
 
 
 def betragskonflikt(whisper: str, v2: str) -> tuple[list[str], list[str]] | None:
-    """Beide Fassungen nennen Zahlen, aber nicht dieselben: (nur Whisper, nur V2), sonst None."""
+    """Beide Fassungen sagen fast dasselbe, nennen aber andere Zahlen: (nur Whisper, nur V2), sonst None.
+
+    Weicht die V2-Fassung auch sonst stark ab, ist sie unzuverlässig: Dann gilt Whisper ohne
+    Rückfrage (Live-Test 09: V2 erfand «100 Franken» und «Zahnarzt», Whisper hatte 1000 und 300 richtig).
+    """
     w, v = zahlen(whisper), zahlen(v2)
     if not w or not v or w == v:
+        return None
+    ohne_zahlen = lambda t: re.sub(r"\d[\d'’ .]*", " ", t)  # noqa: E731
+    if wortfolge(ohne_zahlen(whisper), ohne_zahlen(v2)) < MIN_WORTFOLGE:
         return None
     return sorted(w - v, key=int), sorted(v - w, key=int)
 
@@ -58,9 +65,60 @@ def rueckfrage_betraege(nur_whisper: list[str], nur_v2: list[str]) -> str:
             "zum Beispiel Ihre Franchise, was bereits angerechnet wurde und den Rechnungsbetrag?")
 
 
+# Live-Test gegen Clariden (5.12.2026, Aufnahmen aus data/): Die V2-Hörfassung bestand
+# core.hoeren.abweichung auch dann, wenn sie Inhalte erfand («Lehrlingszeugnis»), Fachbegriffe
+# ersetzte («Franschüsse» -> «Versicherung») oder im Dialekt blieb. Darum für V2 zusätzlich:
+# Die Wortfolge muss fast gleich bleiben, und Fachbegriffe dürfen weder fehlen noch neu auftauchen.
+MIN_WORTFOLGE = 0.8
+# Stamm, wie Whisper ihn auch verhört schreibt -> Schreibweise, die in der V2-Fassung stehen muss.
+_BEGRIFFE = {
+    r"fran[sc]": "franchise",  # Franchise, Franschise, Franschüsse; nicht Franken
+    r"selbstbeh": "selbstbehalt",
+    r"r[äe]chn": "rechnung",
+    r"pr[äe]mi": "prämie",
+}
+# Begriffe, die eine andere Schutzregel oder Antwort auslösen und nicht neu dazukommen dürfen.
+_NEU_VERBOTEN = re.compile(r"unfall|notfall|spital|zahnarzt|schwanger|mutterschaft|prämie|kündig", re.I)
+
+
+def _woerter(text: str) -> list[str]:
+    return [w.lower() for w in re.findall(r"\w+", text)]
+
+
+def wortfolge(a: str, b: str) -> float:
+    from difflib import SequenceMatcher
+    return SequenceMatcher(None, _woerter(a), _woerter(b), autojunk=False).ratio()
+
+
 def normalisierung_pruefen(whisper: str, v2: str) -> str | None:
     """Grund, warum Whisper gilt, oder None, wenn die V2-Fassung übernommen wird."""
-    return abweichung(whisper, v2)
+    grund = abweichung(whisper, v2)
+    if grund:
+        return grund
+    for stamm, begriff in _BEGRIFFE.items():
+        if re.search(stamm, whisper, re.I) and begriff not in v2.lower():
+            return f"Fachbegriff fehlt: {begriff}"
+    neu = {m.lower() for m in _NEU_VERBOTEN.findall(v2)} - {m.lower() for m in _NEU_VERBOTEN.findall(whisper)}
+    if neu:
+        return "neuer Begriff: " + ", ".join(sorted(neu))
+    if wortfolge(whisper, v2) < MIN_WORTFOLGE:
+        return "zu viel umgeschrieben"
+    return None
+
+
+# Ausgeschriebene Zahlen im hochdeutschen Text («zehn Prozent») schreibt V2 als Ziffern
+# («10 Prozänt»), wie es der Prompt des Core auch verlangt. Für den Vergleich gelten beide
+# Schreibweisen gleich; jede andere Zahl fällt weiter durch (Live-Test 5.12.2026).
+_ZAHLWOERTER = {"zwei": "2", "drei": "3", "vier": "4", "fünf": "5", "sechs": "6", "sieben": "7",
+                "acht": "8", "neun": "9", "zehn": "10", "elf": "11", "zwölf": "12", "zwanzig": "20",
+                "fünfzig": "50", "hundert": "100",
+                # Dialektformen für «zehn» (10 % Selbstbehalt), so von V2 im Live-Test geschrieben.
+                "zeh": "10", "zäh": "10", "zää": "10"}
+_ZAHLWORT = re.compile(r"\b(" + "|".join(_ZAHLWOERTER) + r")\b", re.I)
+
+
+def _als_ziffern(text: str) -> str:
+    return _ZAHLWORT.sub(lambda m: _ZAHLWOERTER[m.group(1).lower()], text)
 
 
 def dialektfassung_pruefen(text: str, aus: str) -> str | None:
@@ -68,9 +126,10 @@ def dialektfassung_pruefen(text: str, aus: str) -> str | None:
     aus = aus.strip().strip("«»\"").strip()
     if not aus:
         return "leer"
-    if core_dialekt._zahlen(aus) != core_dialekt._zahlen(text):
+    text_z, aus_z = _als_ziffern(text), _als_ziffern(aus)
+    if core_dialekt._zahlen(aus_z) != core_dialekt._zahlen(text_z):
         return "Zahlen geändert"
-    if zahlen(aus) != zahlen(text):
+    if zahlen(aus_z) != zahlen(text_z):
         return "Zahlen geändert"
     if any(b in text and b not in aus for b in core_dialekt.FACHBEGRIFFE):
         return "Fachbegriff fehlt"

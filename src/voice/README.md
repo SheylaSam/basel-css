@@ -62,8 +62,9 @@ Was V2 im Sprachserver macht (`apertus_v2.py`, `v2_pipeline.py`):
 
 - **Hören:** Whisper transkribiert wie bisher. V2 erkennt den Dialekt (`/dialect`)
   und schreibt die Frage auf Hochdeutsch (`/normalize`). Die V2-Fassung geht nur
-  an den Core, wenn `core.hoeren.abweichung` nichts findet (gleiche Zahlen, gleiche
-  heiklen Absichten, ähnliche Länge). Nennen beide verschiedene Beträge, fragt der
+  an den Core, wenn `core.hoeren.abweichung` nichts findet und sie fast wortgleich
+  bleibt (Wortfolge ≥ 80 %, Fachbegriffe erhalten, keine neuen heiklen Begriffe). Sonst
+  gilt Whisper. Sagen beide fast dasselbe, nennen aber verschiedene Beträge, fragt der
   Bot nach und rechnet nicht. Geschützte Angaben (Versichertennummer, Notfall)
   verlassen den Mac nicht. `/transcribe` wird nicht aufgerufen (Whisper hört schon).
 - **Antworten:** Der Core bleibt die fachliche Antwort (Regeln, Quellen, Rechner).
@@ -84,7 +85,8 @@ Was V2 im Sprachserver macht (`apertus_v2.py`, `v2_pipeline.py`):
 
 Optionen von `voice.server`: `--apertus-v2 URL` (http nur auf 127.0.0.1),
 `--apertus-v2-token-datei PFAD` (Bearer-Token, falls der Server einen verlangt,
-nie ins Repo), `--apertus-v2-timeout SEK` (Standard 60), `--lexikon PFAD`
+nie ins Repo), `--apertus-v2-timeout SEK` (Standard 60), `--apertus-v2-ohne-hoeren` (V2 nur für die
+Dialektfassung; im Live-Test half das Hören nicht und kostete 1.5–4.5 s), `--lexikon PFAD`
 (`lexicon.sqlite`; Idiotikon/Sprachatlas, CC BY-SA 4.0, nur als historische,
 ungeprüfte Belege in den technischen Details, nie in der Antwort). Konfiguration
 bewusst über Startargumente statt neue Umgebungsvariablen

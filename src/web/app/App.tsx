@@ -151,13 +151,14 @@ export default function App() {
   const v2Status = capabilities ? capabilities.apertusV2 : healthV2.status;
   const v2Dialects = capabilities ? (capabilities.v2Dialects ?? []) : healthV2.dialects;
   const v2Active = Boolean(v2Status?.configured) && v2Dialects.length > 0;
+  const v2Detection = v2Active && v2Status?.hearing !== false;
   // Auswahl mit V2: automatisch, Hochdeutsch, die vier trainierten Dialekte; die übrigen
   // ausdrücklich als nicht trainiert gekennzeichnet (Wallis, Innerschweiz u.a.).
   const trainedDialects = dialects.filter((option) => v2Dialects.includes(option.value));
   const untrainedDialects = dialects.filter((option) => option.value && !v2Dialects.includes(option.value));
   useEffect(() => {
-    if (!v2Active && dialect === AUTO_DIALECT) setDialect("");
-  }, [v2Active, dialect]);
+    if (!v2Detection && dialect === AUTO_DIALECT) setDialect("");
+  }, [v2Detection, dialect]);
   // Gibt es die Stimme nicht mehr (Dialekt gewechselt, Server ohne Stimme), den Schalter zurücksetzen.
   const voiceAvailable = Boolean(dialect) && dialectVoices.includes(dialect);
   useEffect(() => {
@@ -352,7 +353,7 @@ export default function App() {
               >
                 {v2Active ? (
                   <>
-                    <option value={AUTO_DIALECT}>Automatisch erkennen</option>
+                    {v2Detection && <option value={AUTO_DIALECT}>Automatisch erkennen</option>}
                     <option value="">Hochdeutsch</option>
                     <optgroup label="Von Apertus CSS V2 trainiert">
                       {trainedDialects.map((option) => (

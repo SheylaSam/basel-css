@@ -74,7 +74,7 @@ log = logging.getLogger("voice.server")
 
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
-               understand=None, to_wav=zu_wav, dialect_tts=None, v2=None, lexicon=None):
+               understand=None, to_wav=zu_wav, dialect_tts=None, v2=None, lexicon=None, hear_with_v2=True):
     # v2: optional apertus_v2.ApertusV2 (Clariden). Ersetzt «understand» und die Dialektumschrift
     # für bs/ag/be/zh; Core bleibt die fachliche Antwort. Ohne V2 läuft alles wie bisher.
     # lexicon: optional lexikon.Lexikon, nur Belege für die Technikansicht, nie in der Antwort.
@@ -202,6 +202,9 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             # die V2-Fassung gilt nur, wenn Zahlen und heikle Absichten gleich bleiben.
             info = {"status": "ok", "used": "whisper", "detectedDialect": None, "normalized": None,
                     "reason": None, "latency": {}, "conflict": None}
+            if not hear_with_v2:
+                info.update(status="skipped", reason="Hören mit V2 ist ausgeschaltet; es gilt Whisper.")
+                return transcript, info
             if transcript.get("sprache") not in {"de", None}:
                 info.update(status="skipped", reason="V2 ist nur auf Deutsch und Schweizerdeutsch trainiert.")
                 return transcript, info
@@ -294,8 +297,9 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     if v2_info is not None:
                         # Rohtranskript (Whisper) und geprüfte Frage getrennt anzeigen.
                         final.update({"whisperText": whisper_text, "normalizedText": v2_info["normalized"],
-                                      "questionSource": v2_info["used"],
-                                      "detectedDialect": v2_info["detectedDialect"]})
+                                      "questionSource": v2_info["used"]})
+                        if hear_with_v2:
+                            final["detectedDialect"] = v2_info["detectedDialect"]
                     await emit(final, current_turn)
                 elif answer:
                     raise ValueError("ASR fehlt. Der Core-Modus benötigt --asr-model.")
@@ -509,7 +513,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         # Modellstatus für die Oberfläche; ohne V2 keine Felder (ältere Clients bleiben gleich).
         if v2 is None:
             return {}
-        return {"apertusV2": v2.status.als_dict(), "v2Dialects": sorted(V2_DIALEKTE)}
+        return {"apertusV2": {**v2.status.als_dict(), "hearing": hear_with_v2}, "v2Dialects": sorted(V2_DIALEKTE)}
 
     async def check_v2(_app=None):
         # Beim Start und bei /voice/health: erreichbar? Ein Fehler hält den Server nicht an.
@@ -522,10 +526,16 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
         except V2Fehler as error:
             log.warning("Apertus CSS V2: %s", error)
 
+    v2_check = None
+
     async def refresh_v2():
-        # Höchstens alle 15 s; ein Health-Check dauert maximal 2.5 s.
-        if v2 is not None and (v2.status.geprueft_um is None or time.time() - v2.status.geprueft_um > 15):
-            await check_v2()
+        # Höchstens alle 15 s und im Hintergrund: Health und Gesprächsstart antworten sofort mit
+        # dem letzten Stand (die Oberfläche bricht /voice/health nach 4 s ab).
+        nonlocal v2_check
+        if v2 is None or (v2_check is not None and not v2_check.done()):
+            return
+        if v2.status.geprueft_um is None or time.time() - v2.status.geprueft_um > 15:
+            v2_check = asyncio.create_task(check_v2())
 
     async def health(_request):
         # Lets the UI start in server mode when the real core is connected.
@@ -600,6 +610,8 @@ def main():
                         help="Optional: Datei mit Bearer-Token, falls der V2-Server einen verlangt (nie ins Repo).")
     parser.add_argument("--apertus-v2-timeout", type=float, default=60.0, metavar="SEK",
                         help="Zeitlimit pro V2-Aufruf in Sekunden (Standard 60)")
+    parser.add_argument("--apertus-v2-ohne-hoeren", action="store_true",
+                        help="V2 nur für die Dialektfassung; kein /dialect und /normalize (spart 1.5–4.5 s pro Frage)")
     parser.add_argument("--lexikon", type=Path, metavar="PFAD",
                         help="Optional: lexicon.sqlite aus scripts/dialect_retriever.py; Belege nur in der Technikansicht.")
     args = parser.parse_args()
@@ -638,7 +650,8 @@ def main():
     app = create_app(asr, tts, load_callable(args.core) if args.core else None,
                      load_callable(args.sources) if args.sources else lade_quellen, args.web_dist,
                      understand=None if v2 else load_callable(args.verstehen) if args.verstehen else None,
-                     dialect_tts=dialect_voices(args.dialekt_stimme), v2=v2, lexicon=lexicon)
+                     dialect_tts=dialect_voices(args.dialekt_stimme), v2=v2, lexicon=lexicon,
+                     hear_with_v2=not args.apertus_v2_ohne_hoeren)
     web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
 
 

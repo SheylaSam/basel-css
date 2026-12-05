@@ -44,6 +44,8 @@ def main():
                         help="Apertus CSS V2 über SSH-Tunnel (scripts/clariden_tunnel.sh), z.B. http://127.0.0.1:18800")
     parser.add_argument("--apertus-v2-token-datei", metavar="PFAD",
                         help="Optional: Datei mit Bearer-Token für den V2-Server (nie ins Repo)")
+    parser.add_argument("--apertus-v2-ohne-hoeren", action="store_true",
+                        help="V2 nur für die Dialektfassung (kein Hören, schneller)")
     parser.add_argument("--lexikon", metavar="PFAD",
                         help="Optional: lexicon.sqlite (Dialektbelege nur in der Technikansicht)")
     args = parser.parse_args()
@@ -110,6 +112,8 @@ def main():
         command += ["--dialekt-stimme", f"bs={basel}"]
     if args.apertus_v2:
         command += ["--apertus-v2", args.apertus_v2]
+        if args.apertus_v2_ohne_hoeren:
+            command += ["--apertus-v2-ohne-hoeren"]
         if args.apertus_v2_token_datei:
             command += ["--apertus-v2-token-datei", args.apertus_v2_token_datei]
     if args.lexikon:
