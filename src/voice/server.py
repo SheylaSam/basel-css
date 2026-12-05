@@ -80,10 +80,21 @@ FALLBACK_RESERVE = 3.0  # Zeit (s), die für den Rückfall auf die Standardstimm
 
 log = logging.getLogger("voice.server")
 
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def netz_warnung(host):
+    # Warnung, wenn der Server nicht nur auf Loopback lauscht. --allow-host ist keine Zugriffskontrolle.
+    if str(host).strip().lower() in LOOPBACK_HOSTS:
+        return None
+    return (f"WARNUNG: Sprachserver lauscht auf {host}. Jedes Gerät, das diese Adresse erreicht, kann "
+            "/voice/ws nutzen (Aufnahmen, Apertus-Aufrufe); --allow-host ist keine Zugriffskontrolle. "
+            "Nur für lokale Tests im eigenen WLAN, nicht für die Demo.")
+
 
 def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_dist=None,
                understand=None, to_wav=zu_wav, dialect_tts=None, load_monitor=None, language_tts=None,
-               v2=None, lexicon=None, hear_with_v2=False):
+               v2=None, lexicon=None, hear_with_v2=False, allowed_hosts=None):
     # v2: optional apertus_v2.ApertusV2 (Clariden). Schreibt bs/ag/be/zh um; der Core bleibt die
     # fachliche Antwort. Ohne V2 läuft alles wie bisher. Dabei geht nur die Antwort des Bots an
     # Clariden, nie die Frage. hear_with_v2 (Opt-in): zusätzlich geht die Aufnahme an Clariden
@@ -98,6 +109,12 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
     # language_tts: {Sprache: Stimme}, z.B. OmniVoice für de/fr/it; hat Vorrang vor tts.
     # Eine Stimme mit saetze() wird Satz für Satz gesprochen.
     language_tts = language_tts or {}
+    # Eng begrenzte Entwicklungsoption: zusätzlich erlaubte Hostnamen (ohne Port),
+    # z. B. 10.0.2.2 (Android-Emulator) oder die LAN-IP für ein physisches Gerät.
+    # Standard bleibt Loopback-only; die Browser-Origin-Prüfung bleibt unverändert.
+    # Das ist KEINE Zugriffskontrolle: wer den Server erreicht, kann den Host-Header setzen.
+    extra_hosts = {str(host).strip().lower().split(":", 1)[0] for host in (allowed_hosts or ())}
+    allowed_host_names = {"127.0.0.1", "localhost"} | {host for host in extra_hosts if host}
     # understand: optional core.hoeren.verstehen(wav, whisper_text, sprache=...); Whisper bleibt das Sicherheitsnetz.
     # Locks inside ASR/TTS also bound work when cancelled threads finish late.
     sessions = set()
@@ -106,7 +123,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
 
     @web.middleware
     async def origin_check(request, handler):
-        if request.host.split(":", 1)[0] not in {"127.0.0.1", "localhost"}:
+        if request.host.split(":", 1)[0].lower() not in allowed_host_names:
             raise web.HTTPForbidden(text="Nur lokaler Zugriff erlaubt.")
         origin = request.headers.get("Origin")
         allowed = {f"http://{request.host}", f"https://{request.host}",
@@ -733,6 +750,10 @@ def main():
     parser.add_argument("--tts-model", help="Pfad zur lokalen Piper-ONNX-Datei")
     parser.add_argument("--web-dist", type=Path)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="Bindungsadresse (Entwicklung: 0.0.0.0 nur zusammen mit --allow-host für Emulator/Gerät)")
+    parser.add_argument("--allow-host", action="append", default=[], metavar="HOST",
+                        help="Zusätzlich erlaubter Hostname ohne Port, z. B. 10.0.2.2 oder die LAN-IP des Rechners")
     parser.add_argument("--dialekt-stimme", action="append", default=[], metavar="CODE=PFAD",
                         help="Lokale Piper-Stimme für eine Dialektfassung, z.B. bs=build/piper-swissdial/bs_de_CH-swissdial_bs-medium.onnx")
     parser.add_argument("--verstehen", help="Apertus hört mit, z.B. core.hoeren:verstehen (Whisper bleibt Sicherheitsnetz)")
@@ -793,8 +814,12 @@ def main():
                      understand=None if v2 and args.apertus_v2_hoeren else load_callable(args.verstehen) if args.verstehen else None,
                      dialect_tts=dialect_voices(args.dialekt_stimme), load_monitor=monitor,
                      language_tts=language_voices(args.omnivoice_python, args.omnivoice_schritte),
-                     v2=v2, lexicon=lexicon, hear_with_v2=args.apertus_v2_hoeren)
-    web.run_app(app, host="127.0.0.1", port=args.port, access_log=None)
+                     v2=v2, lexicon=lexicon, hear_with_v2=args.apertus_v2_hoeren,
+                     allowed_hosts=args.allow_host)
+    warnung = netz_warnung(args.host)
+    if warnung:
+        log.warning(warnung)
+    web.run_app(app, host=args.host, port=args.port, access_log=None)
 
 
 if __name__ == "__main__":
