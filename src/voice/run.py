@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command local demo, Mac/Linux. Run from any working directory."""
+"""One-command local demo, Mac/Linux/Windows. Run from any working directory."""
 
 import argparse
 import hashlib
@@ -13,18 +13,42 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 VOICE = ROOT / "src" / "voice"
 WEB = ROOT / "src" / "web"
+WINDOWS = os.name == "nt"
 
 
 # Fertige Pakete (PyAV, onnxruntime, ctranslate2) gibt es für Python 3.11 bis 3.14.
 UNTERSTUETZT = ((3, 11), (3, 12), (3, 13), (3, 14))
 
 
+def venv_python(umgebung: Path) -> Path:
+    """Python einer virtuellen Umgebung: Windows legt es unter Scripts ab, sonst unter bin."""
+    return umgebung / ("Scripts/python.exe" if WINDOWS else "bin/python")
+
+
+def neue_umgebung(umgebung: Path):
+    # Verlinken hilft auf Mac/Linux (Python von uv), auf Windows braucht es Sonderrechte: dort kopieren.
+    venv.create(umgebung, with_pip=True, symlinks=not WINDOWS)
+
+
+def uebergib(command):
+    """Übergibt an den Befehl. Windows kennt kein echtes exec: dort als Unterprozess warten."""
+    if WINDOWS:
+        sys.exit(subprocess.run(command).returncode)
+    os.execv(command[0], command)
+
+
 def passendes_python():
-    """Bei zu neuem Python: eine unterstützte Version auf dem PATH suchen (neueste zuerst)."""
+    """Bei zu neuem Python: eine unterstützte Version suchen (neueste zuerst), auf Windows auch über «py»."""
+    launcher = shutil.which("py") if WINDOWS else None
     for major, minor in reversed(UNTERSTUETZT):
         kandidat = shutil.which(f"python{major}.{minor}")
         if kandidat:
             return kandidat
+        if launcher:
+            probe = subprocess.run([launcher, f"-{major}.{minor}", "-c", "import sys; print(sys.executable)"],
+                                   capture_output=True, text=True)
+            if probe.returncode == 0 and probe.stdout.strip():
+                return probe.stdout.strip()
     return None
 
 
@@ -38,7 +62,7 @@ def richte_omnivoice_ein(omni_python, anforderungen, lauf=subprocess.run, erzeug
     try:
         if not omni_python.exists():
             print("Richte OmniVoice ein (einmalig, PyTorch und Modell, mehrere GB, CC-BY-NC) …", flush=True)
-            (erzeuge_venv or (lambda ziel: venv.create(ziel, with_pip=True, symlinks=True)))(omni_python.parent.parent)
+            (erzeuge_venv or neue_umgebung)(omni_python.parent.parent)
             marker.unlink(missing_ok=True)
         if not marker.exists() or marker.read_text(encoding="utf-8").strip() != stand:
             lauf([str(omni_python), "-m", "pip", "install", "-q", "-r", str(anforderungen)], check=True)
@@ -74,7 +98,7 @@ def main():
                          "gibt es fertige Pakete nur für Python 3.11 bis 3.14. Bitte z.B. python3.13 installieren.")
         print(f"Python {sys.version_info.major}.{sys.version_info.minor} ist zu neu für die Sprachpakete, "
               f"starte mit {anderes} …", flush=True)
-        os.execv(anderes, [anderes, str(Path(__file__).resolve()), *sys.argv[1:]])
+        uebergib([anderes, str(Path(__file__).resolve()), *sys.argv[1:]])
     npm = shutil.which("npm")
     if not npm:
         parser.error("Node.js >= 22.12 mit npm wird benötigt.")
@@ -82,8 +106,8 @@ def main():
         subprocess.run([npm, "ci"], cwd=WEB, check=True)
     if args.ui_only:
         os.chdir(WEB)
-        os.execv(npm, [npm, "run", "dev:web"])
-    python = VOICE / ".venv" / "bin" / "python"
+        uebergib([npm, "run", "dev:web"])
+    python = venv_python(VOICE / ".venv")
     if python.exists():
         probe = subprocess.run(
             [str(python), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
@@ -97,7 +121,7 @@ def main():
             )
     if not python.exists():
         print("Installiere lokale Sprachlaufzeit …", flush=True)
-        venv.create(VOICE / ".venv", with_pip=True, symlinks=True)
+        neue_umgebung(VOICE / ".venv")
     subprocess.run([str(python), "-m", "pip", "install", "-q", "-r", str(VOICE / "requirements.txt")], check=True)
     models = VOICE / ".models"
     models.mkdir(exist_ok=True)
@@ -112,7 +136,7 @@ def main():
         quelle = "https://huggingface.co/d41k4n/piper-swissdial/resolve/main/de/de_CH/swissdial_bs/medium/"
         for name in ("de_CH-swissdial_bs-medium.onnx", "de_CH-swissdial_bs-medium.onnx.json", "MODEL_CARD"):
             subprocess.run(["curl", "-fsSL", "-o", str(basel.parent / f"bs_{name}"), quelle + name], check=True)
-    omni_python = ROOT / "build" / "omnivoice" / ".venv" / "bin" / "python"
+    omni_python = venv_python(ROOT / "build" / "omnivoice" / ".venv")
     if args.omnivoice and not richte_omnivoice_ein(omni_python, VOICE / "omnivoice-requirements.txt"):
         args.omnivoice = False
     if args.setup_only:
@@ -133,7 +157,7 @@ def main():
     os.environ["PYTHONPATH"] = str(ROOT / "src")
     os.chdir(ROOT)
     print("Lade Whisper-Modell. Beim ersten Start kann der Download einige Minuten dauern …", flush=True)
-    os.execv(str(python), command)
+    uebergib(command)
 
 
 if __name__ == "__main__":
