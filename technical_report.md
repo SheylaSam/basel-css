@@ -92,7 +92,7 @@ Folders: `src/voice` (server, speech), `src/core` (rules, router, calculation, A
 4. **Router:** Apertus 8B picks one of the five behaviours and the amounts named. Fixed rules check its choice.
 5. **Calculation:** if amounts are involved, code computes the customer's share and writes the answer. Check value: Franchise 300, bill 1,000 → the customer pays 370.
 6. **Answer:** otherwise Apertus 70B answers in at most three short sentences from the numbered passages. Code then checks source IDs, numbers, phone numbers and hidden recommendations. After two failed attempts the bot gives a checked fallback text.
-7. **Dialect** (optional, German only): the user chooses a dialect, it is never inferred from the voice. Calculation answers come from a fixed set of sentences, reviewed by native speakers for Basel and Zurich German. Other answers are rewritten by Apertus; if a number, term, name or source mark changes, the answer stays in Standard German.
+7. **Dialect** (optional, German only): the user chooses a dialect, it is never inferred from the voice. Calculation answers come from a fixed set of sentences, reviewed by native speakers for Basel and Zurich German. Other answers are rewritten by Apertus; if a number, term, name or source mark changes, the answer stays in Standard German. The interface shows per answer which of the two it is. Optionally the Basel German answer is also spoken, by a local Basel voice (toggle «Im Dialekt sprechen»).
 
 | Decision | Reason |
 | --- | --- |
@@ -150,8 +150,8 @@ recalculated in code, and an automatic check found no overlap with our test ques
 | Apertus v1.5 70B | `swiss-ai/Apertus-v1.5-70B` | Answers, listening along, dialect | runtime | Apache-2.0 plus Acceptable Use Policy v1.5 | Response time varies with load on the endpoint |
 | Apertus v1.5 8B | `swiss-ai/Apertus-v1.5-8B` | Router | runtime | same | Right behaviour in 21 of 30 calls in a probe; fixed rules now check it |
 | Whisper `small` | `Systran/faster-whisper-small` | Speech-to-text | runtime | MIT | 27 of 34 key terms and numbers correct |
-| Piper voice | `de_DE-thorsten-medium`, engine 1.9.0 | Text-to-speech, off in the interface | runtime (optional) | Voice CC0, engine GPL-3.0-or-later | German accent |
-| SwissDial voices | `d41k4n/piper-swissdial` v1.1 | Audio for the dataset | development | CC-BY-NC-4.0 | Not for commercial use |
+| Piper voice | `de_DE-thorsten-medium`, engine 1.9.0 | Text-to-speech, toggle «Antwort vorlesen» (off by default) | runtime (optional) | Voice CC0, engine GPL-3.0-or-later | German accent |
+| SwissDial voices | `d41k4n/piper-swissdial` v1.1 | Basel voice for spoken dialect answers; audio for the dataset | runtime (optional), development | CC-BY-NC-4.0 | Not for commercial use; one voice per dialect |
 | Claude (Anthropic) | – | Coding, reviews, text of the dataset | development | proprietary | Not part of the running system |
 
 Runtime libraries: aiohttp 3.14.5 (Apache-2.0 AND MIT), faster-whisper 1.2.1 (MIT), PyAV 16.1.0
@@ -180,27 +180,25 @@ and no confidential CSS data.
 
 - **Scope:** four topics of basic insurance. Supplementary insurance, premiums in francs and individual contracts lead to a handover. The bot cannot look up a customer's own data and makes no binding statement about a bill.
 - **Speech recognition:** the default model loses key terms, most in Basel German (4 of 7 correct; Bern 7 of 8, Valais 4 of 5, Central Switzerland 6 of 7, French 6 of 7). Apertus alone is no replacement: from the recordings alone it got 11 of 34 key items and often wrote fluent text with other content ([docs/apertus-audio.md](docs/apertus-audio.md)). That is why it only corrects Whisper.
-- **Dialect answers:** reviewed sentences exist for Basel and Zurich German only. Bern is drafted. The other dialects have not been reviewed. Code checks numbers and terms in a rewrite, not its meaning. The bot does not speak dialect.
+- **Dialect answers:** reviewed sentences exist for Basel and Zurich German only. Bern is drafted. The other dialects have not been reviewed. Code checks numbers and terms in a rewrite, not its meaning. Spoken dialect exists for Basel German only, with a non-commercial voice; numbers and phone numbers are partly read in Standard German.
 - **Sources:** code checks that a cited passage exists and that numbers appear in the sources. It does not check whether the passage supports the statement.
 - **Rules have limits:** an insurance number in an unusual form, or an emergency described with a word that is not on our list, reaches the model. Each attack was tested in one wording.
 - **Single misses:** in one run the French answer on maternity (F17) left out the 13th week; five repeats named it.
-- **GPL components:** speech output (`piper-tts`) and FFmpeg parts in PyAV are GPL, while this repository is under Apache-2.0. To be settled before real use.
+- **Licences for real use:** speech output (`piper-tts`) and FFmpeg parts in PyAV are GPL, while this repository is under Apache-2.0. The Basel voice is non-commercial (CC-BY-NC-4.0); for production CSS would license it or train its own voice on the same open stack. To be settled before real use.
 - **Law:** the corpus reflects the law as of 4 Dec 2026 and is not updated automatically.
 - **Not tested:** real customers, background noise, load, spoken Italian, Linux. The test set is small: 81 typed cases and ten recordings.
 
 ## 6. Reproducibility
 
 - **Commit:** TODO exact commit hash of the submission.
-- **Setup:** Python 3.11 or newer, Node.js 22.12 or newer. Measured on a MacBook with Apple M4 (24 GB). The language model is remote, so no GPU is needed.
+- **Setup:** Python 3.11 to 3.14, Node.js 22.12 or newer. Measured on a MacBook with Apple M4 (24 GB). The language model is remote, so no GPU is needed.
 - **Configuration:** `cp .env.example .env`, then set `LLM_API_KEY`.
-- **Start:** `python3.11 src/voice/run.py --core core:answer`, then open `http://127.0.0.1:8765`. The first start downloads about 670 MB. We last tested a start from scratch on 4 Dec, before the latest fixes to it.
-- **With Apertus listening along**, after the first start:
-  `PYTHONPATH=src src/voice/.venv/bin/python -m voice.server --core core:answer --verstehen core.hoeren:verstehen --asr-model small --local-only --web-dist src/web/dist`
+- **Start:** `python3 src/voice/run.py --core core:answer --mithoeren --basel-stimme`, then open `http://127.0.0.1:8765`. `--mithoeren` lets Apertus listen along, `--basel-stimme` downloads the Basel voice. The first start installs the speech runtime and downloads about 700 MB. If the default `python3` is newer than 3.14 (no PyAV wheels), `run.py` restarts itself with an installed 3.11–3.14. Tested from scratch on 5 Dec (fresh clone, empty pip, npm and Hugging Face caches, default Python 3.15): the control question returned 370 francs with three sources.
 - **Numbers:** `src/eval/testlauf.py` (typed cases), `v1_messen.py`, `e2e_lauf.py` and `hoeren_e2e.py` in the same folder (speech), `src/core/angriffe_frist.py` (attacks). Temperature is 0 for answers. No seed is set, so wording and times can differ.
 
 ## License
 
-Creative Commons Attribution 4.0 (CC-BY-4.0). All HackApertus projects are open-sourced.
+This report: Creative Commons Attribution 4.0 (CC-BY-4.0). Source code: Apache-2.0 ([LICENSE](LICENSE)). All HackApertus projects are open-sourced.
 
 ## References
 
