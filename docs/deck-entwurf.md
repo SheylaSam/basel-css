@@ -1,6 +1,6 @@
 # Entwurf Pitch-Deck
 
-Neun Folien, erlaubt sind zehn. Folientext und Sprechtext sind Englisch wie der Report. Stand der Zahlen: `main` am 4.12.2026. Testlauf und Angriffe stammen von Commit `e4fb3b6` (19:14).
+Neun Folien, erlaubt sind zehn. Folientext und Sprechtext sind Englisch wie der Report. Stand der Zahlen: `main` am 4.12.2026. Testlauf und Angriffe stammen von Commit `e4fb3b6` (19:14). **Überholt:** Massgebend ist der Core-Freeze in `docs/messung-core.md` (`34f8fbd`: 81 von 81, 144 und Nummer vor Satzzeichen behoben, F58 behoben). Zahlen, Folie 9 und die Belegtabelle vor der Abgabe darauf umstellen (Sheyla).
 
 **TODO V2** heisst: Die Bewertung stammt noch vom Lauf um 16:35 (Commit `3e4fa75`), seither haben sich 18 von 40 Antworten geändert. Unter jeder Folie steht, aus welcher Datei jede Zahl kommt.
 
