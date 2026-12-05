@@ -10,7 +10,7 @@ Neu bauen: `python3 src/training/css_dataset.py` (ohne Netz, deterministisch, Se
 | --- | --- |
 | Fragenfamilien | 20 (Pilot), je in de, basel, aargau → 60 Dialoge |
 | Text-SFT | 262 Beispiele: grounded_qa 100, text_normalization 80, text_dialect_classification 42, dialect_translation 40 |
-| Audio-SFT | 240 Vorlagen in `sft/audio_pending/`, **nicht trainieren**, bis Audio erzeugt, geprüft und freigegeben ist |
+| Audio-SFT | 240 Vorlagen in `sft/audio_pending/`. Audio lokal mit Piper erzeugbar (unten). Task F nicht trainieren |
 | Splits | nach Familie: train 16, validation 2, test 2 |
 
 `grounded_qa` gibt es für die Dialekte zweimal: einmal mit der Frage im Dialekt und einmal mit der hochdeutschen Frage (`input_language: de`). Die zweite Form entspricht der Demo, weil Whisper Mundart hochdeutsch schreibt.
@@ -30,6 +30,16 @@ Darum stehen `dialect_verified`, `facts_verified`, `audio_verified` und `quality
 - Die 81 Evaluationsfragen und die zehn CSS-Aufnahmen: nur für `quality/leakage_report.json`.
 - Von Apertus geschriebener Dialekt: Er war halb hochdeutsch («Bei einer Rechnung vo …»).
 - Französisch, Italienisch, Englisch, weitere Dialekte: nicht im Umfang von Variante 3.
+
+## Audio: lokal mit Piper statt ElevenLabs
+
+`src/voice/.venv/bin/python src/training/audio_piper.py` vertont alle 60 Fragen und Antworten (120 WAV, rund 44 MB) nach `build/css_audio/`, mit Manifest `audio_manifest_piper.jsonl`.
+
+- **Stimmen:** basel und aargau mit `d41k4n/piper-swissdial` (SwissDial v1.1, ETH, je eine weibliche Stimme), de mit `de_DE-thorsten-medium`. Andrea hat die Basler Stimme angehört: klingt nach Basel.
+- **Souverän:** läuft lokal, kein externer Dienst.
+- **Lizenz:** SwissDial-Stimmen CC BY-NC 4.0. Für das Hackathon-Training in Ordnung, für einen Betrieb bei CSS nicht. Die WAV-Dateien kommen darum nicht ins öffentliche Repo.
+- **Nur eine Stimme pro Dialekt:** Für `audio_dialect_classification` (Task F) ungeeignet, weil das Modell die Stimme lernen würde statt den Dialekt. Ein Split nach Sprecher ist nicht möglich. E, G und H sind brauchbar, F nicht trainieren.
+- Alle Dateien stehen auf `audio_verified: false`, bis jemand sie angehört hat.
 
 ## Offen
 
