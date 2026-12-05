@@ -497,7 +497,9 @@ def posten(text: str) -> list[float]:
     for m in _POSTEN.finditer(tausender(_datumsfrei(text))):
         ganz = re.sub(r"\D", "", m.group("ganz"))
         wert = float(ganz + ("." + m.group("dez") if m.group("dez") else ""))
-        if m.group("menge") or (_wie_jahr(wert) and not (m.group("w1") or m.group("w2") or m.group("dez"))):
+        # Nur das aktuelle Jahr ±3 ohne Währung ist eine Jahreszahl; «Konsultation 2000» ist ein Betrag.
+        jahr = wert == int(wert) and 2020 <= wert <= 2030
+        if m.group("menge") or (jahr and not (m.group("w1") or m.group("w2") or m.group("dez"))):
             continue
         werte.append(wert)
     return werte
@@ -644,7 +646,9 @@ _RECHNUNGS_BEZUG = re.compile(r"rechnung|\brest\b|facture|\breste\b|fattura|\bre
 _KORPUS_DIREKT = re.compile(
     r"mutterschaft|schwanger|geburt|entbindung|spital|\bkind|maternité|accouchement|naissance|hôpital|enfant|"
     r"maternità|parto|nascita|ospedal|bambin|figli", re.I)
-_BETRAG_FRAGE_ODER_PRAEMIE = re.compile(r"wie ?viel|was.{0,20}(kostet|zahle)|combien|quanto|quant", re.I)
+# Kind im Rückfall ohne Modell: Franchisestufen und Obergrenze (350) hängen daran.
+_KIND_WORT = re.compile(r"\b(kind(er|es)?|sohn|tochter|enfants?|fils|fille|bambin[oi]a?|figli[oa]|figli)\b", re.I)
+_BETRAG_FRAGE_ODER_PRAEMIE = re.compile(r"wie ?viel|was\b.{0,20}\b(kostet|zahle)|combien|quanto|quant", re.I)
 # «maximal einmal pro Jahr», «höchstens zweimal»: Häufigkeit, kein Höchstbetrag.
 _MAL = re.compile(r"\b(?:maximal|höchstens|au (?:plus|maximum)|al massimo|massimo)\s+(?:\w*mal|\d+\s*mal|\d+\s*fois|"
                   r"une fois|deux fois|\w+ volt[ae]|\d+ volt[ae])\b", re.I)
@@ -756,7 +760,7 @@ def stichwort_route(text: str, verlauf: list[dict], sprache: str | None = None) 
         typ, absicht = "uebergabe", "ausserhalb"
     fehlt = [] if typ != "rueckfrage" else [k for k in ("rechnung", "franchise", "franchise_bereits") if not zahlen.get(k)]
     r = Route(typ=typ, absicht=absicht, sprache=s, zahlen=zahlen, franchise_ausgeschoepft=ausg,
-              fehlt=fehlt, frage_kurz=text[:300], quelle="stichwort")
+              fehlt=fehlt, frage_kurz=text[:300], quelle="stichwort", kind=bool(_KIND_WORT.search(text)))
     # Höchstbetrag pro Jahr bei gültiger Franchise: rechnet der Code, auch ohne Modell.
     if typ in ("antwort", "rueckfrage") and not zahlen["rechnung"] and _jahresmaximum_frage(r, text):
         r.typ, r.absicht, r.fehlt = "antwort", "jahresmaximum", []
