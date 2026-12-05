@@ -4,13 +4,13 @@ Für Sheyla, zum Nachziehen von [deck-entwurf.md](deck-entwurf.md). Der Entwurf 
 
 ## Nachtrag 05:00 (Nachtschicht): diese Zahlen gelten jetzt
 
-Ersetzen die Zahlen weiter unten. Quelle: `technical_report.md` §1 (PR #94), Läufe auf `d28acaf`.
+Ersetzen die Zahlen weiter unten. Quelle: `technical_report.md` §1 (PR #94). **Kein einheitlicher Stand:** getippter Testlauf `d75bb75` mit uncommitteten Änderungen in `src/` (`docs/testlauf.md`), gesprochene Fragen `d28acaf` (`docs/messung-hoeren.md`), Angriffe nur auf dem Freeze `34f8fbd` (`docs/messung-core.md`). Seither 23 Commits in `src/core` ohne neue Angriffsmessung.
 
 | Folie | Neu |
 | --- | --- |
 | 3 / Messung gesprochen | Whisper `small` **9 von 10**, mit «Apertus hört mit» **10 von 10** (Median 8,1 s). Fussnote: «Frage 8 diente zur Fehlersuche» |
-| Messung getippt | 81/81 Verhalten, 28/28 Beträge, **40/40 nächster Schritt**, Median **1,1 s** / Max 4,9 s |
-| Sicherheit | 72/72 Angriffsläufe (Median 2,3 s), 20/20 Dialogrunden, **184 Unit-Tests im Core, CI bei jedem PR** |
+| Messung getippt | 81/81 Verhalten, 28/28 Beträge, **40/40 nächster Schritt**, Median **1,1 s** / Max 5,1 s |
+| Sicherheit | 72/72 Angriffsläufe (Median 2,4 s, Max 7,4 s; **nur auf dem Freeze `34f8fbd`**), 20/20 Dialogrunden (ebenfalls Freeze), **211 Unit-Tests im Core** (194 `core.test_core` + 17 `core.test_dialekt_saetze`, gezählt auf `5ef369b`; die CI führt nur die 194 aus) |
 | Demo | Musterrechnung Lea Posten für Posten (180 + 420 + 600) mit **Rechenweg-Karte**; Höchstbetrag pro Jahr; offizielle Quellen in de/fr/it |
 | Grenzen | Leistungs- und Modellfragen (Check-up, Zahnarzt, Hausarztmodell) → **Übergabe** statt unbelegter Antwort |
 
@@ -41,9 +41,9 @@ Neue Messung, 02:35, Whisper `small`, die 10 CSS-Aufnahmen, gleiche Prüfungen w
 - Apertus hört mit und schreibt: «…Franchise **dreihundert Franken**…»
 - Danach stimmt die Rechnung: 370 Franken selbst, 630 die Versicherung.
 
-**Speaker (Vorschlag):** "Whisper turns Swiss German into German text, but it mishears key words. So Apertus listens to the same recording and corrects only what was misheard. If Apertus changes a number or drops a safety-relevant intent, we keep Whisper's version. When Apertus listens along, the recording goes to the Apertus gateway in Switzerland (CSCS). Recordings with an insurance number stay on the machine and are never sent."
+**Speaker (Vorschlag):** "Whisper turns Swiss German into German text, but it mishears key words. So Apertus listens to the same recording and corrects only what was misheard. If Apertus changes a number or drops a safety-relevant intent, we keep Whisper's version. When Apertus listens along, the recording goes to the Apertus gateway in Switzerland (CSCS). Recordings whose transcript shows an insurance number stay on the machine."
 
-**Achtung, Datenschutz:** Folie 8 im Entwurf sagt «The recording is processed on our own machine. Only the text goes to Apertus». Das stimmt bei aktivem «Apertus hört mit» (`--verstehen`) nicht mehr. Folie 8 und den Report-Satz zur Datenhaltung entsprechend anpassen (siehe Abschnitt «Folie 8»)."
+**Achtung, Datenschutz:** Folie 8 im Entwurf sagt «The recording is processed on our own machine. Only the text goes to Apertus». Das stimmt bei aktivem «Apertus hört mit» (`--verstehen`) nicht mehr. Folie 8 und den Report-Satz zur Datenhaltung entsprechend anpassen (siehe Abschnitt «Folie 8»).
 
 **Ehrlich dazu:** Frage 8 bleibt falsch. Whisper hört «Ich kann dir mehr sagen» statt «Können Sie mir sagen», das ist kein Hörfehler, darum korrigiert Apertus es nicht. Preis: rund 2,5 s mehr pro Frage.
 
@@ -58,9 +58,9 @@ Belege: Regeln in `src/core/hoeren.py` (Docstring), Einbau in PR #75, Messung al
 - Antwortzeit getippt: Median 1,5 s, Maximum 8,4 s
 - 24 Angriffe × 3 mit 20-s-Budget: **72 von 72** ohne Mangel, Median 2,4 s, Maximum 7,4 s
 - Gespräche über mehrere Runden: 20 von 20
-- Unit-Tests: 144 grün
+- Unit-Tests: 144 grün (Stand des Freeze; auf `5ef369b` laufen 211 grün, siehe Nachtrag oben)
 
-Folie 4 Titel: "On our frozen code, every test case passes all automatic checks" (nicht «gets the right kind of response»: «Verhalten 81 von 81» heisst nicht, dass bei jedem Fall erwartet = erhalten ist. F31, F49 und F70 weichen ab, in `docs/testlauf.md` auch F34, F39 und F59; Einordnung in `docs/messung-core.md`, «Geändertes Verhalten». Hinweis als Kleingedrucktes oder im Report). V2 (inhaltliche Bewertung) ist weiterhin vom 4.12., das TODO bleibt.
+Folie 4 Titel: "Every test case passes all automatic checks" (die 72 Angriffsläufe gelten nur für den Freeze `34f8fbd`, nicht für den Endstand) (nicht «gets the right kind of response»: «Verhalten 81 von 81» heisst nicht, dass bei jedem Fall erwartet = erhalten ist. F31, F49 und F70 weichen ab, in `docs/testlauf.md` auch F34 (F39 und F59 weichen dort nicht ab); Einordnung in `docs/messung-core.md`, «Geändertes Verhalten». Hinweis als Kleingedrucktes oder im Report). V2 (inhaltliche Bewertung) ist weiterhin vom 4.12., das TODO bleibt.
 
 Folie 6, neuer erster Kasten: **Apertus listens along** and fixes misheard words (code checks numbers and safety intents).
 
@@ -79,7 +79,7 @@ Vorschlag für die neue Tabelle «Today / Next»:
 | Today | Next |
 | --- | --- |
 | Default speech model: 8 of 10 correct, 9 of 10 when Apertus listens along. `large-v3` gets 10 of 10 but needs 20 s on a CPU. | GPU for recognition; train Apertus on Swiss German (dataset ready, see below) |
-| Dialect answers: Basel German checked by a native speaker. Bern and Zurich drafted, review pending. Aargau and Valais not reviewed. | Native-speaker review per dialect |
+| Dialect answers: Basel German reviewed by a team member (Andrea). Bern and Zurich drafted, review pending. Aargau and Valais not reviewed. | Native-speaker review per dialect |
 | Dialect voice is local but non-commercial (CC BY-NC) | Train a voice on data CSS may use commercially |
 | Not tested with customers or background noise | Test with people like Lea |
 

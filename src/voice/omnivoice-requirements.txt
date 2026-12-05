@@ -1,0 +1,7 @@
+# Eigene Umgebung für OmniVoice (src/voice/.venv-omnivoice), getrennt von requirements.txt.
+# Modell k2-fsa/OmniVoice: Code Apache-2.0, Gewichte CC-BY-NC (nur nicht-kommerziell).
+torch==2.8.0
+torchaudio==2.8.0
+omnivoice==0.2.1
+soundfile==0.14.0
+num2words==0.5.14

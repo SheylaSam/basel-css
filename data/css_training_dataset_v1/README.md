@@ -41,13 +41,13 @@ Neu bauen: `python3 src/training/css_dataset.py` (ohne Netz, deterministisch, Se
 - **Souverän:** läuft lokal, kein externer Dienst.
 - **Lizenz:** SwissDial-Stimmen CC BY-NC 4.0. Für das Hackathon-Training in Ordnung, für einen Betrieb bei CSS nicht. Die WAV-Dateien kommen darum nicht ins öffentliche Repo.
 - **Nur eine Stimme pro Dialekt:** Für `audio_dialect_classification` (Task F) ungeeignet, weil das Modell die Stimme lernen würde statt den Dialekt. Ein Split nach Sprecher ist nicht möglich. Task F liegt darum nicht mehr in den Splits, sondern in `sft/audio_pending/task_f_nicht_trainieren.jsonl`. E, G und H sind brauchbar.
-- **NC bleibt NC:** Ein LoRA, das auf CC-BY-NC-Audio trainiert wird, wird dadurch nicht frei. Die Herkunft gehört in `docs/technical_report.md` (Regel 7, `docs/struktur.md` Abschnitt 4).
+- **NC bleibt NC:** Ein LoRA, das auf CC-BY-NC-Audio trainiert wird, wird dadurch nicht frei. Die Herkunft steht in `technical_report.md` (Regel 7, `docs/struktur.md` Abschnitt 4).
 - Alle Dateien stehen auf `audio_verified: false`, bis jemand sie angehört hat.
 
 ## Offen
 
 - **ElevenLabs:** nicht verwendet. Der Ordner `elevenlabs/` ist nur eine Vorlage (`voice_id` leer, Pfade `datasets/audio/...`); das tatsächliche Audio kommt mit Piper nach `build/css_audio/` (`audio_manifest_piper.jsonl`). Vor einer Nutzung klären: Darf die Ausgabe zum Training verwendet werden? Passt ein ausländischer Dienst zu den Regeln?
-- **Quelltexte im Datensatz:** Jede SFT-Zeile trägt den Quelltext (`source_context`) aus dem Korpus im Prompt. Für `bund_web` verlangt admin.ch schriftliche Zustimmung zur Reproduktion; Datensatz darum nicht weitergeben.
+- **Quelltexte im Datensatz (offene Entscheidung):** Jede SFT-Zeile trägt den Quelltext (`source_context`) aus dem Korpus im Prompt. Das betrifft 10 Abschnitte der Lizenzklasse `bund_web` (admin.ch verlangt schriftliche Zustimmung zur Reproduktion) und 7 von css.ch. Der Datensatz darf darum nicht weitergegeben werden. Er liegt aber im Repository, das öffentlich werden soll. Entweder werden die Quelltexte aus `source_context` entfernt (Bau in `src/training/css_dataset.py`, nicht Teil dieser Dokumentationsänderung) oder der Ordner bleibt aus dem öffentlichen Repo. Der Report nennt dieselbe Lage in Abschnitt 4 (`technical_report.md`).
 - **TTS-Text:** Zahlen sind hochdeutsch ausgeschrieben («dreihundert»), auch in der Mundart.
 - **Notfall:** 144 kommt nur in 3 von 100 Familien vor (css_0016, 0074, 0099). Bei Zeit weitere Formulierungen ergänzen.
 

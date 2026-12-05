@@ -29,6 +29,8 @@ const option = (name, fallback) => {
 };
 const PORT = 8765; // fest, wie der Standard von voice.server und der Proxy in vite.config.ts
 const ASR = option("asr", "small");
+// Apertus CSS V2 über den SSH-Tunnel: `npm run dev -- --apertus-v2 http://127.0.0.1:18800`.
+const APERTUS_V2 = option("apertus-v2", "");
 const DEMO = args.includes("--demo");
 
 const color = { voice: "\x1b[35m", web: "\x1b[36m", dev: "\x1b[33m", reset: "\x1b[0m" };
@@ -112,6 +114,7 @@ if (await portInUse(PORT)) {
       "--tts-model", TTS,
       "--port", String(PORT),
       ...(useCore ? ["--core", "core:answer"] : ["--demo"]),
+      ...(useCore && APERTUS_V2 ? ["--apertus-v2", APERTUS_V2] : []),
     ],
     { cwd: ROOT, env: { ...process.env, PYTHONPATH: path.join(ROOT, "src"), PYTHONUNBUFFERED: "1" } },
   );

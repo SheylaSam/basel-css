@@ -1,6 +1,6 @@
 # Entwurf Pitch-Deck
 
-Neun Folien, erlaubt sind zehn. Folientext und Sprechtext sind Englisch wie der Report. Stand der Zahlen: eingefrorener Core vom 5.12.2026 (`34f8fbd`). Unter jeder Folie steht, aus welcher Datei jede Zahl kommt.
+Neun Folien, erlaubt sind zehn. Folientext und Sprechtext sind Englisch wie der Report. Stand der Zahlen: Messdateien vom 5.12.2026, **nicht ein einziger Commit**: Angriffe auf dem Freeze `34f8fbd`, gesprochene Fragen auf `d28acaf`, getippter Testlauf auf `d75bb75` mit uncommitteten Änderungen (siehe Abschnitt «Stand der Messungen» in `technical_report.md`). Core-Änderungen nach dem Freeze sind nicht neu gemessen. Unter jeder Folie steht, aus welcher Datei jede Zahl kommt.
 
 | Folie | Bewertungskriterium (`challenge_description.md`) |
 | --- | --- |
@@ -57,8 +57,8 @@ Neun Folien, erlaubt sind zehn. Folientext und Sprechtext sind Englisch wie der 
 
 | Speech recognition | Correct answers | Time to answer (median) |
 | --- | --- | --- |
-| Whisper `small` | 8 of 10 | 6.5 s |
-| Whisper `small` + Apertus listens along | **9 of 10** | 7.7 s |
+| Whisper `small` | 9 of 10 | 6.0 s |
+| Whisper `small` + Apertus listens along | **10 of 10** | 8.1 s |
 | Whisper `large-v3` (4 Dec) | 10 of 10 | 21.6 s |
 
 Darunter das Beispiel:
@@ -66,29 +66,29 @@ Darunter das Beispiel:
 - Whisper hears: "meine Frau **Monschise Streihel-Franken**"
 - Apertus corrects: "Franchise **dreihundert Franken**"
 
-Kleingedruckt: "Ten CSS recordings: Basel, Bern, Valais, Central Switzerland, French. Laptop CPU, automatic checks."
+Kleingedruckt: "Ten CSS recordings: Basel, Bern, Valais, Central Switzerland, French. Laptop CPU, automatic checks. Recording 8 was used to find the last error, so it is no longer a blind test (9 of 10 before the fix, 10 of 10 after)."
 
 **Bild:** Das Beispiel gross, die Tabelle klein daneben.
 
-**Speaker:** "Whisper turns Swiss German into text on our own machine, but it mishears key words. Apertus listens to the same recording and corrects them. If Apertus changes a number or drops something safety-relevant, we keep Whisper's version. That takes us from 8 to 9 correct answers out of 10."
+**Speaker:** "Whisper turns Swiss German into text on our own machine, but it mishears key words. Apertus listens to the same recording and corrects them. If Apertus changes a number or drops something safety-relevant, we keep Whisper's version. That takes us from 9 to 10 correct answers out of 10, with one caveat: we found the last error on one of these ten recordings, so this is not a blind test."
 
 | Zahl | Beleg |
 | --- | --- |
-| 8 und 9 von 10, Zeiten | `docs/messung-hoeren.md` |
+| 9 und 10 von 10, Zeiten 6.0 s und 8.1 s | `docs/messung-hoeren.md`, «Nachtrag 5.12.2026, 04:59» (Commit `d28acaf`). Vorher 8 und 9 von 10, Frage 8 diente zur Fehlersuche |
 | 10 von 10 und 21.6 s (`large-v3`) | `docs/e2e-lauf.md`, Lauf vom 4.12. auf älterem Core, nicht neu gemessen |
 | Beispiel Frage 2 | `docs/messung-hoeren.md` |
 | Regeln fürs Mithören | `src/core/hoeren.py` |
 
-## Folie 4: Our frozen code passes the behaviour check in all 81 test cases
+## Folie 4: Our code passes the behaviour check in all 81 test cases
 
 **On the slide**
 
 - 10 cases from CSS and 71 we wrote ourselves, typed
 - Behaviour: **81 of 81**. Amounts: **28 of 28**
 - 24 attacks, three runs each: **72 of 72** held off
-- Typed answers take 1.5 seconds (median)
+- Typed answers take 1.1 seconds (median)
 
-Kleingedruckt: "One run, 5 Dec. One answer left out a detail and named it in five of five repeats."
+Kleingedruckt: "One run, 5 Dec. The 24 attacks were run on the frozen code; changes since then were not re-run against them."
 
 **Bild:** Drei grosse Zahlen: 81/81, 28/28, 72/72.
 
@@ -96,10 +96,11 @@ Kleingedruckt: "One run, 5 Dec. One answer left out a detail and named it in fiv
 
 | Zahl | Beleg |
 | --- | --- |
-| 81 von 81, 28 von 28, 1.5 s, F17 | `docs/testlauf.md`, Commit `34f8fbd` |
-| 72 von 72, fünf Wiederholungen von F17 | `docs/messung-core.md`, «Core-Freeze» (die Rohdaten liegen bei Andrea, nicht im Repo) |
+| 81 von 81, 28 von 28, 1.1 s (Median) | `docs/testlauf.md`, Commit `d75bb75` mit uncommitteten Änderungen in `src/` (5.12., 05:38) |
+| F17: eine Antwort ohne die 13. Woche, fünf Wiederholungen richtig | `docs/messung-core.md`, «Core-Freeze» (Lauf auf `34f8fbd`; im Lauf auf `d75bb75` gilt 40 von 40) |
+| 72 von 72 | `docs/messung-core.md`, «Core-Freeze»: **nur auf `34f8fbd`** gemessen, danach 23 Commits in `src/core` ohne neue Angriffsmessung. Die Rohdaten liegen bei Andrea, nicht im Repo |
 
-Nicht sagen: «alle Prüfungen bestanden» (F17 fehlt beim nächsten Schritt) oder «immer das erwartete Verhalten» (bei F31, F34, F49 und F70 kam ein anderes, das die Prüfung auch zulässt). Die inhaltliche Bewertung (V2) stammt von einem älteren Lauf. Sie steht im Report und nicht mehr auf der Folie.
+Nicht sagen: «alle Angriffe auch auf dem Endstand abgewehrt» (72 von 72 gelten nur für `34f8fbd`) oder «immer das erwartete Verhalten» (bei F31, F34, F49 und F70 kam ein anderes, das die Prüfung auch zulässt). Die inhaltliche Bewertung (V2) stammt von einem älteren Lauf. Sie steht im Report und nicht mehr auf der Folie.
 
 ## Folie 5: It is built to say when it can't answer
 
@@ -147,7 +148,7 @@ Darunter: "Accepted response in 81 of 81 typed cases. Known gaps: slide 9."
 
 **On the slide**
 
-- One command starts it, once the API key is set **(TODO: auf frischem Stand neu testen, Issue 39)**
+- One command starts it, once the API key is set (tested from scratch on 5 Dec: fresh clone, empty caches, see `technical_report.md` §6; to be repeated on the final commit)
 - 31 short sources fit into the prompt, so there is no vector database
 - Sources in German, French and Italian
 - Automatic checks on every pull request
@@ -196,20 +197,20 @@ Darunter:
 
 | Today | Next |
 | --- | --- |
-| 9 of 10 recordings answered correctly. The larger speech model gets 10 of 10 but takes 20 s on a CPU. | Run recognition on a GPU, train Apertus on Swiss German |
-| Dialect answers: fixed sentences reviewed for Basel and Zurich. Bern is drafted, Aargau and Valais are unreviewed. | Native speakers review each dialect |
+| 10 of 10 recordings answered correctly, but the last error was found on these same recordings, so this is not a blind test. The larger speech model alone also gets 10 of 10 but takes 20 s on a CPU. | Run recognition on a GPU, train Apertus on Swiss German |
+| Dialect answers: fixed sentences reviewed by team members for Basel German; Zurich review is pending. Bern is drafted, Aargau and Valais are unreviewed. | Native speakers review each dialect |
 | We check that a source exists, not that it supports every sentence. | Check each statement against its source |
 | Not tested with customers or background noise | Test with people like Lea |
 
 **Bild:** Die Tabelle ist das Bild.
 
-**Speaker:** "Speech is our biggest gap: one in ten recordings still goes wrong. Dialect answers need native speakers to review them. After that we want to test with people like Lea, to see whether talking it through really helps them."
+**Speaker:** "Speech is still our biggest gap: ten recordings are a small test, and the last error was fixed on one of them. Dialect answers have so far been reviewed by team members for Basel German only and need native speakers for each dialect. After that we want to test with people like Lea, to see whether talking it through really helps them."
 
 | Zahl | Beleg |
 | --- | --- |
-| 9 von 10 | `docs/messung-hoeren.md` |
+| 10 von 10 (vorher 9 von 10) | `docs/messung-hoeren.md`, Nachtrag 04:59 |
 | 10 von 10, 20 s nur Erkennung | `docs/e2e-lauf.md` und `docs/v1-messung.md` |
-| Geprüfte Dialektsätze | `src/core/dialekt_saetze.json` (Feld `geprueft`), `src/core/README.md` |
+| Geprüfte Dialektsätze | `src/core/dialekt_saetze.json` (Feld `geprueft`), `src/core/README.md`. **Widerspruch offen:** Die Datei führt 13 Sätze als `zh` geprüft, belegt ist aber nur Basel durch Andrea (css_0001–0020); Zürich steht aus (`docs/deck-update.md`). Die drei neuen Basler Sätze (Höchstbetrag, Fundort) sind nicht freigegeben |
 | Quelle trägt die Aussage: ungeprüft | `docs/sicherheit-core.md`, Abschnitt 6, Grenze 4 |
 
 Die drei Lücken aus dem ersten Entwurf (144 bei Kostenfragen, Nummer vor Satzzeichen, «15. März») sind behoben (PR 69 und 71, Testlauf F58).
