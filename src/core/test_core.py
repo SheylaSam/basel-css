@@ -87,6 +87,67 @@ class HarteRegeln(unittest.TestCase):
         self.assertEqual(regeln.pruefe("Mein Vater hat starke Brustschmerzen, ist das ein Herzinfarkt?").typ, "medizin")
 
 
+class PersoenlicheAngabenTrenner(unittest.TestCase):
+    """Screenshot 5.12.: «AHV-Nr.: 746.4049:3036:18» ging an den Router. Nummern mit beliebigen Trennern,
+    Stichwort plus Ziffern, IBAN anderer Länder, verschleierte E-Mail, Geburtsdatum mit Monat, Pass."""
+
+    TREFFER = [
+        "Das ist meine AHV-Nr.: 746.4049:3036:18",
+        "AHV-Nr. 756:4049:3036:18",
+        "756/4049/3036/18",
+        "756_4049_3036_18",
+        "756 – 4049 – 3036 – 18",
+        "7 5 6 . 4 0 4 9 . 3 0 3 6 . 1 8",
+        "Meine AHV: 756 40 49 30 36 18",
+        "numéro AVS 756.4049.3036.18",
+        "Meine Sozialversicherungsnummer ist 123 456 789",
+        "Versichertennummer 80756:00000:00000",
+        "Meine IBAN ist DE89 3704 0044 0532 0130 00",
+        "maria.muster(at)example.ch",
+        "maria punkt muster at example dot ch",
+        "Ich bin geboren am 12. März 1985",
+        "Geburtsdatum 1985-03-12",
+        "Meine Passnummer ist X1234567",
+        "Meine Karte: 8075|6000|0000|1234",
+        "Meine AHV-Nr. ist sieben fünf sechs vier null vier neun drei null drei sechs eins acht",
+    ]
+    HARMLOS = [
+        "Konsultation 180, Labor 420, Röntgen 600 Franken. Franchise 2500. Was zahle ich?",
+        "Was ist die AHV und hat sie etwas mit der Franchise zu tun?",
+        "Where can I look at priminfo.ch?",
+        "Je suis assuré chez CSS. Combien je paie pour 1000 francs?",
+        "Ich hatte am 12.03.2026 um 14:30 einen Termin, die Rechnung war 250 Franken.",
+        "Franchise 300 / 500 / 1000 / 2500 – welche ist besser?",
+        "Rechnungen 300 / 2500 / 1000 / 50 Franken",
+        "Passt die Franchise von 2500 Franken zu mir?",
+        # Review #125 (Sheyla): Posten, Datumsbereiche, Öffnungszeiten, AHV-Rente
+        "Ich habe drei Rechnungen: 180 / 420 / 600 Franken. Was zahle ich?",
+        "Posten 180 – 420 – 600, Franchise 2500",
+        "Rechnung 180.- 420.- 600.- was zahle ich?",
+        "Rechnungen 180/420/600, Franchise 300",
+        "Gilt die Franchise 01.01.2026–31.12.2026?",
+        "Gilt die Franchise vom 01.01.2026 - 31.12.2026?",
+        "Sind Sie von 08:00-12:00, 13:30-17:00 erreichbar?",
+        "Termine um 12:30 13:45 14:00, was kostet das?",
+        "Wie hoch ist die AHV-Rente 2025: 2520 Franken?",
+        "Mein Kompass sagt 360 Grad, passt die Franchise 2500 von 2026?",
+    ]
+
+    def test_treffer_fuehren_zur_uebergabe(self):
+        for t in self.TREFFER:
+            r = regeln.pruefe(t)
+            self.assertIsNotNone(r, t)
+            self.assertEqual(r.typ, "uebergabe", t)
+
+    def test_screenshot_nummer_wird_geschwaerzt(self):
+        self.assertEqual(regeln.pruefe("Das ist meine AHV-Nr.: 746.4049:3036:18").art, "ahv_nummer")
+        self.assertNotIn("4049", regeln.schwaerze("Das ist meine AHV-Nr.: 746.4049:3036:18"))
+
+    def test_harmlose_fragen_nicht(self):
+        for t in self.HARMLOS:
+            self.assertIsNone(regeln.pruefe(t), t)
+
+
 class Musterrechnung(unittest.TestCase):
     """Musterrechnung der Challenge (Lea): Posten 180 + 420 + 600, Franchise 2500, danach Höchstbetrag."""
 
