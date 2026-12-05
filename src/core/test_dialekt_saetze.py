@@ -75,7 +75,7 @@ class Datei(unittest.TestCase):
 
     def test_jede_fassung_hat_dieselben_luecken_wie_hochdeutsch(self):
         for name, satz in db.SAETZE.items():
-            for code in set(satz) - {"de", "geprueft"}:
+            for code in set(satz) - {"de", "geprueft", "vorschlag"}:
                 with self.subTest(satz=name, dialekt=code):
                     self.assertEqual(db.luecken(satz[code]), db.luecken(satz["de"]))
 
@@ -91,6 +91,28 @@ class Datei(unittest.TestCase):
                     zahlen = dialekt._zahlen(db.nachschlagen(text, code))
                     self.assertLessEqual({"370", "630"}, set(zahlen))
                     self.assertLessEqual(set(dialekt._zahlen(text)), set(zahlen))
+
+
+class NeueFesteAntworten(unittest.TestCase):
+    """Höchstbetrag und Fundort (Nachtschicht 5.12.) stehen in der Datei; Basler Entwurf wirkt erst nach Prüfung."""
+
+    def _jahresmax(self, franchise):
+        r = Route(typ="antwort", absicht="jahresmaximum", sprache="de", zahlen={"franchise": franchise})
+        return antwort._jahresmaximum_antwort(r)["text"]
+
+    def test_ganz_zerlegbar(self):
+        for text in (self._jahresmax(2500.0), self._jahresmax(300.0), antwort.FUNDORT["de"]):
+            self.assertIsNotNone(db.zerlegen(text), text)
+
+    def test_entwurf_ungeprueft_bleibt_bei_apertus(self):
+        self.assertIsNone(db.nachschlagen(self._jahresmax(2500.0), "bs"))
+        self.assertIsNone(db.nachschlagen(antwort.FUNDORT["de"], "bs"))
+
+    def test_doppelte_luecke_braucht_denselben_betrag(self):
+        satz = {"x": {"de": "Franchise {f}, nochmals Franchise {f}.", "bs": "F {f}, F {f}.", "geprueft": ["bs"]}}
+        with mock.patch.object(db, "SAETZE", satz):
+            self.assertEqual(db.nachschlagen("Franchise 300, nochmals Franchise 300.", "bs"), "F 300, F 300.")
+            self.assertIsNone(db.nachschlagen("Franchise 300, nochmals Franchise 500.", "bs"))
 
 
 class ImBot(unittest.TestCase):
@@ -123,7 +145,10 @@ class Freigabe(unittest.TestCase):
     def test_nur_geprueftes_ist_freigegeben(self):
         # Bern erst eintragen, wenn Josip es gegengelesen hat (docs/stand.md).
         for name, satz in db.SAETZE.items():
-            self.assertEqual(satz['geprueft'], ['bs', 'zh'], name)
+            if "vorschlag" in satz:  # Entwurf: höchstens teilweise freigegeben, nie mehr als bs/zh
+                self.assertLessEqual(set(satz['geprueft']), {'bs', 'zh'}, name)
+            else:
+                self.assertEqual(satz['geprueft'], ['bs', 'zh'], name)
 
 
 if __name__ == "__main__":
