@@ -239,6 +239,8 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
                     dialect_text = result.get("text_dialekt")
                     if dialect and isinstance(dialect_text, str) and dialect_text:
                         event.update({"dialectText": dialect_text, "dialect": dialect})
+                        if result.get("dialekt_quelle") in {"geprueft", "apertus"}:
+                            event["dialectSource"] = "reviewed" if result["dialekt_quelle"] == "geprueft" else "apertus"
                     await emit(event, current_turn)
                     # History and speech stay standard German.
                     # A cancelled answer is not added to the next turn's context.
