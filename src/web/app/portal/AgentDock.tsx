@@ -62,8 +62,13 @@ export function AgentDock({ open, onOpenChange, customerName, request, launcherH
   // Antwortsprache folgt der erkannten Sprache (De/Fr/It).
   // Dialekt der Antwort, pro Frage gelesen; "" = Hochdeutsch.
   const [dialect, setDialect] = useState("");
-  const conversation = useConversation("server", "auto", false, dialect);
+  // Vorlesen wie auf #assistent: aus, bis der Kunde es einschaltet.
+  const [speak, setSpeak] = useState(false);
+  const [dialectVoice, setDialectVoice] = useState(false);
+  const conversation = useConversation("server", "auto", speak, dialect, speak && dialectVoice);
   const { phase, turns, capabilities } = conversation;
+  // «Im Dialekt sprechen» nur, wenn der Server für den gewählten Dialekt eine Stimme hat.
+  const voiceAvailable = Boolean(dialect) && (capabilities?.dialectVoices ?? []).includes(dialect);
   const scroller = useRef<HTMLDivElement>(null);
   const busy = phase === "connecting" || phase === "permission";
   const active = phase === "listening" || phase === "thinking" || phase === "speaking";
@@ -373,6 +378,32 @@ export function AgentDock({ open, onOpenChange, customerName, request, launcherH
             </small>
             {dialect && (
               <small>Von Apertus umgeschrieben · nicht von Muttersprachlern geprüft</small>
+            )}
+          </div>
+          <div className="p-agent-speak">
+            <label>
+              <input
+                type="checkbox"
+                checked={speak}
+                onChange={(event) => setSpeak(event.target.checked)}
+                disabled={phase === "listening"}
+              />
+              Antwort vorlesen
+            </label>
+            {speak && voiceAvailable && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={dialectVoice}
+                  onChange={(event) => setDialectVoice(event.target.checked)}
+                  disabled={phase === "listening"}
+                />
+                Im Dialekt sprechen (Prototyp)
+              </label>
+            )}
+            {speak && (
+              // Wie auf #assistent: Der Server liest getippte Fragen (noch) nicht vor.
+              <small>Vorgelesen werden gesprochene Fragen; getippte Fragen kommen als Text.</small>
             )}
           </div>
           <p className="p-agent-disclaimer">

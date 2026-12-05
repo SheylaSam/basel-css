@@ -320,6 +320,27 @@ function StudioEnvironment() {
   return null;
 }
 
+/**
+ * Hält den Kopf ganz im Bild: Die Kamera-fov ist vertikal, darum würde ein
+ * schmales, hohes Feld (Vollfenster-Widget) den Kopf seitlich abschneiden.
+ * Unter dem Seitenverhältnis FIT_ASPECT rückt die Kamera so weit zurück,
+ * dass die sichtbare Breite gleich bleibt.
+ */
+const CAMERA_DISTANCE = 4.2;
+const FIT_ASPECT = 0.95;
+function FitCamera() {
+  const camera = useThree((state) => state.camera);
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
+  useEffect(() => {
+    if (!width || !height) return;
+    const aspect = width / height;
+    camera.position.z = CAMERA_DISTANCE * Math.max(1, FIT_ASPECT / aspect);
+    camera.updateProjectionMatrix();
+  }, [camera, width, height]);
+  return null;
+}
+
 function ModelScene({
   url,
   reducedMotion,
@@ -590,10 +611,11 @@ export function CloudAssistantAvatar({
       <Canvas
         dpr={[1, 1.75]}
         frameloop={active ? "always" : "never"}
-        camera={{ position: [0, 0.15, 4.2], fov: 34, near: 0.1, far: 20 }}
+        camera={{ position: [0, 0.15, CAMERA_DISTANCE], fov: 34, near: 0.1, far: 40 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         style={{ background: "transparent" }}
       >
+        <FitCamera />
         <StudioEnvironment />
         <ambientLight intensity={0.7} />
         <directionalLight position={[2.5, 3, 4]} intensity={1.4} />
