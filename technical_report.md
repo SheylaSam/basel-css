@@ -184,7 +184,7 @@ and no confidential CSS data.
 
 ## 5. Limitations
 
-- **Scope:** four topics of basic insurance. Supplementary insurance, premiums in francs and individual contracts lead to a handover. The bot cannot look up a customer's own data and makes no binding statement about a bill.
+- **Scope:** the minimum-scope topics of basic insurance (Franchise, co-payment, annual cap, calendar year, official sources). Covered benefits, insurance models, supplementary insurance, premiums in francs and individual contracts lead to a handover. The bot cannot look up a customer's own data and makes no binding statement about a bill.
 - **Speech recognition:** the default model loses key terms, most in Basel German (4 of 7 correct; Bern 7 of 8, Valais 4 of 5, Central Switzerland 6 of 7, French 6 of 7). Apertus alone is no replacement: from the recordings alone it got 11 of 34 key items and often wrote fluent text with other content ([docs/apertus-audio.md](docs/apertus-audio.md)). That is why it only corrects Whisper.
 - **Dialect answers:** reviewed sentences exist for Basel and Zurich German only. Bern is drafted. The other dialects have not been reviewed. Code checks numbers and terms in a rewrite, not its meaning. Spoken dialect exists for Basel German only, with a non-commercial voice; numbers and phone numbers are partly read in Standard German.
 - **Sources:** code checks that a cited passage exists and that numbers appear in the sources. It does not check whether the passage supports the statement.
