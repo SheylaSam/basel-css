@@ -301,6 +301,23 @@ class GrussUndMundart(unittest.TestCase):
             self.assertEqual(r.typ, "rueckfrage", frage)
 
 
+class Leistungsabrechnung(unittest.TestCase):
+    def test_betrag_nach_leistungsabrechnung(self):
+        from core import router
+
+        self.assertEqual(router.rechnungsbetrag("Ich habe eine Leistungsabrechnung über CHF 54.10."), 54.10)
+        self.assertEqual(router.rechnungsbetrag("J'ai un décompte de prestations de 180 francs."), 180.0)
+        self.assertIsNone(router.rechnungsbetrag("Berechnung über 500 Franken"))
+
+    def test_portalfrage_ohne_franchise_fragt_nach(self):
+        from core import router
+
+        r = router.Route(typ="antwort", absicht="erklaerung", sprache="de",
+                         zahlen={"rechnung": None, "franchise": None, "franchise_bereits": None, "selbstbehalt_bereits": None})
+        r = router._plausibel(r, "Ich habe eine Leistungsabrechnung über CHF 54.10. Warum muss ich das selbst bezahlen?", [])
+        self.assertEqual((r.typ, r.zahlen["rechnung"]), ("rueckfrage", 54.10))
+
+
 class Fundort(unittest.TestCase):
     """Mindestumfang: «where to find the official information», in allen drei Sprachen ohne Modell."""
 
