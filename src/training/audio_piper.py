@@ -2,7 +2,7 @@
 
     src/voice/.venv/bin/python src/training/audio_piper.py [--stimmen build/piper-swissdial] [--aus build/css_audio]
 
-Stimmen: basel und aargau mit d41k4n/piper-swissdial (SwissDial v1.1, je eine weibliche Stimme,
+Stimmen: basel, aargau, bern und zuerich mit d41k4n/piper-swissdial (SwissDial v1.1, je eine weibliche Stimme,
 CC BY-NC 4.0), de mit de_DE-thorsten-medium. Lokal, kein externer Dienst.
 Die WAV-Dateien kommen nicht ins Repo (Lizenz NC, Grösse); das Manifest beschreibt sie.
 
@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 DATEN = ROOT / "data" / "css_training_dataset_v1"
-STIMME = {"basel": "bs_de_CH-swissdial_bs-medium.onnx", "aargau": "ag_de_CH-swissdial_ag-medium.onnx"}
+STIMME = {"basel": "bs_de_CH-swissdial_bs-medium.onnx", "aargau": "ag_de_CH-swissdial_ag-medium.onnx",
+          "bern": "be_de_CH-swissdial_be-medium.onnx", "zuerich": "zh_de_CH-swissdial_zh-medium.onnx"}
 
 
 def main() -> None:
