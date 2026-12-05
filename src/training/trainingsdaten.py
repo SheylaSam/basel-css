@@ -1,4 +1,4 @@
-"""Trainingsdaten für das LoRA-Feintuning von Apertus (WG A, docs/stand.md).
+"""Trainingsdaten für das LoRA-Feintuning von Apertus (Weg A, docs/stand.md).
 
 Ziel: Apertus beantwortet Fragen zu Franchise und Selbstbehalt in Hochdeutsch (hd), Baseldeutsch (bs)
 und Aargauerdeutsch (ag). Jede Zeile: dialekt, frage, antwort, quelle, geprueft.

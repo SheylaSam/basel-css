@@ -1,4 +1,4 @@
-# Trainingsdaten WG A (LoRA-Feintuning Apertus)
+# Trainingsdaten Weg A (LoRA-Feintuning Apertus)
 
 Erzeugt mit `python3 src/training/trainingsdaten.py` am 5.12.2026, 01:40. Plan und Go/No-go: [docs/stand.md](../../docs/stand.md), «Zwei Wege bis 11:00».
 
