@@ -27,10 +27,8 @@ MAX_WORK = 2
 SLOT_WAIT = 60
 # Total time one turn may wait for free model slots; well below the client's 120 s.
 TURN_WAIT_BUDGET = 45
-# Apertus hört höchstens so lange mit; danach gilt das Whisper-Transkript.
-# 10 statt 5 s: Bei langsamem Gateway (5.12., 10:20) kam Apertus bei Aufnahme 2 und 9 zu spät,
-# und Aufnahme 2 (Basler Demo-Frage) wurde falsch beantwortet (docs/messung-hoeren.md).
-HEAR_BUDGET = 10
+# Apertus hört höchstens so lange mit; danach gilt das Whisper-Transkript (Ziel: Antwort inkl. Dialekt in 10 s).
+HEAR_BUDGET = 5
 # Close sessions without user activity (heartbeat pongs do not count).
 IDLE_TIMEOUT = 600
 IDLE_CLOSE_CODE = 4000
