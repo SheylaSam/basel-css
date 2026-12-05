@@ -44,7 +44,7 @@ export type AgentRequest = { id: number; text: string };
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  firstName: string;
+  customerName: string;
   /** Neue id = neue Frage: wird gesendet oder, falls gerade nicht möglich, vorbefüllt. */
   request?: AgentRequest;
   /** Launcher ausblenden, solange z.B. der Messenger unten rechts offen ist. */
@@ -57,7 +57,7 @@ type Props = {
  * Zu- und Aufklappen erhalten bleiben. Spricht über /voice/ws mit dem
  * lokalen Sprachserver (gleicher Hook wie die Vollbild-Seite #assistent).
  */
-export function AgentDock({ open, onOpenChange, firstName, request, launcherHidden = false }: Props) {
+export function AgentDock({ open, onOpenChange, customerName, request, launcherHidden = false }: Props) {
   // Antwortsprache folgt der erkannten Sprache (De/Fr/It).
   // Dialekt der Antwort, pro Frage gelesen; "" = Hochdeutsch.
   const [dialect, setDialect] = useState("");
@@ -225,7 +225,7 @@ export function AgentDock({ open, onOpenChange, firstName, request, launcherHidd
           {turns.length === 0 ? (
             <div className="p-agent-empty">
               <p className="p-msg p-msg-bot">
-                Grüezi {firstName}! Ich beantworte Fragen zu Franchise,
+                Grüezi {customerName}! Ich beantworte Fragen zu Franchise,
                 Selbstbehalt, Rechnungen und Ihrer Grundversicherung. Sprechen Sie
                 über das Mikrofon oder tippen Sie Ihre Frage unten ein.
               </p>

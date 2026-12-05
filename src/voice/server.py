@@ -33,12 +33,12 @@ HEAR_BUDGET = 5
 IDLE_TIMEOUT = 600
 IDLE_CLOSE_CODE = 4000
 DEMO_TEXT = (
-    "Dies ist eine Demo der Sprachoberfläche. Deine Aufnahme wurde empfangen. "
+    "Dies ist eine Demo der Sprachoberfläche. Ihre Aufnahme wurde empfangen. "
     "Die fachlichen Antworten sind hier noch nicht verbunden. "
-    "Du kannst diese Antwort jederzeit mit dem Mikrofonknopf unterbrechen."
+    "Sie können diese Antwort jederzeit mit dem Mikrofonknopf unterbrechen."
 )
 DEMO_TEXT_TYPED = (
-    "Dies ist eine Demo der Oberfläche. Deine Nachricht wurde empfangen. "
+    "Dies ist eine Demo der Oberfläche. Ihre Nachricht wurde empfangen. "
     "Die fachlichen Antworten sind hier noch nicht verbunden."
 )
 MAX_TEXT = 1000
@@ -270,7 +270,7 @@ def create_app(asr=None, tts=None, answer=None, source_loader=lade_quellen, web_
             except ValueError as error:
                 await emit({"type": "conversation.error", "recoverable": True, "message": str(error)}, current_turn)
             except Exception:
-                await emit({"type": "conversation.error", "recoverable": True, "message": "Sprachverarbeitung fehlgeschlagen. Prüfe die lokalen Modelladapter und versuche es erneut."}, current_turn)
+                await emit({"type": "conversation.error", "recoverable": True, "message": "Sprachverarbeitung fehlgeschlagen. Prüfen Sie die lokalen Modelladapter und versuchen Sie es erneut."}, current_turn)
 
         try:
             watcher = asyncio.create_task(idle_watch())
