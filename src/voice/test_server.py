@@ -288,3 +288,25 @@ class DialektHerkunftTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(event["dialectSource"], "reviewed")
         await ws.close()
         await client.close()
+
+
+class RechenwegTest(unittest.TestCase):
+    ERGEBNIS = {"rechnung": 1200.0, "franchise": 2500.0, "franchise_bereits": 0.0, "selbstbehalt_bereits": 0.0,
+                "kind": False, "anteil_franchise": 1200.0, "rest_nach_franchise": 0.0, "anteil_selbstbehalt": 0.0,
+                "selbstbehalt_gedeckelt": False, "anteil_person": 1200.0, "anteil_versicherung": 0.0,
+                "franchise_offen_danach": 1300.0, "selbstbehalt_offen_danach": 700.0}
+
+    def test_musterrechnung(self):
+        from voice.server import calculation_event
+
+        c = calculation_event(self.ERGEBNIS)
+        self.assertEqual((c["bill"], c["youPay"], c["insurerPays"], c["deductibleLeft"], c["coPayCap"]),
+                         (1200.0, 1200.0, 0.0, 1300.0, 700.0))
+
+    def test_unvollstaendig_oder_widerspruechlich(self):
+        from voice.server import calculation_event
+
+        self.assertIsNone(calculation_event(None))
+        self.assertIsNone(calculation_event({k: v for k, v in self.ERGEBNIS.items() if k != "anteil_person"}))
+        self.assertIsNone(calculation_event({**self.ERGEBNIS, "anteil_versicherung": 5.0}))
+        self.assertIsNone(calculation_event({**self.ERGEBNIS, "rechnung": "1200"}))

@@ -3,6 +3,20 @@ export type Language = "de" | "de-CH" | "it" | "fr" | "auto";
 export type Behavior =
   "antwort" | "rueckfrage" | "keine_empfehlung" | "uebergabe" | "medizin";
 export type Source = { label: string; url?: string };
+/** Rechenweg aus dem Core (CHF), nur bei Rechenantworten. */
+export type Calculation = {
+  bill: number;
+  deductible: number;
+  deductibleBefore: number;
+  fromDeductible: number;
+  coPay: number;
+  youPay: number;
+  insurerPays: number;
+  deductibleLeft: number;
+  coPayLeft: number;
+  coPayCap: number;
+  capReached: boolean;
+};
 export type Contact = { label: string; url?: string; detail?: string };
 export type Capabilities = {
   mock: boolean;
@@ -33,6 +47,7 @@ export type VoiceEvent =
       dialect?: string;
       /** reviewed: feste, von Muttersprachlern geprüfte Sätze; apertus: von Apertus umgeschrieben. */
       dialectSource?: "reviewed" | "apertus";
+      calculation?: Calculation;
     }
   | { type: "assistant.audio"; audio: ArrayBuffer | Blob; format: string }
   | { type: "assistant.interrupted" }
